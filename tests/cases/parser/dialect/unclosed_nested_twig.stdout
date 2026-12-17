@@ -1,0 +1,58 @@
+info: parsed module '$DIR/unclosed_nested_twig.html' as twig:
+body
+└─block
+  ├─name "content"
+  └─body
+    └─for
+      ├─target
+      │ └─name "item"
+      ├─iterator
+      │ └─var_expr
+      │   └─name "items"
+      └─loop_body
+        └─body
+          └─set
+            ├─assignments
+            ├─value
+            │ └─mapping_expr
+            │   └─pair
+            │     ├─key
+            │     │ └─var_expr
+            │     │   └─name "name"
+            │     └─value
+            │       └─access_expr
+            │         ├─subject
+            │         │ └─var_expr
+            │         │   └─name "item"
+            │         └─field
+            │           └─name "name"
+            ├─only
+            └─body
+              └─guard
+                ├─function
+                ├─name "importmap"
+                ├─guard_body
+                │ └─body
+                │   └─inline
+                │     └─call_expr
+                │       ├─subject
+                │       │ └─var_expr
+                │       │   └─name "importmap"
+                │       └─args
+                │         └─arg
+                │           └─lit_expr
+                │             └─str_lit 'app'
+                └─otherwise
+                  └─body
+                    └─if
+                      └─clauses
+                        └─if_clause
+                          ├─condition
+                          │ └─var_expr
+                          │   └─name "name"
+                          └─clause_body
+                            └─body
+                              └─inline
+                                └─var_expr
+                                  └─name "name"
+

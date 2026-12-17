@@ -1,0 +1,53 @@
+info: parsed module '$DIR/unclosed_nested_jinja.html' as jinja:
+body
+└─block
+  ├─name "body"
+  └─body
+    └─for
+      ├─target
+      │ └─name "user"
+      ├─iterator
+      │ └─var_expr
+      │   └─name "users"
+      ├─loop_body
+      │ └─body
+      │   └─if
+      │     └─clauses
+      │       ├─if_clause
+      │       │ ├─condition
+      │       │ │ └─access_expr
+      │       │ │   ├─subject
+      │       │ │   │ └─var_expr
+      │       │ │   │   └─name "user"
+      │       │ │   └─field
+      │       │ │     └─name "admin"
+      │       │ └─clause_body
+      │       │   └─body
+      │       │     └─inline
+      │       │       └─access_expr
+      │       │         ├─subject
+      │       │         │ └─var_expr
+      │       │         │   └─name "user"
+      │       │         └─field
+      │       │           └─name "name"
+      │       └─elif_clause
+      │         ├─condition
+      │         │ └─access_expr
+      │         │   ├─subject
+      │         │   │ └─var_expr
+      │         │   │   └─name "user"
+      │         │   └─field
+      │         │     └─name "staff"
+      │         └─clause_body
+      │           └─body
+      │             └─raw
+      │               └─body
+      │                 └─text
+      └─guard
+        └─access_expr
+          ├─subject
+          │ └─var_expr
+          │   └─name "user"
+          └─field
+            └─name "active"
+

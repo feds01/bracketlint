@@ -1,7 +1,8 @@
-error: expected a closing `{% endraw %}` tag
- --> $DIR/raw_unclosed.html:1:33
+error: `{% raw %}` is never closed
+ --> $DIR/raw_unclosed.html:1:1
   |
 1 | {% raw %}<p>{{ user.name }}</p>
-  |                                -
+  | --------- opened here
   |
+  = help: add `{% endraw %}`
   = note: this file is parsed as Jinja, from `--dialect jinja`

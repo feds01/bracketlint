@@ -1,3 +1,17 @@
 info: parsed module '$DIR/case_unclosed.html' as liquid:
 body
+└─case
+  ├─subject
+  │ └─var_expr
+  │   └─name "size"
+  ├─leading
+  │ └─body
+  └─branches
+    └─when
+      ├─values
+      │ └─lit_expr
+      │   └─str_lit "s"
+      └─clause_body
+        └─body
+          └─text
 

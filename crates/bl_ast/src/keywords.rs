@@ -308,6 +308,26 @@ impl Keyword {
                 | Keyword::Include
         )
     }
+
+    /// The keyword of the tag that opens the block that this keyword's tag
+    /// closes, e.g. `if` for `endif`, if this is the keyword of an end tag.
+    pub fn opening(self) -> Option<Keyword> {
+        Some(match self {
+            Keyword::EndFor => Keyword::For,
+            Keyword::EndIf => Keyword::If,
+            Keyword::EndWith => Keyword::With,
+            Keyword::EndBlock => Keyword::Block,
+            Keyword::EndComment => Keyword::Comment,
+            Keyword::EndRaw => Keyword::Raw,
+            Keyword::EndDoc => Keyword::Doc,
+            Keyword::EndUnless => Keyword::Unless,
+            Keyword::EndCase => Keyword::Case,
+            Keyword::EndTableRow => Keyword::TableRow,
+            Keyword::EndCapture => Keyword::Capture,
+            Keyword::EndGuard => Keyword::Guard,
+            _ => return None,
+        })
+    }
 }
 
 impl fmt::Display for Keyword {

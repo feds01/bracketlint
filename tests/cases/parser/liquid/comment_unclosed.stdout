@@ -1,3 +1,4 @@
 info: parsed module '$DIR/comment_unclosed.html' as liquid:
 body
+└─comment
 

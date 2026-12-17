@@ -1,0 +1,40 @@
+error: `{% comment %}` is never closed
+  --> $DIR/unclosed_nested.html:10:9
+   |
+10 |         {% comment %}
+   |         ------------- opened here
+   |
+   = help: add `{% endcomment %}`
+   = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% if %}` is never closed
+ --> $DIR/unclosed_nested.html:7:7
+  |
+7 |       {% if user %}
+  |       ------------- opened here
+  |
+  = help: add `{% endif %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% with %}` is never closed
+ --> $DIR/unclosed_nested.html:6:5
+  |
+6 |     {% with total=items|length %}
+  |     ----------------------------- opened here
+  |
+  = help: add `{% endwith %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% for %}` is never closed
+ --> $DIR/unclosed_nested.html:3:3
+  |
+3 |   {% for item in items %}
+  |   ----------------------- opened here
+  |
+  = help: add `{% endfor %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% block %}` is never closed
+ --> $DIR/unclosed_nested.html:1:1
+  |
+1 | {% block content %}
+  | ------------------- opened here
+  |
+  = help: add `{% endblock %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
