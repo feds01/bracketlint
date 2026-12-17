@@ -22,6 +22,7 @@ use crate::{
     diagnostics::{FmtDiagnostics, FmtError, FmtResult, FmtWarning, FmtWarningKind},
     dialects::html::is_verbatim,
     options::FormatterOptions,
+    separators::Separators,
 };
 
 pub(crate) struct Formatter<'fmt, EngineAdaptor: ExternalLanguagesEngineAdaptor> {
@@ -1087,20 +1088,32 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
             bl_ast::Tag::Case(case) => self.visit_case(case.ast_ref()),
             bl_ast::Tag::Guard(guard) => self.visit_guard(guard.ast_ref()),
             bl_ast::Tag::Raw(raw) => self.visit_raw(raw.ast_ref()),
-            bl_ast::Tag::Generic(_)
-            | bl_ast::Tag::Unprocessable(_)
-            | bl_ast::Tag::BlockShortcut(_)
-            | bl_ast::Tag::Assignment(_)
-            | bl_ast::Tag::MacroDef(_)
+            // These are kept as they are written, but for the separators of the
+            // arguments in them, see [Separators], e.g. those of the filters in
+            // an `assign` or an `echo`, which are generic tags, or in the lines
+            // of a Liquid `{% liquid %}` tag, which are tags too.
+            bl_ast::Tag::Render(_)
             | bl_ast::Tag::Include(_)
+            | bl_ast::Tag::Generic(_)
+            | bl_ast::Tag::Assignment(_)
+            | bl_ast::Tag::Liquid(_) => {
+                let mut separators = Separators::new(self.ctx.source, self.ctx.dialect);
+                let Ok(()) = separators.visit_tag(node);
+
+                let range = node.range();
+                let spaced = separators.spaced(range);
+                self.push_kept(range, spaced.as_deref().unwrap_or(self.ctx.source.hunk(range)));
+                Ok(())
+            }
+            bl_ast::Tag::Unprocessable(_)
+            | bl_ast::Tag::BlockShortcut(_)
+            | bl_ast::Tag::MacroDef(_)
             | bl_ast::Tag::Import(_)
             | bl_ast::Tag::Continue(_)
             | bl_ast::Tag::Break(_)
-            | bl_ast::Tag::Render(_)
             // The body of a Liquid `capture` is rendered into a string, so its
             // whitespace matters, just like a `raw` block's.
-            | bl_ast::Tag::Capture(_)
-            | bl_ast::Tag::Liquid(_) => {
+            | bl_ast::Tag::Capture(_) => {
                 self.push_kept_source(node.range());
                 Ok(())
             }
@@ -1608,12 +1621,20 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
     type ExprRet = ();
 
     /// Expressions are kept as they are written, since the dialects differ in
-    /// how they write filters, arguments and operators.
+    /// how they write filters, arguments and operators, but for the
+    /// separators of the arguments of their filters, see [Separators].
     fn visit_expr(
         &mut self,
         node: bl_ast::AstNodeRef<bl_ast::Expr>,
     ) -> Result<Self::ExprRet, Self::Error> {
-        self.push_source(node.range());
+        let mut separators = Separators::new(self.ctx.source, self.ctx.dialect);
+        let Ok(()) = separators.visit_expr(node);
+
+        match separators.spaced(node.range()) {
+            Some(spaced) => self.push_hunk(&spaced),
+            None => self.push_source(node.range()),
+        }
+
         Ok(())
     }
 }

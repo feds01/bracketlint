@@ -268,6 +268,20 @@ impl Dialect {
         matches!(self, Dialect::Liquid)
     }
 
+    /// Whether whitespace can come after a filter's `:` and around the `,`
+    /// between its arguments, e.g. `f: a, b`, as [Liquid's docs] write them,
+    /// since [Liquid's lexer] skips the whitespace between tokens. [Django]
+    /// reads a filter's argument right after its `:`, so `f: a` is an error
+    /// there. Jinja, Nunjucks and Twig take a filter's arguments in
+    /// parentheses, see [Dialect::filter_args_in_parentheses].
+    ///
+    /// [Liquid's docs]: https://shopify.github.io/liquid/filters/replace/
+    /// [Liquid's lexer]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/lexer.rb#L107
+    /// [Django]: https://github.com/django/django/blob/6.1.2/django/template/base.py#L718-L734
+    pub fn filter_args_can_be_spaced(self) -> bool {
+        matches!(self, Dialect::Liquid)
+    }
+
     /// Whether `{{ }}` takes binary operators, as a tag's condition does, e.g.
     /// `{{ a == b }}`. Jinja's [`Parser.subparse`], Nunjucks'
     /// [`Parser.parseNodes`] and Twig's [`Parser::subparse`] parse it as any
