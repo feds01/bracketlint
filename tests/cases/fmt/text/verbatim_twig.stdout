@@ -1,0 +1,7 @@
+Total: {%- verbatim -%}
+  {{ x | currency }}
+  {% if user %}
+  {{ a ? b : c }}
+{%~ endverbatim ~%}
+{% verbatim %}{% endverbatim %}
+

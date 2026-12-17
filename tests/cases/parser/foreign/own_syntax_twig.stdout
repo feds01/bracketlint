@@ -33,14 +33,8 @@ body
 │ └─loop_empty
 │   └─body
 │     └─text
-├─generic_tag
-│ ├─name "verbatim"
-│ └─args
-├─inline
-│ └─var_expr
-│   └─name "x"
-├─generic_tag
-│ ├─name "endverbatim"
-│ └─args
+├─verbatim
+│ └─body
+│   └─text
 └─comment
 
