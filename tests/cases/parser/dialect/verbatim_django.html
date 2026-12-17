@@ -1,0 +1,12 @@
+// run=pass, stage=check, dialect=django
+
+{% verbatim %}
+  <p>{{ x | currency }}</p>
+  {% if user %}
+  <span>{{ a ? b : c }}</span>
+{% endverbatim %}
+{%verbatim myblock%}Avoid {% verbatim %}{% endverbatim %} here.{%endverbatim myblock%}
+{% verbatim  two  words %}{% endverbatim two words %}{% endverbatim  two  words %}
+<p>{{ after }}</p>
+{% for verbatim in xs %}{% if verbatim %}{{ verbatim }}{% endif %}{% endfor %}
+{% with verbatim=1 %}{{ verbatim|default:2 }}{% endwith %}

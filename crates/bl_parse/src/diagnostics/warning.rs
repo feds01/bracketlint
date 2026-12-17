@@ -138,11 +138,11 @@ impl ParseWarning {
     pub fn new(kind: ParseWarningKind, span: Span) -> Self {
         Self { kind, span }
     }
-}
 
-impl From<ParseWarning> for Reports {
-    fn from(warning: ParseWarning) -> Self {
-        let ParseWarning { kind, span } = warning;
+    /// The reports of the warning, which is in a source whose contents are
+    /// `source`.
+    pub fn into_reports(self, source: &str) -> Reports {
+        let ParseWarning { kind, span } = self;
 
         // A template can have many names that it doesn't have, so the reports
         // about them are built on their own, see [UnknownName::report].
@@ -198,7 +198,7 @@ impl From<ParseWarning> for Reports {
             // The warning reads as the error would, with a note on why it
             // isn't one.
             ParseWarningKind::LaxMarkup(error) => {
-                let mut reports = error.into_reports(span.id);
+                let mut reports = error.into_reports(span.id, source);
                 for report in &mut reports {
                     report.kind(ReportKind::Warning).add_note(
                         "Liquid's strict parser rejects this, and Jekyll reads it with the lax \

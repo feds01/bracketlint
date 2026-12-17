@@ -1229,9 +1229,18 @@ define_tree! {
     pub struct Break {
     }
 
+    /// A block whose contents are output as they are written: a `raw` block,
+    /// or a `verbatim` one, see [crate::Dialect::has_verbatim_blocks].
     #[derive(Clone, Debug, PartialEq)]
     #[node]
     pub struct Raw {
+        /// The name of the opening tag, `raw` or `verbatim`.
+        pub name: Keyword,
+
+        /// The name of a Django `verbatim` block, after the name of its
+        /// opening tag, see [crate::Dialect::has_named_verbatim_blocks].
+        pub markup: Option<ByteRange>,
+
         pub block_body: Child!(Body),
 
         /// The source between the tags, if there is any, with the whitespace
@@ -1241,8 +1250,9 @@ define_tree! {
         /// The whitespace control of the opening and the closing tag.
         pub trim: TrimTag,
 
-        /// The text after the name of the closing tag, which [Liquid] ignores,
-        /// see [crate::Dialect::else_and_end_tags_ignore_markup].
+        /// The text after the name of the closing tag: the name of a Django
+        /// `verbatim` block, or text that [Liquid] ignores, see
+        /// [crate::Dialect::else_and_end_tags_ignore_markup].
         ///
         /// [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/raw.rb#L27
         pub end_markup: Option<ByteRange>,

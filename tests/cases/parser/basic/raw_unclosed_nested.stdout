@@ -1,0 +1,6 @@
+info: parsed module '$DIR/raw_unclosed_nested.njk' as nunjucks:
+body
+└─raw
+  └─body
+    └─text
+

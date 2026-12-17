@@ -1,0 +1,7 @@
+error: unexpectedly encountered an identifier
+ --> $DIR/verbatim_args_twig.twig:1:13
+  |
+1 | {% verbatim x %}<p>{{ user.name }}</p>{% endverbatim %}
+  |             -
+  |
+  = note: this file is parsed as Twig, from its `.twig` extension
