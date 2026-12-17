@@ -72,6 +72,12 @@ dialect = "jinja"
 # What the templates output: `html`, the default, or `text`, such as
 # Markdown, plain-text emails or prompts for a language model.
 markup = "text"
+
+# The tags that the Liquid templates have besides Liquid's own, which the
+# project or its engine registers. `[django]`, `[jinja]`, `[nunjucks]` and
+# `[twig]` list those of the other dialects.
+[liquid]
+tags = ["schema", "section"]
 ```
 
 Whitespace in a `text` template is part of its output, so `bracketlint fmt`
@@ -80,7 +86,8 @@ formats the tags. In an `html` template, it indents the text and wraps its
 lines, as HTML shows a run of whitespace as a single space.
 
 A tag that the template's dialect doesn't have, such as a misspelled one, is
-reported as a warning. A Django template's tags aren't checked after it loads a
+reported as a warning. A tag listed in `tags` is known, and so is its end tag,
+such as `endschema`. A Django template's tags aren't checked after it loads a
 library with `{% load %}`, whose tags bracketlint doesn't know.
 
 ## Contributing

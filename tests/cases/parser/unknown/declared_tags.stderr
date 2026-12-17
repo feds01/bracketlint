@@ -1,0 +1,8 @@
+warning: `{% form %}` isn't a tag in Liquid
+ --> $DIR/declared_tags.liquid:3:4
+  |
+3 | {% form "contact" %}{% endform %}
+  |    ----
+  |
+  = help: if the project or its engine registers it, add `form` to `tags` under `[liquid]` in `bracketlint.toml`
+  = note: this file is parsed as Liquid, from its `.liquid` extension

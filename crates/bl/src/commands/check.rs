@@ -100,7 +100,9 @@ fn check_member(
     arena: &Arena,
 ) -> CheckedMember {
     let member = members.member(id);
-    let ParseQueryResult { node, diagnostics } = parse_source(ParseQuery::new(id, member), arena);
+    let config = settings.parser_settings.dialect_config(member.dialect);
+    let query = ParseQuery::new(id, member).with_dialect_config(config);
+    let ParseQueryResult { node, diagnostics } = parse_source(query, arena);
 
     let tree = node
         .filter(|_| settings.should_dump_ast())

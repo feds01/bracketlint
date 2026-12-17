@@ -156,11 +156,15 @@ pub struct TestMetadata {
 
     /// What the test case outputs, as a project's `bracketlint.toml` sets it.
     pub markup: Markup,
+
+    /// The tags that the test case has besides its dialect's own, as a
+    /// project's `bracketlint.toml` declares them.
+    pub tags: TestArgs,
 }
 
 impl ToTokens for TestMetadata {
     fn to_tokens(&self, tokens: &mut quote::__private::TokenStream) {
-        let TestMetadata { stage, completion, warnings, args, skip, dialect, markup } = &self;
+        let TestMetadata { stage, completion, warnings, args, skip, dialect, markup, tags } = &self;
         let args = args.clone();
 
         let stage: quote::__private::TokenStream = format!("StageKind::{stage:?}").parse().unwrap();
@@ -182,7 +186,8 @@ impl ToTokens for TestMetadata {
             args: #args,
             skip: #skip,
             dialect: #dialect,
-            markup: #markup
+            markup: #markup,
+            tags: #tags
         }))
     }
 }
@@ -210,6 +215,9 @@ pub struct TestMetadataBuilder {
 
     /// What the test case outputs.
     markup: Markup,
+
+    /// The tags that the test case has besides its dialect's own.
+    tags: TestArgs,
 }
 
 impl TestMetadataBuilder {
@@ -223,6 +231,7 @@ impl TestMetadataBuilder {
             args: TestArgs::new(),
             dialect: None,
             markup: Markup::default(),
+            tags: TestArgs::new(),
         }
     }
 
@@ -268,6 +277,12 @@ impl TestMetadataBuilder {
         self
     }
 
+    /// Specify the tags that the test case has besides its dialect's own.
+    pub fn with_tags(&mut self, tags: TestArgs) -> &mut Self {
+        self.tags = tags;
+        self
+    }
+
     /// Build the [TestMetadata], defaulting to the specified defaults
     /// for any missing property.
     pub fn build(self) -> TestMetadata {
@@ -281,6 +296,7 @@ impl TestMetadataBuilder {
             skip: self.skip,
             dialect: self.dialect,
             markup: self.markup,
+            tags: self.tags,
         }
     }
 }
@@ -437,6 +453,10 @@ pub fn parse_test_case_metadata(path: &PathBuf) -> Result<ParsedMetadata, io::Er
                     }
                     _ => warnings.push(ParseWarning::unrecognised_value(key, value)),
                 },
+                // The names are separated by spaces, as in `args`.
+                "tags" => {
+                    builder.with_tags(value.split(' ').map(|s| s.to_string()).collect());
+                }
                 _ => {
                     warnings.push(ParseWarning::unrecognised_key(key));
                     break;
