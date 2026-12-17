@@ -607,7 +607,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     fn has_tag(&self, name: &str) -> bool {
         let declared = &self.options.dialect_config.tags;
 
-        has(self.options.dialect.tags(), name)
+        self.options.dialect.has_tag(name)
             || has(declared, name)
             || ended_tag(name).is_some_and(|tag| has(declared, tag))
     }
@@ -666,7 +666,7 @@ impl<'s, 'a> Parser<'s, 'a> {
         let name = self._source.hunk(range);
         if self.flags.contains(ParserFlags::LoadsLibrary)
             || self.verbatim.is_some()
-            || has(dialect.filters(), name)
+            || dialect.has_filter(name)
             || has(declared, name)
         {
             return;
@@ -3907,8 +3907,8 @@ impl<'s, 'a> Parser<'s, 'a> {
     }
 }
 
-/// Whether the sorted `names` have `name`, e.g. the tags of a dialect, see
-/// [ast::Dialect::tags].
+/// Whether the sorted `names` have `name`, e.g. the tags that a project
+/// declares.
 fn has(names: &[impl AsRef<str>], name: &str) -> bool {
     names.binary_search_by(|other| other.as_ref().cmp(name)).is_ok()
 }
