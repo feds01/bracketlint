@@ -1,0 +1,14 @@
+// run=pass, stage=fmt, dialect=liquid
+
+<div>
+{%raw%}{{ product.title }}{%endraw%}
+{%comment%}Not rendered{%endcomment%}
+{%-  raw  -%}
+  <p>{{   kept   }}</p>
+{%-  endraw  -%}
+{%comment   %}  {{ x | upcase }}  {%  endcomment   note  %}
+{%raw%}{%endraw%}{%comment%}{%endcomment%}
+</div>
+{%doc%}
+  @param {string} name - The name to greet.
+{%- enddoc-%}
