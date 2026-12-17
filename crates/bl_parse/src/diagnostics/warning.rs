@@ -1,7 +1,10 @@
 //! Any warning that the parser can emit and report.
 
 use bl_ast::{Dialect, ForeignSyntax, Keyword, Span};
-use bl_reporting::{Report, ReportBuilder, ReportCodeBlock, ReportElement, ReportKind, Reports};
+use bl_reporting::{
+    Report, ReportBuilder, ReportCodeBlock, ReportElement, ReportKind, ReportNote, ReportNoteKind,
+    Reports,
+};
 
 use super::error::ParseError;
 
@@ -68,15 +71,25 @@ pub struct UnknownName {
 }
 
 impl UnknownName {
-    /// The report of the warning about the tag at `span`. A template can have
-    /// many of these warnings, so the report is built by joining its strings,
-    /// which is quicker than formatting them, with room for its note, see
+    /// The report of the warning about the tag at `span`. Its help says how
+    /// the project declares the tag. A template can have many of these
+    /// warnings, so the report is built by joining its strings, which is
+    /// quicker than formatting them, with room for its note, see
     /// [note_dialect](crate::diagnostics::note_dialect).
     fn report(&self, span: Span) -> Report {
         let UnknownName { dialect, name } = self;
 
-        let mut contents = Vec::with_capacity(2);
+        let mut contents = Vec::with_capacity(3);
         contents.push(ReportElement::CodeBlock(ReportCodeBlock::new(span, "")));
+        let message = [
+            "if the project or its engine registers it, add `",
+            name,
+            "` to `tags` under `[",
+            dialect.name(),
+            "]` in `bracketlint.toml`",
+        ]
+        .concat();
+        contents.push(ReportElement::Note(ReportNote { label: ReportNoteKind::Help, message }));
 
         let title = ["`{% ", name, " %}` isn't a tag in ", dialect.title()].concat();
         Report { kind: ReportKind::Warning, title, error_code: None, contents }

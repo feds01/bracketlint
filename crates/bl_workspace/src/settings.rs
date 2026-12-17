@@ -11,7 +11,7 @@ use bl_ast::Dialect;
 use bl_lints::settings::FixMode;
 use globset::{Glob, GlobSet, GlobSetBuilder};
 
-use crate::config::{Markup, ProjectConfig};
+use crate::config::{DialectConfig, Markup, ProjectConfig};
 
 #[derive(Debug, Clone, PartialEq, PartialOrd, Eq, Ord)]
 pub enum FilePattern {
@@ -152,9 +152,27 @@ pub struct ParserSettings {
     /// The dialect that the project's `bracketlint.toml` sets for the files
     /// whose extension doesn't name one.
     pub project_dialect: Option<Dialect>,
+
+    /// The settings that the project's `bracketlint.toml` gives each dialect,
+    /// with their names sorted, see [ParserSettings::dialect_config] for which
+    /// is which.
+    pub dialect_configs: [DialectConfig; Dialect::ALL.len()],
 }
 
 impl ParserSettings {
+    /// The settings that the project gives the templates of `dialect`, such
+    /// as the tags that they have besides the dialect's own.
+    pub fn dialect_config(&self, dialect: Dialect) -> &DialectConfig {
+        let [django, jinja, liquid, nunjucks, twig] = &self.dialect_configs;
+        match dialect {
+            Dialect::Django => django,
+            Dialect::Jinja => jinja,
+            Dialect::Liquid => liquid,
+            Dialect::Nunjucks => nunjucks,
+            Dialect::Twig => twig,
+        }
+    }
+
     /// The dialect to parse the file at `path` in, and how it is picked.
     pub fn dialect_for(&self, path: &Path) -> (Dialect, DialectSource) {
         if let Some(dialect) = self.dialect {
@@ -212,7 +230,12 @@ impl Settings {
     ) -> Self {
         Settings {
             respect_gitignore,
-            parser_settings: ParserSettings { dump_ast, dialect, project_dialect: None },
+            parser_settings: ParserSettings {
+                dump_ast,
+                dialect,
+                project_dialect: None,
+                dialect_configs: Default::default(),
+            },
             file_resolver: FileResolverSettings::new(),
             linter_settings: LinterSettings { fix_mode },
             markup: Markup::default(),
@@ -221,8 +244,10 @@ impl Settings {
 
     /// The settings, with those that the project's `bracketlint.toml` sets.
     pub fn with_project(mut self, project: ProjectConfig) -> Self {
-        let ProjectConfig { dialect, markup } = project;
+        let ProjectConfig { dialect, markup, django, jinja, liquid, nunjucks, twig } = project;
         self.parser_settings.project_dialect = dialect;
+        let configs = [django, jinja, liquid, nunjucks, twig];
+        self.parser_settings.dialect_configs = configs.map(DialectConfig::sorted);
         self.markup = markup;
         self
     }
@@ -255,7 +280,12 @@ mod test_super {
 
     #[test]
     fn test_dialect_for() {
-        let by_extension = ParserSettings { dump_ast: false, dialect: None, project_dialect: None };
+        let by_extension = ParserSettings {
+            dump_ast: false,
+            dialect: None,
+            project_dialect: None,
+            dialect_configs: Default::default(),
+        };
         assert_eq!(
             by_extension.dialect_for(Path::new("cart.liquid")),
             (Dialect::Liquid, DialectSource::Extension)
@@ -266,8 +296,12 @@ mod test_super {
         );
 
         // `--dialect` wins over the extension.
-        let overridden =
-            ParserSettings { dump_ast: false, dialect: Some(Dialect::Twig), project_dialect: None };
+        let overridden = ParserSettings {
+            dump_ast: false,
+            dialect: Some(Dialect::Twig),
+            project_dialect: None,
+            dialect_configs: Default::default(),
+        };
         assert_eq!(
             overridden.dialect_for(Path::new("cart.liquid")),
             (Dialect::Twig, DialectSource::Flag)
@@ -283,6 +317,7 @@ mod test_super {
             dump_ast: false,
             dialect: None,
             project_dialect: Some(Dialect::Jinja),
+            dialect_configs: Default::default(),
         };
         assert_eq!(
             project.dialect_for(Path::new("index.html")),
@@ -292,5 +327,25 @@ mod test_super {
             project.dialect_for(Path::new("cart.liquid")),
             (Dialect::Liquid, DialectSource::Extension)
         );
+    }
+
+    #[test]
+    fn test_dialect_config() {
+        let config = |tag: &str| DialectConfig { tags: vec![tag.to_string()] };
+        let project = ProjectConfig {
+            django: config("django"),
+            jinja: config("jinja"),
+            liquid: config("liquid"),
+            nunjucks: config("nunjucks"),
+            twig: config("twig"),
+            ..Default::default()
+        };
+
+        // Each dialect has the settings of its own table.
+        let settings = Settings::default().with_project(project);
+        for &dialect in Dialect::ALL {
+            let config = settings.parser_settings.dialect_config(dialect);
+            assert_eq!(config.tags, [dialect.name()], "{dialect}");
+        }
     }
 }

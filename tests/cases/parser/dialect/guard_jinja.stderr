@@ -12,4 +12,5 @@ warning: `{% guard %}` isn't a tag in Jinja
 1 | {% guard function importmap %}{{ importmap('app') }}{% else %}{{ fallback }}{% endguard %}
   |    -----
   |
+  = help: if the project or its engine registers it, add `guard` to `tags` under `[jinja]` in `bracketlint.toml`
   = note: this file is parsed as Jinja, from `--dialect jinja`

@@ -1,0 +1,25 @@
+info: parsed module '$DIR/declared_tags.liquid' as liquid:
+body
+├─generic_tag
+│ ├─name "section"
+│ └─args
+│   └─arg
+│     └─lit_expr
+│       └─str_lit "header"
+├─generic_tag
+│ ├─name "schema"
+│ └─args
+├─text
+├─generic_tag
+│ ├─name "endschema"
+│ └─args
+├─generic_tag
+│ ├─name "form"
+│ └─args
+│   └─arg
+│     └─lit_expr
+│       └─str_lit "contact"
+└─generic_tag
+  ├─name "endform"
+  └─args
+

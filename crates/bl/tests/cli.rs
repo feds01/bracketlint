@@ -209,3 +209,26 @@ fn fmt_keeps_the_text_of_templates_that_output_text() {
     let formatted = fs::read_to_string(dir.join("prompts/brief.liquid")).unwrap();
     assert_eq!(formatted, prompt.replace("{{brief}}", "{{ brief }}"));
 }
+
+#[test]
+fn project_settings_declare_tags() {
+    let template = "{% schema %}{\"name\": \"Header\"}{% endschema %}\n{% form \"contact\" %}\n";
+    let dir = project(
+        "declared_tags",
+        &[
+            ("bracketlint.toml", "[liquid]\ntags = [\"schema\"]\n"),
+            ("sections/header.liquid", template),
+        ],
+    );
+
+    for command in ["check", "fmt"] {
+        let output = bracketlint(&dir, &[command]);
+        assert_eq!(output.status.code(), Some(0), "`{command}`: {}", stderr(&output));
+        assert!(!stderr(&output).contains("`{% schema %}`"), "{}", stderr(&output));
+        assert!(
+            stderr(&output).contains("`{% form %}` isn't a tag in Liquid"),
+            "{}",
+            stderr(&output)
+        );
+    }
+}

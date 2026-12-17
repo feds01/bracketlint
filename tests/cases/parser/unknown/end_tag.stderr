@@ -4,4 +4,5 @@ warning: `{% endinclude %}` isn't a tag in Jinja
 1 | {% include "a.html" %}{% endinclude %}
   |                          ----------
   |
+  = help: if the project or its engine registers it, add `endinclude` to `tags` under `[jinja]` in `bracketlint.toml`
   = note: this file is parsed as Jinja, from its `.jinja` extension

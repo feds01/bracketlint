@@ -10,7 +10,7 @@ use bl_reporting::{
     DiagnosticsMut, Report, Reports,
     inline::{InlineSnippet, note_on_span},
 };
-use bl_workspace::Member;
+use bl_workspace::{Member, config::DialectConfig};
 use diagnostics::{ParserDiagnostics, note_dialect};
 use parser::Parser;
 
@@ -19,25 +19,33 @@ mod parser;
 
 /// The options for the parsing operation.
 #[derive(Debug, Clone, Copy)]
-pub struct ParseOptions {
+pub struct ParseOptions<'a> {
     /// Whether to recover from a parsing error, or terminate immediately
     /// upon encountering an error.
     pub recovery: bool,
 
     /// The dialect to parse the module in.
     pub dialect: Dialect,
+
+    /// The settings that the project gives the templates of the dialect, such
+    /// as the tags that they have besides the dialect's own, with their names
+    /// sorted, see [DialectConfig::sorted].
+    pub dialect_config: &'a DialectConfig,
 }
 
-impl ParseOptions {
+/// The settings of a dialect's templates when the project gives them none.
+static NO_DIALECT_CONFIG: DialectConfig = DialectConfig { tags: Vec::new() };
+
+impl ParseOptions<'_> {
     /// Create a new set of parse options with the given recovery setting.
     pub fn new(recovery: bool, dialect: Dialect) -> Self {
-        Self { recovery, dialect }
+        Self { recovery, dialect, dialect_config: &NO_DIALECT_CONFIG }
     }
 }
 
-impl Default for ParseOptions {
+impl Default for ParseOptions<'_> {
     fn default() -> Self {
-        Self { recovery: true, dialect: Dialect::default() }
+        Self::new(true, Dialect::default())
     }
 }
 
@@ -50,7 +58,7 @@ pub struct ParseQuery<'a> {
     member: &'a Member,
 
     /// The options for the parsing operation.
-    options: ParseOptions,
+    options: ParseOptions<'a>,
 }
 
 impl<'a> ParseQuery<'a> {
@@ -63,8 +71,16 @@ impl<'a> ParseQuery<'a> {
     /// Create a new parse query with the given source ID, source, and options.
     /// This is useful for when you want to customise the parsing operation.
     /// For example, you may want to disable error recovery.
-    pub fn with_options(id: SourceId, member: &'a Member, options: ParseOptions) -> Self {
+    pub fn with_options(id: SourceId, member: &'a Member, options: ParseOptions<'a>) -> Self {
         Self { id, member, options }
+    }
+
+    /// The query, parsed with the settings that the project gives the
+    /// member's dialect, see [ParseOptions::dialect_config].
+    pub fn with_dialect_config(mut self, config: &'a DialectConfig) -> Self {
+        debug_assert!(config.tags.is_sorted(), "the names are found by a binary search");
+        self.options.dialect_config = config;
+        self
     }
 }
 

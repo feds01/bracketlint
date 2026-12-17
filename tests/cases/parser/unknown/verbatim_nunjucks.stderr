@@ -20,4 +20,5 @@ warning: `{% frobnicate %}` isn't a tag in Nunjucks
 2 | {% frobnicate %}{{ price | qux }}
   |    ----------
   |
+  = help: if the project or its engine registers it, add `frobnicate` to `tags` under `[nunjucks]` in `bracketlint.toml`
   = note: this file is parsed as Nunjucks, from `--dialect nunjucks`
