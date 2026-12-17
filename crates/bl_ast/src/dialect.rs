@@ -116,8 +116,8 @@ impl Dialect {
 
     /// Whether `{% raw %}` blocks exist, as in [Jinja], [Liquid] and
     /// [Nunjucks], whose contents are output as they are written. [Django] and
-    /// [Twig] have `{% verbatim %}` instead. Nunjucks takes `{% verbatim %}`
-    /// too, which is read as a tag like any other here.
+    /// [Twig] have `{% verbatim %}` instead, which Nunjucks has too, see
+    /// [Dialect::has_verbatim_blocks].
     ///
     /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#escaping
     /// [Liquid]: https://shopify.github.io/liquid/tags/template/#raw
@@ -128,11 +128,10 @@ impl Dialect {
         matches!(self, Dialect::Jinja | Dialect::Liquid | Dialect::Nunjucks)
     }
 
-    /// Whether `{% verbatim %}` blocks exist, whose contents are output as they
-    /// are written, as in [Django], [Nunjucks] and [Twig]. They are read as
-    /// tags like any other here, see [Dialect::has_raw_blocks]. A Django block
-    /// can be named, e.g. `{% verbatim a %}`, which only `{% endverbatim a %}`
-    /// ends.
+    /// Whether `{% verbatim %}` blocks exist, as in [Django], [Nunjucks] and
+    /// [Twig], whose contents are output as they are written, as a
+    /// `{% raw %}` block's are, see [Dialect::has_raw_blocks]. A Django block
+    /// can be named, see [Dialect::has_named_verbatim_blocks].
     ///
     /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#verbatim
     /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#verbatim
@@ -141,10 +140,34 @@ impl Dialect {
         matches!(self, Dialect::Django | Dialect::Nunjucks | Dialect::Twig)
     }
 
+    /// Whether a `{% verbatim %}` block can be named, as in [Django], e.g.
+    /// `{% verbatim a %}`, so that it can hold an `{% endverbatim %}`. Its
+    /// [lexer] ends the block only at the tag that repeats the opening one's
+    /// contents after `end`, e.g. `{% endverbatim a %}`, and reads a tag as
+    /// one that opens a block only when it is `verbatim` alone or followed by
+    /// a space.
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#verbatim
+    /// [lexer]: https://github.com/django/django/blob/6.1.2/django/template/base.py#L445-L456
+    pub fn has_named_verbatim_blocks(self) -> bool {
+        matches!(self, Dialect::Django)
+    }
+
+    /// Whether a `raw` or `verbatim` block can hold another of its kind, as in
+    /// [Nunjucks], e.g. `{% raw %}{% raw %}{% endraw %}{% endraw %}`. The
+    /// block ends at the end tag that closes it, counting the tags in it that
+    /// open and close another, and only tags without whitespace control
+    /// markers count, so `{%- endraw %}` is text.
+    ///
+    /// [Nunjucks]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/parser.js#L659-L680
+    pub fn raw_blocks_nest(self) -> bool {
+        matches!(self, Dialect::Nunjucks)
+    }
+
     /// The tags that open and close a block whose contents are output as they
-    /// are written, which are `raw` and `endraw` in [Jinja], [Liquid] and
-    /// [Nunjucks], and `verbatim` and `endverbatim` in [Django] and [Twig], see
-    /// [Dialect::has_raw_blocks].
+    /// are written, as the dialect spells them in messages: `raw` and
+    /// `endraw` in [Jinja], [Liquid] and [Nunjucks], and `verbatim` and
+    /// `endverbatim` in [Django] and [Twig], see [Dialect::has_raw_blocks].
     ///
     /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#escaping
     /// [Liquid]: https://shopify.github.io/liquid/tags/template/#raw
@@ -1155,8 +1178,14 @@ impl Dialect {
             Syntax::ElifTag(_) => {
                 syntax.tag_name().is_some_and(|tag| self.elif_tags().contains(&tag))
             }
-            Syntax::EmptyLoopTag(_) | Syntax::RawTag(_) | Syntax::EndRawTag(_) => {
-                syntax.spelling(self) == syntax.tag_name()
+            Syntax::EmptyLoopTag(_) => syntax.spelling(self) == syntax.tag_name(),
+            // Nunjucks has both `raw` and `verbatim` blocks.
+            Syntax::RawTag(spelling) | Syntax::EndRawTag(spelling) => {
+                if spelling.has_raw_blocks() {
+                    self.has_raw_blocks()
+                } else {
+                    self.has_verbatim_blocks()
+                }
             }
         }
     }
@@ -1518,6 +1547,11 @@ mod test_super {
         assert!(Dialect::Django.foreign(Syntax::EndRawTag(Dialect::Twig)).is_none());
         assert!(Dialect::Twig.foreign(Syntax::RawTag(Dialect::Jinja)).is_some());
 
+        // Nunjucks has both `raw` and `verbatim` blocks.
+        assert!(Dialect::Nunjucks.foreign(Syntax::RawTag(Dialect::Jinja)).is_none());
+        assert!(Dialect::Nunjucks.foreign(Syntax::EndRawTag(Dialect::Django)).is_none());
+        assert!(Dialect::Jinja.foreign(Syntax::RawTag(Dialect::Django)).is_some());
+
         // Nunjucks spells `elif` as Twig does too.
         assert!(Dialect::Nunjucks.foreign(Syntax::ElifTag(Dialect::Twig)).is_none());
         assert!(Dialect::Nunjucks.foreign(Syntax::ElifTag(Dialect::Jinja)).is_none());
@@ -1559,8 +1593,8 @@ mod test_super {
         );
         assert_eq!(
             help(Dialect::Jinja, Syntax::EndRawTag(Dialect::Django)),
-            "`{% endverbatim %}` is how Django and Twig write `{% endraw %}`, pass `--dialect` \
-             with the template's dialect if it is one of them"
+            "`{% endverbatim %}` is how Django, Nunjucks and Twig write `{% endraw %}`, pass \
+             `--dialect` with the template's dialect if it is one of them"
         );
     }
 }

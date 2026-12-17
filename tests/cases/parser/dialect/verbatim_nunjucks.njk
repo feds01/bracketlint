@@ -1,0 +1,13 @@
+// run=pass, stage=check
+
+{% verbatim %}
+  <p>{{ x | currency }}</p>
+  {% if user %}
+  <span>{{ a ? b : c }}</span>
+{% endverbatim %}
+{% raw %}{{ y }}{% endraw %}
+<p>{{ after }}</p>
+{% set verbatim = 1 %}{{ verbatim }}
+{% for verbatim in xs %}{% if verbatim %}{{ verbatim | upper }}{% endif %}{% endfor %}
+{% raw %}{% raw %}{{ y }}{% endraw %}{%- endraw %}{% endraw %}
+{% verbatim %}{% verbatim %}{% endverbatim%}{% endverbatim %}

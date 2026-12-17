@@ -1,0 +1,6 @@
+info: parsed module '$DIR/verbatim_unclosed.twig' as twig:
+body
+└─verbatim
+  └─body
+    └─text
+

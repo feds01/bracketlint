@@ -1,0 +1,11 @@
+<div>
+{% verbatim %}
+  <p>{{ x | currency }}</p>
+  {% if user %}
+  <span>{{ a ? b : c }}</span>
+{% endverbatim %}
+    <p>
+        {% verbatim  myblock %} {% endverbatim %} {{ a ? b : c }} {% endverbatim  myblock %}</p>
+    {% verbatim %}{% endverbatim %}
+</div>
+
