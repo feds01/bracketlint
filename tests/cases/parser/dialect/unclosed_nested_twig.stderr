@@ -1,0 +1,40 @@
+error: `{% if %}` is never closed
+ --> $DIR/unclosed_nested_twig.html:7:9
+  |
+7 |         {% if name %}
+  |         ------------- opened here
+  |
+  = help: add `{% endif %}`
+  = note: this file is parsed as Twig, from `--dialect twig`
+error: `{% guard %}` is never closed
+ --> $DIR/unclosed_nested_twig.html:4:7
+  |
+4 |       {% guard function importmap %}
+  |       ------------------------------ opened here
+  |
+  = help: add `{% endguard %}`
+  = note: this file is parsed as Twig, from `--dialect twig`
+error: `{% with %}` is never closed
+ --> $DIR/unclosed_nested_twig.html:3:5
+  |
+3 |     {% with {name: item.name} only %}
+  |     --------------------------------- opened here
+  |
+  = help: add `{% endwith %}`
+  = note: this file is parsed as Twig, from `--dialect twig`
+error: `{% for %}` is never closed
+ --> $DIR/unclosed_nested_twig.html:2:3
+  |
+2 |   {% for item in items %}
+  |   ----------------------- opened here
+  |
+  = help: add `{% endfor %}`
+  = note: this file is parsed as Twig, from `--dialect twig`
+error: `{% block %}` is never closed
+ --> $DIR/unclosed_nested_twig.html:1:1
+  |
+1 | {% block content %}
+  | ------------------- opened here
+  |
+  = help: add `{% endblock %}`
+  = note: this file is parsed as Twig, from `--dialect twig`

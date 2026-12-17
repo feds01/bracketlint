@@ -1,0 +1,13 @@
+// run=fail, stage=check, dialect=liquid
+
+{% capture list %}
+{% unless products == empty %}
+  {% tablerow product in products cols: 2 %}
+    {% case product.type %}
+      {% when "shirt" %}Shirt
+      {% else %}
+        {% if product.available %}
+          {{ product.title }}
+        {% elsif product.preorder %}
+          {% doc %}
+          Preorder

@@ -1,0 +1,10 @@
+// run=fail, stage=check, dialect=twig
+
+{% block content %}
+  {% for item in items %}
+    {% with {name: item.name} only %}
+      {% guard function importmap %}
+        {{ importmap('app') }}
+      {% else %}
+        {% if name %}
+          {{ name }}

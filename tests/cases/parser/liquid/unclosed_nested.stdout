@@ -1,0 +1,83 @@
+info: parsed module '$DIR/unclosed_nested.html' as liquid:
+body
+└─capture
+  ├─name "list"
+  └─body
+    └─if
+      └─clauses
+        └─unless_clause
+          ├─condition
+          │ └─bin_expr
+          │   ├─lhs
+          │   │ └─var_expr
+          │   │   └─name "products"
+          │   ├─operator `==`
+          │   └─rhs
+          │     └─lit_expr
+          │       └─empty_lit empty
+          └─clause_body
+            └─body
+              └─tablerow
+                ├─target
+                │ └─name "product"
+                ├─iterator
+                │ └─var_expr
+                │   └─name "products"
+                ├─params
+                │ └─arg
+                │   ├─name "cols"
+                │   └─lit_expr
+                │     └─int_lit 2
+                └─loop_body
+                  └─body
+                    └─case
+                      ├─subject
+                      │ └─access_expr
+                      │   ├─subject
+                      │   │ └─var_expr
+                      │   │   └─name "product"
+                      │   └─field
+                      │     └─name "type"
+                      ├─leading
+                      │ └─body
+                      ├─branches
+                      │ └─when
+                      │   ├─values
+                      │   │ └─lit_expr
+                      │   │   └─str_lit "shirt"
+                      │   └─clause_body
+                      │     └─body
+                      │       └─text
+                      └─otherwise
+                        └─body
+                          └─if
+                            └─clauses
+                              ├─if_clause
+                              │ ├─condition
+                              │ │ └─access_expr
+                              │ │   ├─subject
+                              │ │   │ └─var_expr
+                              │ │   │   └─name "product"
+                              │ │   └─field
+                              │ │     └─name "available"
+                              │ └─clause_body
+                              │   └─body
+                              │     └─inline
+                              │       └─access_expr
+                              │         ├─subject
+                              │         │ └─var_expr
+                              │         │   └─name "product"
+                              │         └─field
+                              │           └─name "title"
+                              └─elif_clause
+                                ├─condition
+                                │ └─access_expr
+                                │   ├─subject
+                                │   │ └─var_expr
+                                │   │   └─name "product"
+                                │   └─field
+                                │     └─name "preorder"
+                                └─clause_body
+                                  └─body
+                                    └─comment
+

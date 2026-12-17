@@ -1,0 +1,48 @@
+error: `{% doc %}` is never closed
+  --> $DIR/unclosed_nested.html:10:11
+   |
+10 |           {% doc %}
+   |           --------- opened here
+   |
+   = help: add `{% enddoc %}`
+   = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% if %}` is never closed
+ --> $DIR/unclosed_nested.html:7:9
+  |
+7 |         {% if product.available %}
+  |         -------------------------- opened here
+  |
+  = help: add `{% endif %}`
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% case %}` is never closed
+ --> $DIR/unclosed_nested.html:4:5
+  |
+4 |     {% case product.type %}
+  |     ----------------------- opened here
+  |
+  = help: add `{% endcase %}`
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% tablerow %}` is never closed
+ --> $DIR/unclosed_nested.html:3:3
+  |
+3 |   {% tablerow product in products cols: 2 %}
+  |   ------------------------------------------ opened here
+  |
+  = help: add `{% endtablerow %}`
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% unless %}` is never closed
+ --> $DIR/unclosed_nested.html:2:1
+  |
+2 | {% unless products == empty %}
+  | ------------------------------ opened here
+  |
+  = help: add `{% endunless %}`
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% capture %}` is never closed
+ --> $DIR/unclosed_nested.html:1:1
+  |
+1 | {% capture list %}
+  | ------------------ opened here
+  |
+  = help: add `{% endcapture %}`
+  = note: this file is parsed as Liquid, from `--dialect liquid`

@@ -1,0 +1,21 @@
+info: parsed module '$DIR/for_unclosed.html' as liquid:
+body
+└─for
+  ├─target
+  │ └─name "product"
+  ├─iterator
+  │ └─var_expr
+  │   └─name "products"
+  ├─loop_body
+  │ └─body
+  │   └─inline
+  │     └─access_expr
+  │       ├─subject
+  │       │ └─var_expr
+  │       │   └─name "product"
+  │       └─field
+  │         └─name "title"
+  └─loop_empty
+    └─body
+      └─text
+
