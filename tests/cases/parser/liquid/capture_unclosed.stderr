@@ -1,7 +1,8 @@
-error: expected a closing `{% endcapture %}` tag
- --> $DIR/capture_unclosed.html:1:39
+error: `{% capture %}` is never closed
+ --> $DIR/capture_unclosed.html:1:1
   |
 1 | {% capture greeting %}Hello {{ name }}
-  |                                       -
+  | ---------------------- opened here
   |
+  = help: add `{% endcapture %}`
   = note: this file is parsed as Liquid, from `--dialect liquid`

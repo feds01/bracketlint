@@ -1,0 +1,32 @@
+error: `{% raw %}` is never closed
+ --> $DIR/unclosed_nested_jinja.html:6:5
+  |
+6 |     {% raw %}{{ staff }}
+  |     --------- opened here
+  |
+  = help: add `{% endraw %}`
+  = note: this file is parsed as Jinja, from `--dialect jinja`
+error: `{% if %}` is never closed
+ --> $DIR/unclosed_nested_jinja.html:3:3
+  |
+3 |   {% if user.admin %}
+  |   ------------------- opened here
+  |
+  = help: add `{% endif %}`
+  = note: this file is parsed as Jinja, from `--dialect jinja`
+error: `{% for %}` is never closed
+ --> $DIR/unclosed_nested_jinja.html:2:1
+  |
+2 | {% for user in users if user.active %}
+  | -------------------------------------- opened here
+  |
+  = help: add `{% endfor %}`
+  = note: this file is parsed as Jinja, from `--dialect jinja`
+error: `{% block %}` is never closed
+ --> $DIR/unclosed_nested_jinja.html:1:1
+  |
+1 | {% block body %}
+  | ---------------- opened here
+  |
+  = help: add `{% endblock %}`
+  = note: this file is parsed as Jinja, from `--dialect jinja`

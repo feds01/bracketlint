@@ -1,3 +1,22 @@
 info: parsed module '$DIR/guard_unclosed_twig.html' as twig:
 body
+└─guard
+  ├─function
+  ├─name "importmap"
+  ├─guard_body
+  │ └─body
+  │   └─inline
+  │     └─call_expr
+  │       ├─subject
+  │       │ └─var_expr
+  │       │   └─name "importmap"
+  │       └─args
+  │         └─arg
+  │           └─lit_expr
+  │             └─str_lit 'app'
+  └─otherwise
+    └─body
+      └─inline
+        └─var_expr
+          └─name "fallback"
 

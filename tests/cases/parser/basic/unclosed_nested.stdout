@@ -1,0 +1,50 @@
+info: parsed module '$DIR/unclosed_nested.html' as django:
+body
+└─block
+  ├─name "content"
+  └─body
+    ├─text
+    └─for
+      ├─target
+      │ └─name "item"
+      ├─iterator
+      │ └─var_expr
+      │   └─name "items"
+      ├─loop_body
+      │ └─body
+      │   ├─text
+      │   ├─inline
+      │   │ └─var_expr
+      │   │   └─name "item"
+      │   └─text
+      └─loop_empty
+        └─body
+          └─set
+            ├─assignments
+            │ └─assignment
+            │   ├─name "total"
+            │   └─filtered_expr
+            │     ├─subject
+            │     │ └─var_expr
+            │     │   └─name "items"
+            │     └─filter
+            │       ├─name "length"
+            │       └─args
+            └─body
+              └─if
+                ├─clauses
+                │ └─if_clause
+                │   ├─condition
+                │   │ └─var_expr
+                │   │   └─name "user"
+                │   └─clause_body
+                │     └─body
+                │       ├─text
+                │       ├─inline
+                │       │ └─var_expr
+                │       │   └─name "total"
+                │       └─text
+                └─otherwise
+                  └─body
+                    └─comment
+
