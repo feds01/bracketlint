@@ -29,7 +29,7 @@ use crate::{
         ParseResult, ParserDiagnostics,
         error::{ParseError, ParseErrorKind},
         expected::ExpectedItem,
-        warning::{ParseWarning, ParseWarningKind},
+        warning::{ParseWarning, ParseWarningKind, UnknownName},
     },
 };
 
@@ -211,6 +211,14 @@ pub struct Parser<'s, 'a> {
     /// Syntax of another dialect that the parser stopped at, with the span of
     /// its token, see [Parser::mark_foreign]. An error at the token names it.
     foreign: Option<(ByteRange, ForeignSyntax)>,
+
+    /// Whether the template has loaded a library, whose tags bracketlint
+    /// doesn't know, see [Parser::warn_unknown_tag].
+    loads_library: bool,
+
+    /// The contents of the tag that starts the `{% verbatim %}` block that the
+    /// parser is in, e.g. `verbatim a`, see [Parser::track_verbatim].
+    verbatim: Option<&'s str>,
 }
 
 impl<'s, 'a> Parser<'s, 'a> {
@@ -237,6 +245,8 @@ impl<'s, 'a> Parser<'s, 'a> {
             diagnostics,
             options,
             foreign: None,
+            loads_library: false,
+            verbatim: None,
             frame: ParseFrame::from_stream(stream, parent_span),
         }
     }
@@ -461,7 +471,9 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// [Nunjucks `raw`]: https://mozilla.github.io/nunjucks/templating.html#raw
     /// [Django `verbatim`]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#verbatim
     /// [Twig `verbatim`]: https://twig.symfony.com/doc/3.x/tags/verbatim.html
-    fn warn_foreign_tag(&mut self, name: Token) {
+    ///
+    /// Returns whether it warned.
+    fn warn_foreign_tag(&mut self, name: Token) -> bool {
         let foreign = Syntax::tag(self._source.hunk(name.span))
             .and_then(|syntax| self.options.dialect.foreign(syntax));
 
@@ -469,6 +481,97 @@ impl<'s, 'a> Parser<'s, 'a> {
             let warning =
                 ParseWarning::new(ParseWarningKind::ForeignTag(foreign), self.make_span(name.span));
             self.add_warning(warning);
+        }
+
+        foreign.is_some()
+    }
+
+    /// Warn about a tag that the template doesn't have, which its engine
+    /// rejects, unless the project or the engine registers it. The template
+    /// has the dialect's own tags: [Django]'s built-in tags, [Jinja]'s, with
+    /// the [`print`] that its parser takes and those of its [extensions],
+    /// [Liquid]'s standard tags and its [`liquid`] tag, [Nunjucks]', with the
+    /// [`switch`] and [`ifAsync`] that its parser takes, and [Twig]'s. A Django
+    /// template that loads a library with [`load`] could have any tag after
+    /// it, as bracketlint doesn't know the library's tags. The tags in a
+    /// `{% verbatim %}` block are text, see [Parser::track_verbatim].
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#built-in-tag-reference
+    /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#list-of-control-structures
+    /// [`print`]: https://github.com/pallets/jinja/blob/3.1.6/src/jinja2/parser.py#L20-L33
+    /// [extensions]: https://jinja.palletsprojects.com/en/stable/templates/#extensions
+    /// [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags.rb#L26-L47
+    /// [`liquid`]: https://shopify.github.io/liquid/tags/template/#liquid
+    /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#tags
+    /// [`switch`]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/parser.js#L532-L535
+    /// [`ifAsync`]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/parser.js#L608-L639
+    /// [Twig]: https://twig.symfony.com/doc/3.x/tags/index.html
+    /// [`load`]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
+    fn warn_unknown_tag(&mut self, token: Token) {
+        if self.loads_library || self.verbatim.is_some() {
+            return;
+        }
+
+        let name = self._source.hunk(token.span);
+
+        // The end tag of a tag that the template doesn't have is left out, as
+        // that tag is warned about. The end tag of a tag that it has is warned
+        // about, e.g. `endinclude`. The parser doesn't know the tags inside a
+        // block that it doesn't know, so each is warned about, e.g. `plural`
+        // in an unloaded `blocktrans`.
+        if self.has_tag(name) || ended_tag(name).is_some_and(|tag| !self.has_tag(tag)) {
+            return;
+        }
+
+        self.add_unknown_tag(name, token);
+    }
+
+    /// Add the warning about the tag `token`, named `name`, which the template
+    /// doesn't have, see [Parser::warn_unknown_tag]. Few tags are unknown, so
+    /// the warning is built out of line, away from the check.
+    #[cold]
+    #[inline(never)]
+    fn add_unknown_tag(&mut self, name: &str, token: Token) {
+        let unknown = UnknownName { dialect: self.options.dialect, name: name.into() };
+        let warning =
+            ParseWarning::new(ParseWarningKind::UnknownTag(unknown), self.make_span(token.span));
+        self.add_warning(warning);
+    }
+
+    /// Whether the template has the tag `name`, see [Parser::warn_unknown_tag].
+    fn has_tag(&self, name: &str) -> bool {
+        has(self.options.dialect.tags(), name)
+    }
+
+    /// Note whether the tag named `name` starts or ends a `{% verbatim %}`
+    /// block, whose contents are output as they are written in [Django],
+    /// [Nunjucks] and [Twig], so that the names in it aren't checked. As
+    /// [Django reads it][lexer], the block ends at the tag whose contents are
+    /// `end` and those of the tag that starts it, so `{% endverbatim a %}` ends
+    /// `{% verbatim a %}`.
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#verbatim
+    /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#verbatim
+    /// [Twig]: https://twig.symfony.com/doc/3.x/tags/verbatim.html
+    /// [lexer]: https://github.com/django/django/blob/6.1.2/django/template/base.py#L445-L455
+    fn track_verbatim(&mut self, name: Token) {
+        let (dialect, name) = (self.options.dialect, self._source.hunk(name.span));
+        let Some(tag) = self.peek().copied() else { return };
+        if !dialect.has_verbatim_blocks() || (self.verbatim.is_none() && name != "verbatim") {
+            return;
+        }
+
+        // The tag's contents, without its delimiters, its whitespace control
+        // markers and the whitespace around them.
+        let markers = dialect.trim_markers();
+        let tag = self._source.hunk(tag.span);
+        let contents = tag.get(2..tag.len().saturating_sub(2)).unwrap_or_default();
+        let contents = contents.trim_matches(|c: char| c.is_whitespace() || markers.contains(&c));
+
+        match self.verbatim {
+            Some(start) if contents.strip_prefix("end") == Some(start) => self.verbatim = None,
+            None => self.verbatim = Some(contents),
+            Some(_) => {}
         }
     }
 
@@ -823,8 +926,17 @@ impl<'s, 'a> Parser<'s, 'a> {
         debug_assert!(self.peek().is_some_and(|tok| tok.kind.is_tag_tree()));
 
         let token = self.peek_raw(1).copied().ok_or_else(|| self.make_unexpected_eof())?;
-        if matches!(token.kind, TokenKind::Ident | TokenKind::Keyword(Keyword::Raw)) {
-            self.warn_foreign_tag(token);
+        let foreign = matches!(token.kind, TokenKind::Ident | TokenKind::Keyword(Keyword::Raw))
+            && self.warn_foreign_tag(token);
+
+        // A tag named by a keyword is parsed as the keyword's tag, so only one
+        // named by an identifier is checked. One that is another dialect's
+        // spelling of a tag is warned about as that instead.
+        if token.kind == TokenKind::Ident {
+            self.track_verbatim(token);
+            if !foreign {
+                self.warn_unknown_tag(token);
+            }
         }
 
         let statement = match token.kind {
@@ -3097,6 +3209,14 @@ impl<'s, 'a> Parser<'s, 'a> {
             // identifiers, but we can validate this on `ast_expand`.
             let args = g.parse_args()?;
 
+            // A [Django] template has the tags of the libraries that it loads,
+            // which bracketlint doesn't know, so they aren't checked after it.
+            //
+            // [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
+            if g.options.dialect.loads_libraries() {
+                g.loads_library = true;
+            }
+
             Ok(g.node_with_span(
                 ast::Statement::Tag(ast::Tag::Generic(ast::GenericTag { name, args })),
                 g.range(),
@@ -3392,6 +3512,17 @@ impl<'s, 'a> Parser<'s, 'a> {
     fn exhausted(&self) -> bool {
         self.cursor.position() == self.cursor.len()
     }
+}
+
+/// Whether the sorted `names` have `name`, e.g. the tags of a dialect, see
+/// [ast::Dialect::tags].
+fn has(names: &[&str], name: &str) -> bool {
+    names.binary_search(&name).is_ok()
+}
+
+/// The tag that `name` ends, if it is an end tag, e.g. `if` for `endif`.
+fn ended_tag(name: &str) -> Option<&str> {
+    name.strip_prefix("end").filter(|tag| !tag.is_empty())
 }
 
 /// The whitespace control markers of `tag`, which are any of `markers` right

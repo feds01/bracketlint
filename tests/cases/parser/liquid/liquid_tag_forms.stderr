@@ -1,0 +1,7 @@
+warning: `{% liquid_tag %}` isn't a tag in Liquid
+ --> $DIR/liquid_tag_forms.html:6:4
+  |
+6 | {% liquid_tag foo %}
+  |    ----------
+  |
+  = note: this file is parsed as Liquid, from `--dialect liquid`

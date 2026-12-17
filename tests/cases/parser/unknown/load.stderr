@@ -1,0 +1,7 @@
+warning: `{% pageurl %}` isn't a tag in Django
+ --> $DIR/load.html:1:4
+  |
+1 | {% pageurl page %}
+  |    -------
+  |
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect

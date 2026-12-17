@@ -1,0 +1,10 @@
+info: parsed module '$DIR/end_tag.jinja' as jinja:
+body
+├─include
+│ ├─lit_expr
+│ │ └─str_lit "a.html"
+│ └─context
+└─generic_tag
+  ├─name "endinclude"
+  └─args
+

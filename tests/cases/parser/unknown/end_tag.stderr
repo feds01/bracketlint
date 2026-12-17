@@ -1,0 +1,7 @@
+warning: `{% endinclude %}` isn't a tag in Jinja
+ --> $DIR/end_tag.jinja:1:26
+  |
+1 | {% include "a.html" %}{% endinclude %}
+  |                          ----------
+  |
+  = note: this file is parsed as Jinja, from its `.jinja` extension

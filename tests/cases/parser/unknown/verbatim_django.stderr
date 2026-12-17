@@ -1,0 +1,7 @@
+warning: `{% frobnicate %}` isn't a tag in Django
+ --> $DIR/verbatim_django.html:3:4
+  |
+3 | {% frobnicate %}{{ price|qux }}
+  |    ----------
+  |
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
