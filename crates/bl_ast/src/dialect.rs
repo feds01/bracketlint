@@ -10,6 +10,15 @@ use crate::{
     keywords::{Keyword, KeywordTable},
 };
 
+/// A list of names, written as words, e.g. `names![else endif if]`, so that a
+/// long list of them takes a few lines. The names are sorted, so that a name is
+/// found in them by a binary search.
+macro_rules! names {
+    ($($name:tt)*) => {
+        &[$(stringify!($name)),*]
+    };
+}
+
 /// The template language that a file is written in. It is either given with
 /// `--dialect`, or picked from the file extension, see [Dialect::from_path].
 ///
@@ -117,6 +126,19 @@ impl Dialect {
     /// [Twig]: https://twig.symfony.com/doc/3.x/tags/verbatim.html
     pub fn has_raw_blocks(self) -> bool {
         matches!(self, Dialect::Jinja | Dialect::Liquid | Dialect::Nunjucks)
+    }
+
+    /// Whether `{% verbatim %}` blocks exist, whose contents are output as they
+    /// are written, as in [Django], [Nunjucks] and [Twig]. They are read as
+    /// tags like any other here, see [Dialect::has_raw_blocks]. A Django block
+    /// can be named, e.g. `{% verbatim a %}`, which only `{% endverbatim a %}`
+    /// ends.
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#verbatim
+    /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#verbatim
+    /// [Twig]: https://twig.symfony.com/doc/3.x/tags/verbatim.html
+    pub fn has_verbatim_blocks(self) -> bool {
+        matches!(self, Dialect::Django | Dialect::Nunjucks | Dialect::Twig)
     }
 
     /// The tags that open and close a block whose contents are output as they
@@ -774,6 +796,69 @@ impl Dialect {
         table.get(name)
     }
 
+    /// The dialect's own tags, sorted, with the tags that end their blocks and
+    /// start their clauses, e.g. `endif` and `else`: [Django]'s built-in tags,
+    /// [Jinja]'s, with the [`print`] that its parser takes, and those of the
+    /// [extensions] that ship with it, such as `trans` and `do`, [Liquid]'s
+    /// standard tags and its [`liquid`] tag, [Nunjucks]', with the [`switch`]
+    /// and [`ifAsync`] that its parser takes, and [Twig]'s. Their docs leave
+    /// out `print`, `switch` and `ifAsync`. A project or its engine can add its
+    /// own, and a Django template has those of the libraries that it loads, see
+    /// [Dialect::loads_libraries].
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#built-in-tag-reference
+    /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#list-of-control-structures
+    /// [`print`]: https://github.com/pallets/jinja/blob/3.1.6/src/jinja2/parser.py#L20-L33
+    /// [extensions]: https://jinja.palletsprojects.com/en/stable/templates/#extensions
+    /// [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags.rb#L26-L47
+    /// [`liquid`]: https://shopify.github.io/liquid/tags/template/#liquid
+    /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#tags
+    /// [`switch`]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/parser.js#L532-L535
+    /// [`ifAsync`]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/parser.js#L608-L639
+    /// [Twig]: https://twig.symfony.com/doc/3.x/tags/index.html
+    pub fn tags(self) -> &'static [&'static str] {
+        match self {
+            Dialect::Django => names![
+                autoescape block comment csp_nonce_attr csrf_token cycle debug elif else empty
+                endautoescape endblock endcomment endfilter endfor endif endifchanged endpartialdef
+                endspaceless endverbatim endwith extends filter firstof for if ifchanged include
+                load lorem now partial partialdef querystring regroup resetcycle spaceless
+                templatetag url verbatim widthratio with
+            ],
+            Dialect::Jinja => names![
+                autoescape block break call continue debug do elif else endautoescape endblock
+                endcall endfilter endfor endif endmacro endraw endset endtrans endwith extends
+                filter for from if import include macro pluralize print raw set trans with
+            ],
+            Dialect::Liquid => names![
+                assign break capture case comment continue cycle decrement doc echo else elsif
+                endcapture endcase endcomment enddoc endfor endif endifchanged endraw endtablerow
+                endunless for if ifchanged include increment liquid raw render tablerow unless when
+            ],
+            Dialect::Nunjucks => names![
+                asyncAll asyncEach block call case default elif else elseif endall endblock endcall
+                endeach endfilter endfor endif endmacro endraw endset endswitch endverbatim extends
+                filter for from if ifAsync import include macro raw set switch verbatim
+            ],
+            Dialect::Twig => names![
+                apply autoescape block cache deprecated do else elseif embed endapply endautoescape
+                endblock endcache endembed endfor endguard endif endmacro endsandbox endset
+                endverbatim endwith extends flush for from guard if import include macro sandbox
+                set types use verbatim with
+            ],
+        }
+    }
+
+    /// Whether a template loads libraries of tags and filters, as [Django]'s
+    /// do with `{% load %}`, e.g. `{% load humanize %}`. A template only has a
+    /// library's tags once it loads it. The other dialects have all of their
+    /// tags and filters without loading them.
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
+    pub fn loads_libraries(self) -> bool {
+        matches!(self, Dialect::Django)
+    }
+
     /// How tightly the binary operator `op` binds, as the binding powers of
     /// its left and right side, or `None` if the dialect has no such operator.
     /// An operator with a higher binding power groups first, so `a or b and c`
@@ -1304,6 +1389,33 @@ mod test_super {
 
         assert_eq!(Dialect::Liquid.keyword("unless"), Some(Keyword::Unless));
         assert_eq!(Dialect::Django.keyword("unless"), None);
+    }
+
+    #[test]
+    fn test_names_are_sorted() {
+        let sorted = |names: &[&str]| names.is_sorted_by(|a, b| a < b);
+
+        for &dialect in Dialect::ALL {
+            assert!(sorted(dialect.tags()), "the tags of {dialect}");
+        }
+    }
+
+    #[test]
+    fn test_tags() {
+        let has = |dialect: Dialect, tag| dialect.tags().binary_search(&tag).is_ok();
+
+        assert!(has(Dialect::Django, "csrf_token"));
+        assert!(has(Dialect::Jinja, "trans"));
+        assert!(has(Dialect::Liquid, "endtablerow"));
+        assert!(has(Dialect::Jinja, "print"));
+        assert!(has(Dialect::Nunjucks, "asyncEach"));
+        assert!(has(Dialect::Nunjucks, "endswitch"));
+        assert!(has(Dialect::Nunjucks, "ifAsync"));
+        assert!(has(Dialect::Twig, "endguard"));
+
+        assert!(!has(Dialect::Django, "trans"), "Django's `trans` is in `i18n`");
+        assert!(!has(Dialect::Liquid, "schema"), "`schema` is Shopify's");
+        assert!(!has(Dialect::Twig, "endinclude"));
     }
 
     #[test]

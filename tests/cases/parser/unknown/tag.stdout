@@ -1,0 +1,13 @@
+info: parsed module '$DIR/tag.liquid' as liquid:
+body
+├─generic_tag
+│ ├─name "frobnicate"
+│ └─args
+│   └─arg
+│     └─lit_expr
+│       └─str_lit "a"
+├─text
+└─generic_tag
+  ├─name "endfrobnicate"
+  └─args
+

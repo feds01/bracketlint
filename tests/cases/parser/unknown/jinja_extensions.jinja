@@ -1,0 +1,5 @@
+// run=pass, stage=check
+
+{% trans count=items|length %}One item{% pluralize %}{{ count }} items{% endtrans %}
+{% for item in items %}{% do seen.append(item) %}{% if item %}{% continue %}{% endif %}{% break %}{% endfor %}
+{% debug %}

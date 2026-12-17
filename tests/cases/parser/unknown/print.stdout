@@ -1,0 +1,13 @@
+info: parsed module '$DIR/print.jinja' as jinja:
+body
+└─generic_tag
+  ├─name "print"
+  └─args
+    └─arg
+      └─access_expr
+        ├─subject
+        │ └─var_expr
+        │   └─name "user"
+        └─field
+          └─name "name"
+

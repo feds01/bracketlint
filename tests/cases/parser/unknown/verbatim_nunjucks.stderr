@@ -1,0 +1,23 @@
+warning: `{% verbatim %}` isn't a tag in Nunjucks
+ --> $DIR/verbatim_nunjucks.html:1:4
+  |
+1 | {% verbatim %}{% frob %}<p>{{ price | currency }}</p>{% endverbatim %}
+  |    --------
+  |
+  = help: `{% verbatim %}` is how Django and Twig write `{% raw %}`, pass `--dialect` with the template's dialect if it is one of them
+  = note: this file is parsed as Nunjucks, from `--dialect nunjucks`
+warning: `{% endverbatim %}` isn't a tag in Nunjucks
+ --> $DIR/verbatim_nunjucks.html:1:57
+  |
+1 | {% verbatim %}{% frob %}<p>{{ price | currency }}</p>{% endverbatim %}
+  |                                                         -----------
+  |
+  = help: `{% endverbatim %}` is how Django and Twig write `{% endraw %}`, pass `--dialect` with the template's dialect if it is one of them
+  = note: this file is parsed as Nunjucks, from `--dialect nunjucks`
+warning: `{% frobnicate %}` isn't a tag in Nunjucks
+ --> $DIR/verbatim_nunjucks.html:2:4
+  |
+2 | {% frobnicate %}{{ price | qux }}
+  |    ----------
+  |
+  = note: this file is parsed as Nunjucks, from `--dialect nunjucks`
