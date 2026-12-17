@@ -127,7 +127,7 @@ pub fn parse_source<'a>(query: ParseQuery, arena: &'a Arena) -> ParseQueryResult
     let node = parser.parse_document();
     TOKENS.set(tokens);
 
-    reports.extend(diagnostics.into_reports(Reports::from, Reports::from));
+    reports.extend(diagnostics.into_reports(|error| error.into_reports(id), Reports::from));
     note_dialect(&mut reports, member);
     ParseQueryResult { node: Some(node), diagnostics: reports }
 }

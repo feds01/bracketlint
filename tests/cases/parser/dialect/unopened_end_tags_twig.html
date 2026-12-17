@@ -1,0 +1,4 @@
+// run=fail, stage=check, dialect=twig
+
+{% guard function importmap %}{{ importmap('app') }}{% endguard %}{% endguard %}
+{% block content %}{% guard filter markdown %}{% endblock %}

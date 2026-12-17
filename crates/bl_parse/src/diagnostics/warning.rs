@@ -126,7 +126,7 @@ impl From<ParseWarning> for Reports {
             // The warning reads as the error would, with a note on why it
             // isn't one.
             ParseWarningKind::LaxMarkup(error) => {
-                let mut reports = Reports::from(error);
+                let mut reports = error.into_reports(span.id);
                 for report in &mut reports {
                     report.kind(ReportKind::Warning).add_note(
                         "Liquid's strict parser rejects this, and Jekyll reads it with the lax \

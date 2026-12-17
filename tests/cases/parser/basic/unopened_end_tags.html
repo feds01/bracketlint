@@ -1,0 +1,8 @@
+// run=fail, stage=check
+
+{% if a %}1{% endif %}{% endif %}
+{% for x in items %}{{ x }}{% endfor %}{% endfor %}
+{% block content %}{% endblock %}{% endblock %}
+{% with b=1 %}{{ b }}{% endwith %}{% endwith %}
+{% comment %}note{% endcomment %}{% endcomment %}
+{% for x in %}{% endfor %}{% endfor %}

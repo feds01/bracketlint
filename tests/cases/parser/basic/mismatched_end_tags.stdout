@@ -1,0 +1,58 @@
+info: parsed module '$DIR/mismatched_end_tags.html' as django:
+body
+├─for
+│ ├─target
+│ │ └─name "x"
+│ ├─iterator
+│ │ └─var_expr
+│ │   └─name "items"
+│ └─loop_body
+│   └─body
+│     └─if
+│       └─clauses
+│         └─if_clause
+│           ├─condition
+│           │ └─var_expr
+│           │   └─name "x"
+│           └─clause_body
+│             └─body
+│               └─inline
+│                 └─var_expr
+│                   └─name "x"
+├─if
+│ └─clauses
+│   └─if_clause
+│     ├─condition
+│     │ └─var_expr
+│     │   └─name "a"
+│     └─clause_body
+│       └─body
+│         └─unprocessable_tag
+├─block
+│ ├─name "content"
+│ └─body
+│   └─for
+│     ├─target
+│     │ └─name "x"
+│     ├─iterator
+│     │ └─var_expr
+│     │   └─name "items"
+│     └─loop_body
+│       └─body
+│         └─set
+│           ├─assignments
+│           │ └─assignment
+│           │   ├─name "b"
+│           │   └─var_expr
+│           │     └─name "x"
+│           └─body
+└─if
+  └─clauses
+    └─if_clause
+      ├─condition
+      │ └─var_expr
+      │   └─name "a"
+      └─clause_body
+        └─body
+          └─unprocessable_tag
+
