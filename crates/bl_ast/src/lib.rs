@@ -9,7 +9,7 @@ mod names;
 mod source;
 
 pub use ast::*;
-pub use dialect::{Dialect, ForeignSyntax, LoopAttribute, LoopRead, Syntax};
+pub use dialect::{Dialect, ForeignSyntax, Library, LoopAttribute, LoopRead, Syntax};
 pub use keywords::Keyword;
 pub use location::{ByteRange, SourceId, Span, SpannedSource};
 pub use source::{HasSource, LineRanges, TempSourceMap};
