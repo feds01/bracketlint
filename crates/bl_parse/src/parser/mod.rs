@@ -11,8 +11,8 @@ use std::cell::Cell;
 use bitflags::bitflags;
 use bl_arena::{Arena, ArenaVec};
 use bl_ast::{
-    self as ast, AstNode, AstNodes, ByteRange, ForeignSyntax, Identifier, Keyword, SourceId, Span,
-    SpannedSource, Syntax, VarExpr,
+    self as ast, AstNode, AstNodes, ByteRange, Dialect, ForeignSyntax, Identifier, Keyword,
+    Library, SourceId, Span, SpannedSource, Syntax, VarExpr,
 };
 use bl_lexer::{
     kw, tok,
@@ -180,6 +180,35 @@ impl<'s> ParseFrame<'s> {
     }
 }
 
+/// What the libraries that a template loads give it, see
+/// [ast::Dialect::libraries].
+#[derive(Default)]
+struct Loaded<'s> {
+    /// The libraries that the template loads whole, e.g. `humanize` in
+    /// `{% load humanize %}`.
+    libraries: Vec<&'static Library>,
+
+    /// The names that the template loads from a library, sorted, e.g.
+    /// `intcomma` in `{% load intcomma from humanize %}`.
+    names: Vec<&'s str>,
+
+    /// Whether the template loads a library that bracketlint doesn't know, so
+    /// that any name could be one of its.
+    unknown: bool,
+}
+
+impl Loaded<'_> {
+    /// Whether the libraries give the template `name`, one of the `names` of a
+    /// library, e.g. its tags, as [Django] loads them.
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
+    fn has(&self, name: &str, names: fn(&Library) -> &'static [&'static str]) -> bool {
+        self.unknown
+            || has(&self.names, name)
+            || self.libraries.iter().any(|library| has(names(library), name))
+    }
+}
+
 /// The parser itself, which is responsible for converting a stream of tokens
 /// into an abstract syntax tree.
 #[derive(Deref)]
@@ -216,6 +245,10 @@ pub struct Parser<'s, 'a> {
     /// its token, see [Parser::mark_foreign]. An error at the token names it.
     foreign: Option<(ByteRange, ForeignSyntax)>,
 
+    /// What the libraries that the template has loaded so far give it, see
+    /// [Parser::load].
+    loaded: Loaded<'s>,
+
     /// The contents of the tag that starts the `{% verbatim %}` block that the
     /// parser is in, e.g. `verbatim a`, see [Parser::track_verbatim].
     verbatim: Option<&'s str>,
@@ -235,23 +268,19 @@ bitflags! {
     /// What a [Parser] knows about the template and where it is in it.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     struct ParserFlags: u8 {
-        /// The template has loaded a library, whose tags bracketlint doesn't
-        /// know, see [Parser::warn_unknown_tag].
-        const LoadsLibrary = 1 << 0;
-
         /// The parser is in the body of a `for` loop, which can read the loop
         /// variable, see [Parser::warn_foreign_loop_variable].
-        const InLoop = 1 << 1;
+        const InLoop = 1 << 0;
 
         /// The template has been looked through for the loop variables that it
         /// binds, which the flags below are set for, see [Parser::binds].
-        const LookedForBound = 1 << 2;
+        const LookedForBound = 1 << 1;
 
         /// The template binds the name of the dialect's own loop variable.
-        const BindsOwn = 1 << 3;
+        const BindsOwn = 1 << 2;
 
         /// The template binds the name of another dialect's loop variable.
-        const BindsForeign = 1 << 4;
+        const BindsForeign = 1 << 3;
     }
 }
 
@@ -304,6 +333,7 @@ impl<'s, 'a> Parser<'s, 'a> {
             diagnostics,
             options,
             foreign: None,
+            loaded: Loaded::default(),
             verbatim: None,
             tokens: stream,
             flags: ParserFlags::empty(),
@@ -553,10 +583,10 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// the [`print`] that its parser takes and those of its [extensions],
     /// [Liquid]'s standard tags and its [`liquid`] tag, [Nunjucks]', with the
     /// [`switch`] and [`ifAsync`] that its parser takes, and [Twig]'s. It also
-    /// has those that the project declares in `bracketlint.toml`. A Django
-    /// template that loads a library with [`load`] could have any tag after
-    /// it, as bracketlint doesn't know the library's tags. The tags in a
-    /// `{% verbatim %}` block are text, see [Parser::track_verbatim].
+    /// has those that the project declares in `bracketlint.toml`, and in
+    /// Django, those of the libraries that it loads with [`load`], see
+    /// [Parser::load]. The tags in a `{% verbatim %}` block are text, see
+    /// [Parser::track_verbatim].
     ///
     /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#built-in-tag-reference
     /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#list-of-control-structures
@@ -570,7 +600,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// [Twig]: https://twig.symfony.com/doc/3.x/tags/index.html
     /// [`load`]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
     fn warn_unknown_tag(&mut self, token: Token) {
-        if self.flags.contains(ParserFlags::LoadsLibrary) || self.verbatim.is_some() {
+        if self.verbatim.is_some() {
             return;
         }
 
@@ -594,22 +624,24 @@ impl<'s, 'a> Parser<'s, 'a> {
     #[cold]
     #[inline(never)]
     fn add_unknown_tag(&mut self, name: &str, token: Token) {
-        let unknown =
-            UnknownName { dialect: self.options.dialect, name: name.into(), suggestion: None };
+        let dialect = self.options.dialect;
+        let library = library_of(dialect, name, |library| library.tags);
+        let unknown = UnknownName { dialect, name: name.into(), suggestion: None, library };
         let warning =
             ParseWarning::new(ParseWarningKind::UnknownTag(unknown), self.make_span(token.span));
         self.add_warning(warning);
     }
 
     /// Whether the template has the tag `name`, see [Parser::warn_unknown_tag].
-    /// A tag that the project declares reads its own end tag, so it declares
-    /// that too.
+    /// A tag that the project declares, or that a Django template loads by
+    /// name, reads its own end tag, so that comes with it.
     fn has_tag(&self, name: &str) -> bool {
-        let declared = &self.options.dialect_config.tags;
+        let (declared, loaded) = (&self.options.dialect_config.tags, &self.loaded);
 
         self.options.dialect.has_tag(name)
+            || self.loaded.has(name, |library| library.tags)
             || has(declared, name)
-            || ended_tag(name).is_some_and(|tag| has(declared, tag))
+            || ended_tag(name).is_some_and(|tag| has(declared, tag) || has(&loaded.names, tag))
     }
 
     /// Note whether the tag named `name` starts or ends a `{% verbatim %}`
@@ -649,10 +681,9 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// template has the dialect's own filters: [Django]'s built-in filters,
     /// [Jinja]'s, [Liquid]'s standard filters, [Nunjucks]' and [Twig]'s, with
     /// their aliases, such as Twig's [`e`]. It also has those that the project
-    /// declares in `bracketlint.toml`. A Django template that loads a library
-    /// with [`load`] could have any filter after it, as bracketlint doesn't
-    /// know the library's filters. The filters in a `{% verbatim %}` block are
-    /// text, see [Parser::track_verbatim].
+    /// declares in `bracketlint.toml`, and in Django, those of the libraries
+    /// that it loads with [`load`], see [Parser::load]. The filters in a
+    /// `{% verbatim %}` block are text, see [Parser::track_verbatim].
     ///
     /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#built-in-filter-reference
     /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#list-of-builtin-filters
@@ -664,10 +695,10 @@ impl<'s, 'a> Parser<'s, 'a> {
     fn warn_unknown_filter(&mut self, range: ByteRange) {
         let (dialect, declared) = (self.options.dialect, &self.options.dialect_config.filters);
         let name = self._source.hunk(range);
-        if self.flags.contains(ParserFlags::LoadsLibrary)
-            || self.verbatim.is_some()
+        if self.verbatim.is_some()
             || dialect.has_filter(name)
             || has(declared, name)
+            || self.loaded.has(name, |library| library.filters)
         {
             return;
         }
@@ -683,10 +714,17 @@ impl<'s, 'a> Parser<'s, 'a> {
     fn add_unknown_filter(&mut self, name: &str, range: ByteRange) {
         let (dialect, declared) = (self.options.dialect, &self.options.dialect_config.filters);
 
-        let filters = dialect.filters().iter().copied().chain(declared.iter().map(String::as_str));
-        let suggestion = closest(name, filters).map(Into::into);
+        // A filter of a library that the template doesn't load needs no other
+        // name to be suggested.
+        let library = library_of(dialect, name, |library| library.filters);
+        let suggestion = library.is_none().then(|| {
+            let loaded = self.loaded.libraries.iter().flat_map(|library| library.filters);
+            let filters = dialect.filters().iter().chain(loaded).copied();
+            closest(name, filters.chain(declared.iter().map(String::as_str))).map(Into::into)
+        });
 
-        let unknown = UnknownName { dialect, name: name.into(), suggestion };
+        let unknown =
+            UnknownName { dialect, name: name.into(), suggestion: suggestion.flatten(), library };
         let warning =
             ParseWarning::new(ParseWarningKind::UnknownFilter(unknown), self.make_span(range));
         self.add_warning(warning);
@@ -3602,12 +3640,12 @@ impl<'s, 'a> Parser<'s, 'a> {
             // identifiers, but we can validate this on `ast_expand`.
             let args = g.parse_args()?;
 
-            // A [Django] template has the tags of the libraries that it loads,
-            // which bracketlint doesn't know, so they aren't checked after it.
+            // A [Django] template has the tags and filters of the libraries
+            // that it loads.
             //
             // [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
-            if g.options.dialect.loads_libraries() {
-                g.flags.insert(ParserFlags::LoadsLibrary);
+            if let Some(libraries) = g.options.dialect.libraries() {
+                g.load(libraries, args);
             }
 
             Ok(g.node_with_span(
@@ -3615,6 +3653,33 @@ impl<'s, 'a> Parser<'s, 'a> {
                 g.range(),
             ))
         })
+    }
+
+    /// Note what a `{% load %}` whose arguments are `args` gives the template,
+    /// of `libraries`, as [Django] reads it: the names before `from`, e.g.
+    /// `intcomma` in `{% load intcomma from humanize %}`, or else each library
+    /// that it names. A library that bracketlint doesn't know could have any
+    /// name, so the template's names aren't warned about after it.
+    ///
+    /// [Django]: https://github.com/django/django/blob/6.1.2/django/template/defaulttags.py#L1119-L1130
+    fn load(&mut self, libraries: &'static [Library], args: AstNodes<'a, ast::Arg<'a>>) {
+        let words: Vec<_> = args.iter().map(|arg| self._source.hunk(arg.range())).collect();
+        if let [names @ .., from, _] = words.as_slice()
+            && *from == "from"
+            && !names.is_empty()
+        {
+            self.loaded.names.extend(names);
+            self.loaded.names.sort_unstable();
+            self.loaded.names.dedup();
+            return;
+        }
+
+        for word in words {
+            match libraries.iter().find(|library| library.name == word) {
+                Some(library) => self.loaded.libraries.push(library),
+                None => self.loaded.unknown = true,
+            }
+        }
     }
 
     /// Parse the template that a tag such as `include` names, which is an
@@ -3916,6 +3981,19 @@ fn has(names: &[impl AsRef<str>], name: &str) -> bool {
 /// The tag that `name` ends, if it is an end tag, e.g. `if` for `endif`.
 fn ended_tag(name: &str) -> Option<&str> {
     name.strip_prefix("end").filter(|tag| !tag.is_empty())
+}
+
+/// The library of `dialect`'s that has `name`, one of the `names` of a library,
+/// e.g. its tags, as [Django] loads them, see [ast::Dialect::libraries].
+///
+/// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
+fn library_of(
+    dialect: Dialect,
+    name: &str,
+    names: fn(&Library) -> &'static [&'static str],
+) -> Option<&'static str> {
+    let mut libraries = dialect.libraries()?.iter();
+    libraries.find(|library| has(names(library), name)).map(|library| library.name)
 }
 
 /// The whitespace control markers of `tag`, which are any of `markers` right

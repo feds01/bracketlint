@@ -1,0 +1,27 @@
+info: parsed module '$DIR/load_unknown_library.html' as django:
+body
+├─generic_tag
+│ ├─name "load"
+│ └─args
+│   ├─arg
+│   │ └─var_expr
+│   │   └─name "i18n"
+│   └─arg
+│     └─var_expr
+│       └─name "wagtailcore_tags"
+├─text
+├─generic_tag
+│ ├─name "pageurl"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "page"
+├─text
+├─generic_tag
+│ ├─name "translate"
+│ └─args
+│   └─arg
+│     └─lit_expr
+│       └─str_lit "Home"
+└─text
+

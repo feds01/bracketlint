@@ -1,0 +1,9 @@
+// run=pass, stage=check
+
+{% load i18n static %}
+<p>{% translate "Hello" %} {{ LANGUAGE_CODE|language_name }}</p>
+<img src="{% static 'logo.png' %}">
+<p>{% blocktranslate %}Hi {{ name }}{% endblocktranslate %}</p>
+<p>{% localtime on %}{{ value|utc }}{% endlocaltime %}</p>
+{% load humanize %}
+<p>{{ count|intcoma }}</p>

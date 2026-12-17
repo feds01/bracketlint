@@ -891,7 +891,7 @@ impl Dialect {
     /// and [`ifAsync`] that its parser takes, and [Twig]'s. Their docs leave
     /// out `print`, `switch` and `ifAsync`. A project or its engine can add its
     /// own, and a Django template has those of the libraries that it loads, see
-    /// [Dialect::loads_libraries].
+    /// [Dialect::libraries].
     ///
     /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#built-in-tag-reference
     /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#list-of-control-structures
@@ -959,7 +959,7 @@ impl Dialect {
     /// [Jinja]'s, with their aliases `d`, `e` and `count`, [Liquid]'s standard
     /// filters, [Nunjucks]', with `d` and `e`, and [Twig]'s, with [`e`]. A
     /// project or its engine can add its own, and a Django template has those
-    /// of the libraries that it loads, see [Dialect::loads_libraries].
+    /// of the libraries that it loads, see [Dialect::libraries].
     ///
     /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#built-in-filter-reference
     /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#list-of-builtin-filters
@@ -1034,14 +1034,37 @@ impl Dialect {
         filters.contains(name)
     }
 
-    /// Whether a template loads libraries of tags and filters, as [Django]'s
-    /// do with `{% load %}`, e.g. `{% load humanize %}`. A template only has a
-    /// library's tags and filters once it loads it. The other dialects have all
-    /// of their tags and filters without loading them.
+    /// The libraries of tags and filters that ship with the dialect's engine,
+    /// if its templates load libraries, as [Django]'s do with `{% load %}`,
+    /// e.g. `{% load humanize %}`, or `{% load intcomma from humanize %}` for
+    /// some of a library's names. A template only has a library's tags and
+    /// filters once it loads it. The other dialects have all of their tags and
+    /// filters without loading them.
+    ///
+    /// Django's are [`cache`], [`i18n`], [`l10n`], [`static`] and [`tz`], and
+    /// those of its contrib apps: [`humanize`], [`flatpages`], the admin's
+    /// [`admin_filters`], [`admin_list`], [`admin_modify`], [`admin_urls`] and
+    /// [`log`], and [`auth`].
     ///
     /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
-    pub fn loads_libraries(self) -> bool {
-        matches!(self, Dialect::Django)
+    /// [`cache`]: https://docs.djangoproject.com/en/stable/topics/cache/#template-fragment-caching
+    /// [`i18n`]: https://docs.djangoproject.com/en/stable/topics/i18n/translation/#internationalization-in-template-code
+    /// [`l10n`]: https://docs.djangoproject.com/en/stable/topics/i18n/formatting/#controlling-localization-in-templates
+    /// [`static`]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#static
+    /// [`tz`]: https://docs.djangoproject.com/en/stable/topics/i18n/timezones/#time-zone-aware-output-in-templates
+    /// [`humanize`]: https://docs.djangoproject.com/en/stable/ref/contrib/humanize/
+    /// [`flatpages`]: https://docs.djangoproject.com/en/stable/ref/contrib/flatpages/#getting-a-list-of-flatpage-objects-in-your-templates
+    /// [`admin_filters`]: https://github.com/django/django/blob/6.1.2/django/contrib/admin/templatetags/admin_filters.py#L12-L19
+    /// [`admin_list`]: https://github.com/django/django/blob/6.1.2/django/contrib/admin/templatetags/admin_list.py#L37-L552
+    /// [`admin_modify`]: https://github.com/django/django/blob/6.1.2/django/contrib/admin/templatetags/admin_modify.py#L51-L156
+    /// [`admin_urls`]: https://github.com/django/django/blob/6.1.2/django/contrib/admin/templatetags/admin_urls.py#L11-L22
+    /// [`log`]: https://github.com/django/django/blob/6.1.2/django/contrib/admin/templatetags/log.py#L26-L27
+    /// [`auth`]: https://github.com/django/django/blob/6.1.2/django/contrib/auth/templatetags/auth.py#L9-L10
+    pub fn libraries(self) -> Option<&'static [Library]> {
+        match self {
+            Dialect::Django => Some(DJANGO_LIBRARIES),
+            Dialect::Jinja | Dialect::Liquid | Dialect::Nunjucks | Dialect::Twig => None,
+        }
     }
 
     /// How tightly the binary operator `op` binds, as the binding powers of
@@ -1683,6 +1706,82 @@ impl ForeignSyntax {
     }
 }
 
+/// A library of tags and filters that a template loads, see
+/// [Dialect::libraries].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Library {
+    /// The name that a template loads the library by, e.g. `humanize`.
+    pub name: &'static str,
+
+    /// The tags of the library, sorted, with the tags that end their blocks.
+    pub tags: &'static [&'static str],
+
+    /// The filters of the library, sorted.
+    pub filters: &'static [&'static str],
+}
+
+/// The libraries that ship with Django, see [Dialect::libraries].
+const DJANGO_LIBRARIES: &[Library] = &[
+    Library {
+        name: "admin_filters",
+        tags: names![],
+        filters: names![to_object_display_value truncated_unordered_list],
+    },
+    Library {
+        name: "admin_list",
+        tags: names![
+            admin_actions admin_list_filter change_list_object_tools date_hierarchy pagination
+            paginator_number result_list search_form
+        ],
+        filters: names![],
+    },
+    Library {
+        name: "admin_modify",
+        tags: names![
+            change_form_admin_actions change_form_object_tools prepopulated_fields_js submit_row
+        ],
+        filters: names![cell_count],
+    },
+    Library {
+        name: "admin_urls",
+        tags: names![add_preserved_filters],
+        filters: names![admin_urlname admin_urlquote],
+    },
+    Library { name: "auth", tags: names![render_password_as_hash], filters: names![] },
+    Library { name: "cache", tags: names![cache endcache], filters: names![] },
+    Library { name: "flatpages", tags: names![get_flatpages], filters: names![] },
+    Library {
+        name: "humanize",
+        tags: names![],
+        filters: names![apnumber intcomma intword naturalday naturaltime ordinal],
+    },
+    Library {
+        name: "i18n",
+        tags: names![
+            blocktrans blocktranslate endblocktrans endblocktranslate endlanguage
+            get_available_languages get_current_language get_current_language_bidi
+            get_language_info get_language_info_list language plural trans translate
+        ],
+        filters: names![language_bidi language_name language_name_local language_name_translated],
+    },
+    Library {
+        name: "l10n",
+        tags: names![endlocalize localize],
+        filters: names![localize unlocalize],
+    },
+    Library { name: "log", tags: names![get_admin_log], filters: names![] },
+    Library {
+        name: "static",
+        tags: names![get_media_prefix get_static_prefix static],
+        filters: names![],
+    },
+    Library {
+        name: "tz",
+        tags: names![endlocaltime endtimezone get_current_timezone localtime timezone],
+        filters: names![localtime timezone utc],
+    },
+];
+
 /// The names of `dialects` in prose, e.g. `Django, Jinja and Twig`.
 fn titles(dialects: &[Dialect]) -> String {
     let titles: Vec<_> = dialects.iter().map(|dialect| dialect.title()).collect();
@@ -1758,6 +1857,12 @@ mod test_super {
             assert!(sorted(dialect.tags()), "the tags of {dialect}");
             assert!(sorted(dialect.filters()), "the filters of {dialect}");
         }
+
+        for library in Dialect::Django.libraries().unwrap() {
+            assert!(sorted(library.tags), "the tags of `{}`", library.name);
+            assert!(sorted(library.filters), "the filters of `{}`", library.name);
+        }
+        assert_eq!(Dialect::Liquid.libraries(), None);
     }
 
     #[test]
