@@ -1,0 +1,16 @@
+error: `=` in a condition
+ --> $DIR/assignment_in_condition_twig.html:1:15
+  |
+1 | {% if user.id = 1 %}a{% elseif items|length = 2 %}b{% endif %}
+  |               -
+  |
+  = help: use `==` to compare
+  = note: this file is parsed as Twig, from `--dialect twig`
+error: `=` in a condition
+ --> $DIR/assignment_in_condition_twig.html:1:45
+  |
+1 | {% if user.id = 1 %}a{% elseif items|length = 2 %}b{% endif %}
+  |                                             -
+  |
+  = help: use `==` to compare
+  = note: this file is parsed as Twig, from `--dialect twig`

@@ -79,6 +79,12 @@ pub enum ParseErrorKind {
     /// tag is a line of a `{% liquid %}` tag.
     UnopenedTag { end: Keyword, opening: Keyword, line: bool },
 
+    /// A `=` after a condition, which is likely meant as `==`, e.g.
+    /// ```django
+    /// {% if x = 1 %}
+    /// ```
+    AssignmentInCondition,
+
     /// The kind of callable that a Twig `guard` checks for is missing, or
     /// isn't one of `function`, `filter` and `test`, e.g.
     /// ```twig
@@ -112,6 +118,10 @@ impl ParseError {
             }
             ParseErrorKind::UnopenedTag { end, opening, line } => {
                 format!("{} has no {} to close", tag(*end, *line), tag(*opening, *line))
+            }
+            ParseErrorKind::AssignmentInCondition => {
+                help_notes.push(help!("use `==` to compare"));
+                "`=` in a condition".to_string()
             }
             ParseErrorKind::GuardKind => {
                 "expected `function`, `filter` or `test` after `guard`".to_string()

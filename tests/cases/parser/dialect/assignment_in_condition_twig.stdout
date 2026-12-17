@@ -1,0 +1,28 @@
+info: parsed module '$DIR/assignment_in_condition_twig.html' as twig:
+body
+└─if
+  └─clauses
+    ├─if_clause
+    │ ├─condition
+    │ │ └─access_expr
+    │ │   ├─subject
+    │ │   │ └─var_expr
+    │ │   │   └─name "user"
+    │ │   └─field
+    │ │     └─name "id"
+    │ └─clause_body
+    │   └─body
+    │     └─text
+    └─elif_clause
+      ├─condition
+      │ └─filtered_expr
+      │   ├─subject
+      │   │ └─var_expr
+      │   │   └─name "items"
+      │   └─filter
+      │     ├─name "length"
+      │     └─args
+      └─clause_body
+        └─body
+          └─text
+

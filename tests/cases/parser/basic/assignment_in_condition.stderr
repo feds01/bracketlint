@@ -1,0 +1,16 @@
+error: `=` in a condition
+ --> $DIR/assignment_in_condition.html:1:9
+  |
+1 | {% if x = 1 %}a{% elif y = 2 %}b{% endif %}
+  |         -
+  |
+  = help: use `==` to compare
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `=` in a condition
+ --> $DIR/assignment_in_condition.html:1:26
+  |
+1 | {% if x = 1 %}a{% elif y = 2 %}b{% endif %}
+  |                          -
+  |
+  = help: use `==` to compare
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect

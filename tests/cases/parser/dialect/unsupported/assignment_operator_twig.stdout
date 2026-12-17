@@ -1,0 +1,18 @@
+info: parsed module '$DIR/assignment_operator_twig.html' as twig:
+body
+└─if
+  └─clauses
+    └─if_clause
+      ├─condition
+      │ └─var_expr
+      │   └─name "user"
+      └─clause_body
+        └─body
+          └─inline
+            └─access_expr
+              ├─subject
+              │ └─var_expr
+              │   └─name "user"
+              └─field
+                └─name "name"
+
