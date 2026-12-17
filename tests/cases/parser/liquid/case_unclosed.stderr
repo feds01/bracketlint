@@ -1,7 +1,8 @@
-error: expected a closing `{% endcase %}` tag
- --> $DIR/case_unclosed.html:1:36
+error: `{% case %}` is never closed
+ --> $DIR/case_unclosed.html:1:1
   |
 1 | {% case size %}{% when "s" %}Small
-  |                                   -
+  | --------------- opened here
   |
+  = help: add `{% endcase %}`
   = note: this file is parsed as Liquid, from `--dialect liquid`

@@ -1,7 +1,8 @@
-error: expected a closing `{% endif %}` tag
- --> $DIR/unclosed_if.html:4:8
+error: `{% if %}` is never closed
+ --> $DIR/unclosed_if.html:2:1
   |
-4 | </div>
-  |       -
+2 | {% if user %}
+  | ------------- opened here
   |
+  = help: add `{% endif %}`
   = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect

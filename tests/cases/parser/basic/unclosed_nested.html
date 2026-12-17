@@ -1,0 +1,13 @@
+// run=fail, stage=check
+
+{% block content %}
+<ul>
+  {% for item in items %}
+    <li>{{ item }}</li>
+  {% empty %}
+    {% with total=items|length %}
+      {% if user %}
+        <li>{{ total }}</li>
+      {% else %}
+        {% comment %}
+        <li>None</li>

@@ -62,7 +62,8 @@ pub enum ParseErrorKind {
     /// <EOF>
     /// ```
     ///
-    /// It holds the keyword of the tag that closes it, e.g. `endif`.
+    /// It is at the tag that opens the block, and holds the keyword of the tag
+    /// that closes it, e.g. `endif`.
     UnclosedTag(Keyword),
 
     /// The kind of callable that a Twig `guard` checks for is missing, or
@@ -78,7 +79,7 @@ impl From<ParseError> for Reports {
         let expected = err.expected;
 
         // Default label used when marking where the error occurred
-        let span_label = "".to_string();
+        let mut span_label = "".to_string();
 
         // We can have multiple notes describing what could be done about the error.
         let mut help_notes = vec![];
@@ -90,7 +91,12 @@ impl From<ParseError> for Reports {
             },
             ParseErrorKind::Statement => "expected a statement".to_string(),
             ParseErrorKind::Tag => "expected a tag".to_string(),
-            ParseErrorKind::UnclosedTag(end) => format!("expected a closing `{{% {end} %}}` tag"),
+            ParseErrorKind::UnclosedTag(end) => {
+                span_label = "opened here".to_string();
+                help_notes.push(help!("add `{{% {end} %}}`"));
+                let opening = end.opening().expect("an end tag closes a block");
+                format!("`{{% {opening} %}}` is never closed")
+            }
             ParseErrorKind::GuardKind => {
                 "expected `function`, `filter` or `test` after `guard`".to_string()
             }

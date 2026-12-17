@@ -1,0 +1,8 @@
+error: `{% for %}` is never closed
+ --> $DIR/for_unclosed.html:1:1
+  |
+1 | {% for product in products %}
+  | ----------------------------- opened here
+  |
+  = help: add `{% endfor %}`
+  = note: this file is parsed as Liquid, from `--dialect liquid`

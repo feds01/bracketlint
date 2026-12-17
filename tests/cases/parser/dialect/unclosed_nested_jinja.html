@@ -1,0 +1,8 @@
+// run=fail, stage=check, dialect=jinja
+
+{% block body %}
+{% for user in users if user.active %}
+  {% if user.admin %}
+    {{ user.name }}
+  {% elif user.staff %}
+    {% raw %}{{ staff }}

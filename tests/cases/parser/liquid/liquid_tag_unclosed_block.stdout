@@ -1,3 +1,25 @@
 info: parsed module '$DIR/liquid_tag_unclosed_block.html' as liquid:
 body
+└─liquid
+  └─body
+    └─if
+      └─clauses
+        └─if_clause
+          ├─condition
+          │ └─bin_expr
+          │   ├─lhs
+          │   │ └─var_expr
+          │   │   └─name "total"
+          │   ├─operator `>`
+          │   └─rhs
+          │     └─lit_expr
+          │       └─int_lit 100
+          └─clause_body
+            └─body
+              └─generic_tag
+                ├─name "echo"
+                └─args
+                  └─arg
+                    └─lit_expr
+                      └─str_lit "Free"
 

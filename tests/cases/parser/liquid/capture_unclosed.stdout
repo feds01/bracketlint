@@ -1,3 +1,10 @@
 info: parsed module '$DIR/capture_unclosed.html' as liquid:
 body
+└─capture
+  ├─name "greeting"
+  └─body
+    ├─text
+    └─inline
+      └─var_expr
+        └─name "name"
 

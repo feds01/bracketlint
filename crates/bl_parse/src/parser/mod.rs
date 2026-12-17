@@ -640,6 +640,15 @@ impl<'s, 'a> Parser<'s, 'a> {
         self.make_err(ParseErrorKind::UnExpected, ExpectedItem::empty(), None, None)
     }
 
+    /// Report that the block that the tag at `opening` opens is never closed by
+    /// its `end` tag, e.g. `{% endif %}`. The block is kept as far as it goes,
+    /// rather than failing, so that any block around it is reported too.
+    fn report_unclosed(&mut self, opening: ByteRange, end: Keyword) {
+        let kind = ParseErrorKind::UnclosedTag(end);
+        let error = self.make_err(kind, ExpectedItem::empty(), None, Some(opening));
+        self.add_error(error);
+    }
+
     /// Create new AST generator from a provided token stream with inherited
     /// module resolver and a provided parent span.
     fn new_frame<T>(
@@ -2187,14 +2196,16 @@ impl<'s, 'a> Parser<'s, 'a> {
             Ok((g.trim(), g.parse_ignored_markup(tag, false)))
         };
         let (loop_body, ending_token, ending) = self.parse_body_until_block_footer(
+            start,
             end,
             |kind| matches!(kind, TokenKind::Keyword(kwd) if kwd == end || Some(kwd) == empty),
             footer,
         )?;
 
         let (loop_empty, (empty_trim, empty_markup), (end_trim, end_markup)) =
-            if ending_token != TokenKind::Keyword(end) {
+            if ending_token.is_some_and(|kind| kind != TokenKind::Keyword(end)) {
                 let (body, _, closing) = self.parse_body_until_block_footer(
+                    start,
                     end,
                     |kind| kind == TokenKind::Keyword(end),
                     footer,
@@ -2440,14 +2451,10 @@ impl<'s, 'a> Parser<'s, 'a> {
             }
         }
 
-        let Some((end_trim, end_markup)) = closing else {
-            return self.err_with_location(
-                ParseErrorKind::UnclosedTag(end),
-                ExpectedItem::empty(),
-                None,
-                self.eof_pos(),
-            );
-        };
+        let (end_trim, end_markup) = closing.unwrap_or_else(|| {
+            self.report_unclosed(start, end);
+            Default::default()
+        });
 
         let clauses = self.nodes_with_joined_span(clauses, start);
         let if_block = self.node_with_joined_span(
@@ -2540,14 +2547,10 @@ impl<'s, 'a> Parser<'s, 'a> {
             }
         }
 
-        let Some((end_trim, end_markup)) = closing else {
-            return self.err_with_location(
-                ParseErrorKind::UnclosedTag(Keyword::EndCase),
-                ExpectedItem::empty(),
-                None,
-                self.eof_pos(),
-            );
-        };
+        let (end_trim, end_markup) = closing.unwrap_or_else(|| {
+            self.report_unclosed(start, Keyword::EndCase);
+            Default::default()
+        });
 
         let branches = self.nodes_with_joined_span(branches, branches_start);
         let case = self.node_with_joined_span(
@@ -2615,14 +2618,15 @@ impl<'s, 'a> Parser<'s, 'a> {
         };
 
         let (guard_body, ending_token, ending_trim) = self.parse_body_until_block_footer(
+            start,
             Keyword::EndGuard,
             |kind| is_else(kind) || is_end(kind),
             footer,
         )?;
 
-        let (otherwise, else_trim, end_trim) = if is_else(ending_token) {
+        let (otherwise, else_trim, end_trim) = if ending_token.is_some_and(is_else) {
             let (body, _, end_trim) =
-                self.parse_body_until_block_footer(Keyword::EndGuard, is_end, footer)?;
+                self.parse_body_until_block_footer(start, Keyword::EndGuard, is_end, footer)?;
             (Some(body), ending_trim, end_trim)
         } else {
             (None, ast::TrimMarker::default(), ending_trim)
@@ -2744,6 +2748,7 @@ impl<'s, 'a> Parser<'s, 'a> {
 
         // Now parse a bunch of general statements until we reach the end of the block.
         let (block_body, _, end_trim) = self.parse_body_until_block_footer(
+            token.span,
             Keyword::EndWith,
             |kind| matches!(kind, TokenKind::Keyword(Keyword::EndWith)),
             |g| {
@@ -2825,6 +2830,7 @@ impl<'s, 'a> Parser<'s, 'a> {
 
         // Now parse a bunch of general statements until we reach the end of the block.
         let (block_body, _, (end_label, end_trim)) = self.parse_body_until_block_footer(
+            token.span,
             Keyword::EndBlock,
             |kind| matches!(kind, TokenKind::Keyword(Keyword::EndBlock)),
             |g| {
@@ -2887,6 +2893,7 @@ impl<'s, 'a> Parser<'s, 'a> {
         // The lexer reads the contents of the block as text, so this only
         // finds the end of the block.
         let (block_body, _, _) = self.parse_body_until_block_footer(
+            start,
             Keyword::EndRaw,
             |kind| matches!(kind, TokenKind::Keyword(Keyword::EndRaw)),
             |g| {
@@ -2935,24 +2942,23 @@ impl<'s, 'a> Parser<'s, 'a> {
             self.skip_token();
         }
 
-        self.err_with_location(
-            ParseErrorKind::UnclosedTag(end),
-            ExpectedItem::empty(),
-            None,
-            self.eof_pos(),
-        )
+        self.report_unclosed(start, end);
+        let comment = ast::Statement::Comment(ast::Comment {});
+        Ok(self.node_with_joined_span(comment, start))
     }
 
     /// Parse statements until the footer tag that `peek_fn` accepts, and then
     /// parse the footer with `g`. Returns the body, the kind of the footer's
-    /// first token, and what `g` returns. If the footer is missing, the error
-    /// names `closing`, the keyword of the tag that closes the block.
-    fn parse_body_until_block_footer<U>(
+    /// first token, if there is a footer, and what `g` returns, or its default.
+    /// If the footer is missing, the block that the tag at `opening` opens is
+    /// reported as never closed by its `closing` tag.
+    fn parse_body_until_block_footer<U: Default>(
         &mut self,
+        opening: ByteRange,
         closing: Keyword,
         peek_fn: impl Fn(TokenKind) -> bool,
         g: impl FnMut(&mut Self) -> ParseResult<U>,
-    ) -> ParseResult<(AstNode<'a, ast::Body<'a>>, TokenKind, U)> {
+    ) -> ParseResult<(AstNode<'a, ast::Body<'a>>, Option<TokenKind>, U)> {
         let mut statements = self.arena.vec_with_capacity(STATEMENTS);
         let start = self.current_pos();
         let mut end: Option<_> = None;
@@ -2978,19 +2984,17 @@ impl<'s, 'a> Parser<'s, 'a> {
             }
         }
 
-        // If there is no end, then we generate an error about an un-closed
+        // If there is no end, then we report an error about an un-closed
         // block.
         if let Some((end, footer)) = end {
             let span = start.join(end.span);
             let contents = self.nodes_with_span(statements, span);
-            Ok((self.node_with_joined_span(ast::Body { contents }, span), end.kind, footer))
+            Ok((self.node_with_joined_span(ast::Body { contents }, span), Some(end.kind), footer))
         } else {
-            self.err_with_location(
-                ParseErrorKind::UnclosedTag(closing),
-                ExpectedItem::empty(),
-                None,
-                self.eof_pos(),
-            )
+            self.report_unclosed(opening, closing);
+            let contents = self.nodes_with_joined_span(statements, start);
+            let body = self.node_with_joined_span(ast::Body { contents }, start);
+            Ok((body, None, U::default()))
         }
     }
 
@@ -3091,6 +3095,7 @@ impl<'s, 'a> Parser<'s, 'a> {
         })?;
 
         let (block_body, _, (end_trim, end_markup)) = self.parse_body_until_block_footer(
+            token.span,
             Keyword::EndCapture,
             |kind| kind == TokenKind::Keyword(Keyword::EndCapture),
             |g| {
