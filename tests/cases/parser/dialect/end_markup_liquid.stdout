@@ -65,8 +65,11 @@ body
 │ │       └─name "item"
 │ └─end_markup "item"
 ├─raw
-│ └─body
-│   └─text
+│ ├─body
+│ │ └─text
+│ └─end_markup "x"
 ├─comment
+│ └─end_markup "x"
 └─comment
+  └─end_markup "-"
 

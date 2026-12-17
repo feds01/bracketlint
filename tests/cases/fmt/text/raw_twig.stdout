@@ -1,0 +1,7 @@
+Dear {{ name }},
+{% raw %}
+  {{   x   }}
+{% endraw %}
+  Kept: {%- raw -%}  {{ y }}  {%- endraw %}
+{% raw %}{% endraw %}
+

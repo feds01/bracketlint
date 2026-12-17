@@ -1,0 +1,8 @@
+// run=pass, stage=fmt, dialect=django, markup=text
+
+Dear {{ name }},
+{%raw%}
+  {{   x   }}
+{%endraw%}
+  Kept: {%  raw%}  {{ y }}  {%endraw  %}
+{%raw%}{%endraw%}

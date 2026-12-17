@@ -10,7 +10,7 @@ use std::{fmt, ops::Deref};
 
 use bl_macros::define_tree;
 
-use crate::ByteRange;
+use crate::{ByteRange, Keyword};
 
 /// A node of a tree, and its location in its source file.
 #[derive(Debug, PartialEq)]
@@ -1233,11 +1233,60 @@ define_tree! {
     #[node]
     pub struct Raw {
         pub block_body: Child!(Body),
+
+        /// The source between the tags, if there is any, with the whitespace
+        /// around the statements of `block_body`.
+        pub contents: Option<ByteRange>,
+
+        /// The whitespace control of the opening and the closing tag.
+        pub trim: TrimTag,
+
+        /// The text after the name of the closing tag, which [Liquid] ignores,
+        /// see [crate::Dialect::else_and_end_tags_ignore_markup].
+        ///
+        /// [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/raw.rb#L27
+        pub end_markup: Option<ByteRange>,
     }
 
+    /// A comment, which isn't rendered: a `{# #}` tag, a Liquid `{% # %}`
+    /// tag, or a block, see [CommentBlock].
     #[derive(Clone, Debug, PartialEq)]
     #[node]
     pub struct Comment {
+        /// The tags of the comment, if it is a block.
+        pub block: OptionalChild!(CommentBlock),
+    }
+
+    /// The tags of a comment that is a block, `{% comment %}` and
+    /// `{% endcomment %}`, or `{% doc %}` and `{% enddoc %}` in [Liquid],
+    /// between which its contents are kept as they are written.
+    ///
+    /// [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/doc.rb#L30
+    #[derive(Clone, Debug, PartialEq)]
+    #[node]
+    pub struct CommentBlock {
+        /// The name of the opening tag, [Keyword::Comment] or [Keyword::Doc].
+        pub name: Keyword,
+
+        /// The text after the name of the opening tag, e.g. the note in
+        /// [Django]'s `{% comment "note" %}`.
+        ///
+        /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#comment
+        pub markup: Option<ByteRange>,
+
+        /// The source between the tags, unless there is none.
+        pub contents: Option<ByteRange>,
+
+        /// The whitespace control of the opening and the closing tag.
+        pub trim: TrimTag,
+
+        /// The text after the name of the closing tag, which Liquid ignores
+        /// after a [`comment`] or a [`doc`], see
+        /// [crate::Dialect::else_and_end_tags_ignore_markup].
+        ///
+        /// [`comment`]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/comment.rb#L53-L54
+        /// [`doc`]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/doc.rb#L42-L46
+        pub end_markup: Option<ByteRange>,
     }
 
     /// ##Note: The tags that are much larger than the others are behind a
@@ -1321,7 +1370,7 @@ define_tree! {
         Break(Break),
 
         /// The `{% raw %}` tag, ending with `{% endraw %}`
-        Raw(Raw),
+        Raw(Child!(Raw)),
     }
 
     impl Tag<'_> {

@@ -34,9 +34,9 @@ impl TreeNodeUtils for TreeNode {
 }
 
 impl AstTreePrinter<'_> {
-    /// The leaf `label` for the text at `markup` after the name of an
-    /// `{% else %}` or end tag, which Liquid ignores, if there is any, see
-    /// [ast::Dialect::else_and_end_tags_ignore_markup].
+    /// The leaf `label` for the text at `markup` after the name of a tag, if
+    /// there is any, e.g. after an `{% else %}` or end tag, which Liquid
+    /// ignores, see [ast::Dialect::else_and_end_tags_ignore_markup].
     fn markup_leaf(&self, label: &str, markup: Option<ast::ByteRange>) -> Option<TreeNode> {
         markup.map(|range| TreeNode::leaf(labelled(label, self.source.hunk(range), "\"")))
     }
@@ -103,9 +103,23 @@ impl AstVisitor for AstTreePrinter<'_> {
 
     fn visit_comment(
         &self,
-        _: ast::AstNodeRef<ast::Comment>,
+        node: ast::AstNodeRef<ast::Comment>,
     ) -> Result<Self::CommentRet, Self::Error> {
-        Ok(TreeNode::leaf("comment"))
+        let walk::Comment { block } = walk::walk_comment(self, node)?;
+        Ok(block.unwrap_or_else(|| TreeNode::leaf("comment")))
+    }
+
+    type CommentBlockRet = TreeNode;
+
+    fn visit_comment_block(
+        &self,
+        node: ast::AstNodeRef<ast::CommentBlock>,
+    ) -> Result<Self::CommentBlockRet, Self::Error> {
+        let mut children = vec![];
+        children.extend(self.markup_leaf("markup", node.body().markup));
+        children.extend(self.markup_leaf("end_markup", node.body().end_markup));
+
+        Ok(TreeNode::branch("comment", children))
     }
 
     type GenericTagRet = TreeNode;
@@ -146,7 +160,10 @@ impl AstVisitor for AstTreePrinter<'_> {
     fn visit_raw(&self, node: ast::AstNodeRef<ast::Raw>) -> Result<Self::RawRet, Self::Error> {
         let walk::Raw { block_body } = walk::walk_raw(self, node)?;
 
-        Ok(TreeNode::branch("raw", vec![block_body]))
+        let mut children = vec![block_body];
+        children.extend(self.markup_leaf("end_markup", node.body().end_markup));
+
+        Ok(TreeNode::branch("raw", children))
     }
 
     type VarRet = TreeNode;

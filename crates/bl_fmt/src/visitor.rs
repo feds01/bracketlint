@@ -225,6 +225,32 @@ impl TagKind {
             TagKind::Inline => "}}",
         }
     }
+
+    /// Push the start of a tag to `out`: its delimiter, with the whitespace
+    /// control marker `marker` next to it, and a space before its contents.
+    fn open(&self, out: &mut String, marker: Option<char>) {
+        out.push_str(self.left());
+        out.extend(marker);
+        out.push(' ');
+    }
+
+    /// Push the end of a tag to `out`, after its contents, as
+    /// [TagKind::open] pushes its start.
+    fn close(&self, out: &mut String, marker: Option<char>) {
+        out.push(' ');
+        out.extend(marker);
+        out.push_str(self.right());
+    }
+
+    /// The tag that holds `contents`, with the whitespace control markers of
+    /// `trim` next to its delimiters.
+    fn holding(&self, trim: bl_ast::TrimMarker, contents: &str) -> String {
+        let mut tag = String::new();
+        self.open(&mut tag, trim.left);
+        tag.push_str(contents);
+        self.close(&mut tag, trim.right);
+        tag
+    }
 }
 
 impl<'fmt, Adaptor: ExternalLanguagesEngineAdaptor> Formatter<'fmt, Adaptor> {
@@ -474,17 +500,13 @@ impl<'fmt, Adaptor: ExternalLanguagesEngineAdaptor> Formatter<'fmt, Adaptor> {
             self.copy_source(tag.start());
         }
 
-        self.push_hunk(kind.left());
-        self.push_marker(trim.left);
-        self.push_hunk(" ");
+        kind.open(&mut self.buffer, trim.left);
 
         // Run F without an indent level.
         f(self)?;
 
         // Add the closing tag.
-        self.push_hunk(" ");
-        self.push_marker(trim.right);
-        self.push_hunk(kind.right());
+        kind.close(&mut self.buffer, trim.right);
 
         if let (Some(text), Some(tag)) = (&mut self.text, tag) {
             text.copied = tag.end() + 1;
@@ -493,14 +515,14 @@ impl<'fmt, Adaptor: ExternalLanguagesEngineAdaptor> Formatter<'fmt, Adaptor> {
         Ok(())
     }
 
-    /// The contents of an `{% else %}` or end tag named `name`, with the text
-    /// at `markup` after its name, which Liquid ignores, as it is written, if
-    /// there is any, e.g. `else if b`, see
+    /// The contents of a tag named `name`, with the text at `markup` after its
+    /// name as it is written, if there is any, e.g. `else if b`, which Liquid
+    /// ignores after an `{% else %}` or end tag, see
     /// [Dialect::else_and_end_tags_ignore_markup]. A space separates them
     /// when the source has one, so `endfor-` stays as it is, and the space
     /// that the tag ends with keeps its `-` apart from the `%}`, where it
     /// would be a whitespace control marker.
-    fn with_markup(&self, name: &'static str, markup: Option<ByteRange>) -> Cow<'static, str> {
+    fn with_markup<'n>(&self, name: &'n str, markup: Option<ByteRange>) -> Cow<'n, str> {
         let Some(markup) = markup else {
             return Cow::Borrowed(name);
         };
@@ -521,13 +543,6 @@ impl<'fmt, Adaptor: ExternalLanguagesEngineAdaptor> Formatter<'fmt, Adaptor> {
         self.end_line();
 
         Ok(())
-    }
-
-    /// Push a whitespace control marker, if there is one.
-    fn push_marker(&mut self, marker: Option<char>) {
-        if let Some(marker) = marker {
-            self.buffer.push(marker);
-        }
     }
 
     /// Push `text`, which starts at `start` in the source, formatted in the
@@ -823,8 +838,23 @@ impl<'fmt, Adaptor: ExternalLanguagesEngineAdaptor> Formatter<'fmt, Adaptor> {
     /// starts one with it, and otherwise follows what comes before it after a
     /// space when the source has one.
     fn push_kept_source(&mut self, range: ByteRange) {
+        self.push_kept(range, self.ctx.source.hunk(range));
+    }
+
+    /// Push `kept`, which takes the place of the source at `range`, where
+    /// [Self::push_kept_source] would push the source, e.g. a `{% raw %}`
+    /// block whose tags are spaced as other tags are.
+    fn push_kept(&mut self, range: ByteRange, kept: &str) {
+        // In text, it takes the place of the source, after the source before
+        // it, which is copied as it is.
         if self.text.is_some() {
-            return self.copy_source(range.end() + 1);
+            self.copy_source(range.start());
+            self.push_hunk(kept);
+            if let Some(text) = &mut self.text {
+                text.copied = range.end() + 1;
+            }
+
+            return;
         }
 
         let whitespace = self.ctx.source.whitespace_before(range.start());
@@ -833,12 +863,30 @@ impl<'fmt, Adaptor: ExternalLanguagesEngineAdaptor> Formatter<'fmt, Adaptor> {
         }
 
         if self.at_line_start() {
-            self.indent_kept_source(range.start(), self.ctx.source.hunk(range));
+            self.indent_kept_source(range.start(), kept);
         } else {
             self.space_from_previous(range.start());
         }
 
-        self.push_source(range);
+        self.push_hunk(kept);
+    }
+
+    /// Push the block at `range`, whose `contents` are kept as they are
+    /// written, between its tags, which hold `open` and `close`, e.g. `raw`
+    /// and `endraw`, with the whitespace control markers of `trim`, see
+    /// [Self::push_kept].
+    fn push_kept_block(
+        &mut self,
+        range: ByteRange,
+        open: &str,
+        contents: Option<ByteRange>,
+        close: &str,
+        trim: bl_ast::TrimTag,
+    ) {
+        let contents = contents.map_or("", |contents| self.ctx.source.hunk(contents));
+        let (open, close) =
+            (TagKind::Block.holding(trim.start, open), TagKind::Block.holding(trim.end, close));
+        self.push_kept(range, &format!("{open}{contents}{close}"));
     }
 
     /// Indent `source`, which starts at `start` and a line, and which is kept
@@ -1019,7 +1067,7 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
     type Error = FmtError;
 
     ast_visitor_mut_self_default_impl!(
-        hiding: Text, Tag, For, If, IfClause, Case, When, Guard, Comment, Inline, Body, Name, Expr, Block, With, Extends
+        hiding: Text, Tag, For, If, IfClause, Case, When, Guard, Comment, CommentBlock, Inline, Body, Name, Expr, Block, With, Extends, Raw
     );
 
     type TagRet = ();
@@ -1038,6 +1086,7 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
             bl_ast::Tag::For(for_loop) => self.visit_for(for_loop.ast_ref()),
             bl_ast::Tag::Case(case) => self.visit_case(case.ast_ref()),
             bl_ast::Tag::Guard(guard) => self.visit_guard(guard.ast_ref()),
+            bl_ast::Tag::Raw(raw) => self.visit_raw(raw.ast_ref()),
             bl_ast::Tag::Generic(_)
             | bl_ast::Tag::Unprocessable(_)
             | bl_ast::Tag::BlockShortcut(_)
@@ -1047,7 +1096,6 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
             | bl_ast::Tag::Import(_)
             | bl_ast::Tag::Continue(_)
             | bl_ast::Tag::Break(_)
-            | bl_ast::Tag::Raw(_)
             | bl_ast::Tag::Render(_)
             // The body of a Liquid `capture` is rendered into a string, so its
             // whitespace matters, just like a `raw` block's.
@@ -1463,14 +1511,51 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
     type CommentRet = ();
 
     /// A comment is kept as it is written, as is a tag that the formatter has
-    /// no layout for.
+    /// no layout for. One that is a block only keeps its contents, between
+    /// its tags.
     fn visit_comment(
         &mut self,
         node: bl_ast::AstNodeRef<bl_ast::Comment>,
     ) -> Result<Self::CommentRet, Self::Error> {
-        // The span of the comment includes its delimiters, which are either
-        // `{# ... #}` or `{% comment %} ... {% endcomment %}`.
+        if let Some(block) = node.body().block {
+            return self.visit_comment_block(block.ast_ref());
+        }
+
+        // The span of the comment includes its delimiters, `{# ... #}`, or
+        // `{% # ... %}` in Liquid.
         self.push_kept_source(node.range());
+
+        Ok(())
+    }
+
+    type CommentBlockRet = ();
+
+    fn visit_comment_block(
+        &mut self,
+        node: bl_ast::AstNodeRef<bl_ast::CommentBlock>,
+    ) -> Result<Self::CommentBlockRet, Self::Error> {
+        let bl_ast::CommentBlock { name, markup, contents, trim, end_markup } = node.body();
+
+        let name = name.as_ref();
+        let end = format!("end{name}");
+        let (open, close) = (self.with_markup(name, *markup), self.with_markup(&end, *end_markup));
+        self.push_kept_block(node.range(), &open, *contents, &close, *trim);
+
+        Ok(())
+    }
+
+    type RawRet = ();
+
+    /// A `{% raw %}` block, whose contents are kept as they are written,
+    /// between its tags.
+    fn visit_raw(
+        &mut self,
+        node: bl_ast::AstNodeRef<bl_ast::Raw>,
+    ) -> Result<Self::RawRet, Self::Error> {
+        let bl_ast::Raw { contents, trim, end_markup, .. } = node.body();
+
+        let close = self.with_markup("endraw", *end_markup);
+        self.push_kept_block(node.range(), "raw", *contents, &close, *trim);
 
         Ok(())
     }
