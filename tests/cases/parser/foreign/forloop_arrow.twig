@@ -1,0 +1,3 @@
+// run=pass, stage=check
+
+{% for a in b %}{{ a|map(forloop => forloop.first)|join }}{% endfor %}

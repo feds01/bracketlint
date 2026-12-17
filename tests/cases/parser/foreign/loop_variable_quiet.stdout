@@ -1,0 +1,49 @@
+info: parsed module '$DIR/loop_variable_quiet.liquid' as liquid:
+body
+├─inline
+│ └─access_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "loop"
+│   └─field
+│     └─name "last"
+├─for
+│ ├─target
+│ │ └─name "a"
+│ ├─iterator
+│ │ └─var_expr
+│ │   └─name "b"
+│ ├─loop_body
+│ │ └─body
+│ │   └─inline
+│ │     └─access_expr
+│ │       ├─subject
+│ │       │ └─var_expr
+│ │       │   └─name "forloop"
+│ │       └─field
+│ │         └─name "index"
+│ └─loop_empty
+│   └─body
+│     └─inline
+│       └─access_expr
+│         ├─subject
+│         │ └─var_expr
+│         │   └─name "loop"
+│         └─field
+│           └─name "last"
+└─tablerow
+  ├─target
+  │ └─name "a"
+  ├─iterator
+  │ └─var_expr
+  │   └─name "b"
+  └─loop_body
+    └─body
+      └─inline
+        └─access_expr
+          ├─subject
+          │ └─var_expr
+          │   └─name "loop"
+          └─field
+            └─name "index"
+

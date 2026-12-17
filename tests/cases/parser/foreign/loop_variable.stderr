@@ -1,0 +1,24 @@
+warning: `loop` isn't the loop variable in Liquid
+ --> $DIR/loop_variable.liquid:1:27
+  |
+1 | {% for a in b %}{% unless loop.last %}, {% endunless %}{% endfor %}
+  |                           ---------
+  |
+  = help: `loop.last` is how Jinja, Nunjucks and Twig write `forloop.last`, pass `--dialect` with the template's dialect if it is one of them
+  = note: this file is parsed as Liquid, from its `.liquid` extension
+warning: `loop` isn't the loop variable in Liquid
+ --> $DIR/loop_variable.liquid:2:20
+  |
+2 | {% for a in b %}{{ loop.revindex }} {{ loop.depth }}{% endfor %}
+  |                    -------------
+  |
+  = help: `loop.revindex` is how Jinja, Nunjucks and Twig write `forloop.rindex`, pass `--dialect` with the template's dialect if it is one of them
+  = note: this file is parsed as Liquid, from its `.liquid` extension
+warning: `loop` isn't the loop variable in Liquid
+ --> $DIR/loop_variable.liquid:2:40
+  |
+2 | {% for a in b %}{{ loop.revindex }} {{ loop.depth }}{% endfor %}
+  |                                        ----------
+  |
+  = help: `loop.depth` is Jinja syntax, and Liquid's `forloop` has no `depth`, pass `--dialect jinja` if this is a Jinja template
+  = note: this file is parsed as Liquid, from its `.liquid` extension

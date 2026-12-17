@@ -224,6 +224,17 @@ pub struct Parser<'s, 'a> {
 
     /// The blocks in the current frame.
     blocks: Blocks,
+
+    /// The tokens of the whole source, which [Parser::binds] looks through.
+    tokens: &'s [Token],
+
+    /// Whether the parser is in the body of a `for` loop, which can read the
+    /// loop variable, see [Parser::warn_foreign_loop_variable].
+    in_loop: bool,
+
+    /// Each name that [Parser::binds] has looked for, and whether the template
+    /// binds it, so that the tokens are looked through once for each name.
+    bound: Vec<(&'s str, bool)>,
 }
 
 /// The blocks in a frame, which is the file's or a `{% liquid %}` tag's, whose
@@ -277,6 +288,9 @@ impl<'s, 'a> Parser<'s, 'a> {
             foreign: None,
             loads_library: false,
             verbatim: None,
+            tokens: stream,
+            in_loop: false,
+            bound: Vec::new(),
             frame: ParseFrame::from_stream(stream, parent_span),
             blocks: Blocks::default(),
         }
@@ -604,6 +618,111 @@ impl<'s, 'a> Parser<'s, 'a> {
             None => self.verbatim = Some(contents),
             Some(_) => {}
         }
+    }
+
+    /// Warn about a read of the attribute at `attribute` of the name at
+    /// `variable` in the body of a `for` loop, if it is how another dialect
+    /// reads its loop variable, since the template is likely written in that
+    /// dialect. The loop variable is `forloop` in [Django] and [Liquid], and
+    /// `loop` in [Jinja], [Nunjucks] and [Twig], and some of its attributes
+    /// are named differently in each, e.g. Django's `forloop.counter` is
+    /// Liquid's `forloop.index`. A template that binds the name itself, see
+    /// [Parser::binds], reads its own variable instead.
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#for
+    /// [Liquid]: https://shopify.github.io/liquid/tags/iteration/#forloop-object
+    /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#for
+    /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#for
+    /// [Twig]: https://twig.symfony.com/doc/3.x/tags/for.html#the-loop-variable
+    fn warn_foreign_loop_variable(&mut self, variable: ByteRange, attribute: ByteRange) {
+        let name = self._source.hunk(variable);
+        if !Syntax::is_loop_variable(name) {
+            return;
+        }
+
+        // Most reads are of the dialect's own loop variable, as it names the
+        // attribute, which needn't be looked up in the others.
+        let dialect = self.options.dialect;
+        let attribute_name = self._source.hunk(attribute);
+        if name == dialect.loop_variable() && dialect.loop_attribute(attribute_name).is_some() {
+            return;
+        }
+
+        let foreign =
+            Syntax::loop_read(name, attribute_name).and_then(|syntax| dialect.foreign(syntax));
+
+        if let Some(foreign) = foreign
+            && !self.binds(name)
+        {
+            let span = self.make_span(variable.join(attribute));
+            let warning = ParseWarning::new(ParseWarningKind::ForeignLoopVariable(foreign), span);
+            self.add_warning(warning);
+        }
+    }
+
+    /// Whether the template could bind `name` itself, e.g. with
+    /// `{% assign loop = … %}`, `{% for loop in … %}`, `{% macro m(loop) %}`
+    /// or `{{ items|map(loop => …) }}`. A tag that bracketlint doesn't know can
+    /// bind a name too, so any tag that has the name counts, unless the name
+    /// is an attribute or has one there, e.g. `item.loop` or `loop.index`, or
+    /// the tag is in a `{% comment %}` block. The dialect's own loop variable
+    /// is read in tags, e.g. `{% assign outer = forloop %}`, so it only counts
+    /// as the target of a `for` loop. A name can be bound after it is read, so
+    /// this looks through the tokens of the whole source, once for each name.
+    fn binds(&mut self, name: &'s str) -> bool {
+        if let Some(&(_, bound)) = self.bound.iter().find(|(bound, _)| *bound == name) {
+            return bound;
+        }
+
+        let tokens = self.tokens;
+        let kind = |index: usize| tokens.get(index).map(|token| token.kind);
+        let own = name == self.options.dialect.loop_variable();
+        let mut in_comment = false;
+        let mut bound = false;
+        let mut index = 0;
+        while let Some(token) = tokens.get(index) {
+            // The tokens of a tree come after it, those of any tree in it too.
+            let end = match token.kind {
+                TokenKind::Tree(_, len) => index + len as usize,
+                _ => index,
+            };
+
+            let tag = token.kind.is_tag_tree();
+            let first = kind(index + 1);
+            if tag && first == Some(TokenKind::Keyword(Keyword::Comment)) {
+                in_comment = true;
+            } else if tag && first == Some(TokenKind::Keyword(Keyword::EndComment)) {
+                in_comment = false;
+            } else if !in_comment {
+                // The targets of a `for` loop come before its `in`.
+                let targets = if tag && first == Some(TokenKind::Keyword(Keyword::For)) {
+                    (index + 2..=end)
+                        .find(|&index| kind(index) == Some(TokenKind::Keyword(Keyword::In)))
+                        .unwrap_or(end)
+                } else {
+                    index
+                };
+
+                bound = (index + 1..=end).any(|index| {
+                    let is_dot = |index| kind(index) == Some(TokenKind::Dot);
+                    kind(index) == Some(TokenKind::Ident)
+                        && (kind(index + 1) == Some(TokenKind::Arrow)
+                            || tag
+                                && !is_dot(index - 1)
+                                && !is_dot(index + 1)
+                                && (!own || index < targets))
+                        && self._source.hunk(tokens[index].span) == name
+                });
+            }
+
+            if bound {
+                break;
+            }
+            index = end + 1;
+        }
+
+        self.bound.push((name, bound));
+        bound
     }
 
     /// Skip the rest of the tag after its name `tag`, which is `else` or an end
@@ -2041,6 +2160,12 @@ impl<'s, 'a> Parser<'s, 'a> {
         match token.kind {
             kind if kind.is_ident_like() => {
                 let field = self.parse_name()?;
+                if self.in_loop
+                    && matches!(subject.body, ast::Expr::Var(_))
+                    && Syntax::is_loop_variable_len(subject.range.len())
+                {
+                    self.warn_foreign_loop_variable(subject.range, field.range);
+                }
 
                 Ok(self.node_with_joined_span(
                     ast::Expr::Access(ast::AccessExpr { subject, field }),
@@ -2329,12 +2454,22 @@ impl<'s, 'a> Parser<'s, 'a> {
             g.skip_token(); // `<empty>` | `<end>` Skip the empty or end token.
             Ok((g.trim(), g.parse_ignored_markup(tag, false)))
         };
-        let (loop_body, ending_token, ending) = self.parse_body_until_block_footer(
+        // The body of a `for` loop can read the loop variable. That of a Liquid
+        // `tablerow` loop reads [`tablerowloop`] instead, which a warning would
+        // name wrongly, so its reads are left alone. The body for an empty loop
+        // is outside the loop.
+        //
+        // [`tablerowloop`]: https://shopify.github.io/liquid/tags/iteration/#tablerowloop-object
+        let in_loop = self.in_loop;
+        self.in_loop = kind == ast::LoopKind::For;
+        let body = self.parse_body_until_block_footer(
             start,
             end,
             |kind| matches!(kind, TokenKind::Keyword(kwd) if kwd == end || Some(kwd) == empty),
             footer,
-        )?;
+        );
+        self.in_loop = in_loop;
+        let (loop_body, ending_token, ending) = body?;
 
         let (loop_empty, (empty_trim, empty_markup), (end_trim, end_markup)) =
             if ending_token.is_some_and(|kind| kind != TokenKind::Keyword(end)) {

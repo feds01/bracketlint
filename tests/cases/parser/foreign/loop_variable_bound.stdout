@@ -1,0 +1,31 @@
+info: parsed module '$DIR/loop_variable_bound.liquid' as liquid:
+body
+├─for
+│ ├─target
+│ │ └─name "a"
+│ ├─iterator
+│ │ └─var_expr
+│ │   └─name "b"
+│ └─loop_body
+│   └─body
+│     └─if
+│       └─clauses
+│         └─unless_clause
+│           ├─condition
+│           │ └─access_expr
+│           │   ├─subject
+│           │   │ └─var_expr
+│           │   │   └─name "loop"
+│           │   └─field
+│           │     └─name "last"
+│           └─clause_body
+│             └─body
+│               └─text
+└─generic_tag
+  ├─name "assign"
+  └─args
+    └─arg
+      ├─name "loop"
+      └─var_expr
+        └─name "c"
+

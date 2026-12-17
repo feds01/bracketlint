@@ -1,0 +1,26 @@
+info: parsed module '$DIR/forloop_counter.liquid' as liquid:
+body
+└─for
+  ├─target
+  │ └─name "a"
+  ├─iterator
+  │ └─var_expr
+  │   └─name "b"
+  └─loop_body
+    └─body
+      ├─inline
+      │ └─access_expr
+      │   ├─subject
+      │   │ └─var_expr
+      │   │   └─name "forloop"
+      │   └─field
+      │     └─name "counter"
+      ├─text
+      └─inline
+        └─access_expr
+          ├─subject
+          │ └─var_expr
+          │   └─name "forloop"
+          └─field
+            └─name "length"
+
