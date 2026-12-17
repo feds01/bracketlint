@@ -347,11 +347,11 @@ impl fmt::Display for Keyword {
 /// byte. Its length goes in the top byte, so that no two names pack to the same
 /// integer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Name(u128);
+pub(crate) struct Name(pub(crate) u128);
 
 impl Name {
     /// Any name that is longer than 15 bytes.
-    const LONG: Self = Self(u128::MAX);
+    pub(crate) const LONG: Self = Self(u128::MAX);
 
     pub(crate) const fn new(name: &str) -> Self {
         let bytes = name.as_bytes();
