@@ -1,0 +1,86 @@
+info: parsed module '$DIR/unopened_end_tags.html' as liquid:
+body
+├─if
+│ └─clauses
+│   └─unless_clause
+│     ├─condition
+│     │ └─var_expr
+│     │   └─name "a"
+│     └─clause_body
+│       └─body
+│         └─text
+├─unprocessable_tag
+├─unprocessable_tag
+├─unprocessable_tag
+├─unprocessable_tag
+├─unprocessable_tag
+├─unprocessable_tag
+├─for
+│ ├─target
+│ │ └─name "p"
+│ ├─iterator
+│ │ └─var_expr
+│ │   └─name "products"
+│ └─loop_body
+│   └─body
+│     ├─inline
+│     │ └─var_expr
+│     │   └─name "p"
+│     └─unprocessable_tag
+├─if
+│ └─clauses
+│   └─unless_clause
+│     ├─condition
+│     │ └─var_expr
+│     │   └─name "a"
+│     └─clause_body
+│       └─body
+│         └─unprocessable_tag
+├─for
+│ ├─target
+│ │ └─name "p"
+│ ├─iterator
+│ │ └─var_expr
+│ │   └─name "products"
+│ └─loop_body
+│   └─body
+│     └─case
+│       ├─subject
+│       │ └─var_expr
+│       │   └─name "p"
+│       ├─leading
+│       │ └─body
+│       └─branches
+│         └─when
+│           ├─values
+│           │ └─lit_expr
+│           │   └─int_lit 1
+│           └─clause_body
+│             └─body
+│               └─inline
+│                 └─var_expr
+│                   └─name "p"
+├─if
+│ └─clauses
+│   └─if_clause
+│     ├─condition
+│     │ └─var_expr
+│     │   └─name "a"
+│     └─clause_body
+│       └─body
+│         └─liquid
+│           └─body
+│             └─unprocessable_tag
+└─tablerow
+  ├─target
+  │ └─name "p"
+  ├─iterator
+  │ └─var_expr
+  │   └─name "products"
+  └─loop_body
+    └─body
+      ├─inline
+      │ └─var_expr
+      │   └─name "p"
+      └─unprocessable_tag
+

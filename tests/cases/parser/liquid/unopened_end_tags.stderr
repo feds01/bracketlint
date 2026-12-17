@@ -1,0 +1,86 @@
+error: `{% endunless %}` has no `{% unless %}` to close
+ --> $DIR/unopened_end_tags.html:1:31
+  |
+1 | {% unless a %}1{% endunless %}{% endunless %}
+  |                               ---------------
+  |
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% endcase %}` has no `{% case %}` to close
+ --> $DIR/unopened_end_tags.html:2:1
+  |
+2 | {% endcase %}{% endtablerow %}{% endcapture %}{% endraw %}{% enddoc %}
+  | -------------
+  |
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% endtablerow %}` has no `{% tablerow %}` to close
+ --> $DIR/unopened_end_tags.html:2:14
+  |
+2 | {% endcase %}{% endtablerow %}{% endcapture %}{% endraw %}{% enddoc %}
+  |              -----------------
+  |
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% endcapture %}` has no `{% capture %}` to close
+ --> $DIR/unopened_end_tags.html:2:31
+  |
+2 | {% endcase %}{% endtablerow %}{% endcapture %}{% endraw %}{% enddoc %}
+  |                               ----------------
+  |
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% endraw %}` has no `{% raw %}` to close
+ --> $DIR/unopened_end_tags.html:2:47
+  |
+2 | {% endcase %}{% endtablerow %}{% endcapture %}{% endraw %}{% enddoc %}
+  |                                               ------------
+  |
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% enddoc %}` has no `{% doc %}` to close
+ --> $DIR/unopened_end_tags.html:2:59
+  |
+2 | {% endcase %}{% endtablerow %}{% endcapture %}{% endraw %}{% enddoc %}
+  |                                                           ------------
+  |
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% endtablerow %}` has no `{% tablerow %}` to close
+ --> $DIR/unopened_end_tags.html:3:31
+  |
+3 | {% for p in products %}{{ p }}{% endtablerow %}{% endfor %}
+  |                               -----------------
+  |
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% endif %}` has no `{% if %}` to close
+ --> $DIR/unopened_end_tags.html:4:15
+  |
+4 | {% unless a %}{% endif %}{% endunless %}
+  |               -----------
+  |
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% case %}` is never closed
+ --> $DIR/unopened_end_tags.html:5:24
+  |
+5 | {% for p in products %}{% case p %}{% when 1 %}{{ p }}{% endfor %}
+  |                        ------------ opened here
+  |
+  = help: add `{% endcase %}`
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `endif` has no `if` to close
+ --> $DIR/unopened_end_tags.html:6:21
+  |
+6 | {% if a %}{% liquid endif %}{% endif %}
+  |                     -----
+  |
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% endfor %}` has no `{% for %}` to close
+ --> $DIR/unopened_end_tags.html:7:36
+  |
+7 | {% tablerow p in products %}{{ p }}{% endfor %}
+  |                                    ------------
+  |
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% tablerow %}` is never closed
+ --> $DIR/unopened_end_tags.html:7:1
+  |
+7 | {% tablerow p in products %}{{ p }}{% endfor %}
+  | ---------------------------- opened here
+  |
+  = help: add `{% endtablerow %}`
+  = note: this file is parsed as Liquid, from `--dialect liquid`

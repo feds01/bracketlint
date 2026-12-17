@@ -1,0 +1,25 @@
+info: parsed module '$DIR/assignment_in_condition.html' as liquid:
+body
+├─if
+│ └─clauses
+│   ├─if_clause
+│   │ ├─condition
+│   │ │ └─unparsed_expr `x = 1`
+│   │ └─clause_body
+│   │   └─body
+│   │     └─text
+│   └─elif_clause
+│     ├─condition
+│     │ └─unparsed_expr `y = 2`
+│     └─clause_body
+│       └─body
+│         └─text
+└─if
+  └─clauses
+    └─unless_clause
+      ├─condition
+      │ └─unparsed_expr `z = 3`
+      └─clause_body
+        └─body
+          └─text
+

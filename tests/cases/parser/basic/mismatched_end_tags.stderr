@@ -1,0 +1,46 @@
+error: `{% if %}` is never closed
+ --> $DIR/mismatched_end_tags.html:1:21
+  |
+1 | {% for x in items %}{% if x %}{{ x }}{% endfor %}
+  |                     ---------- opened here
+  |
+  = help: add `{% endif %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% endfor %}` has no `{% for %}` to close
+ --> $DIR/mismatched_end_tags.html:2:11
+  |
+2 | {% if a %}{% endfor %}{% endif %}
+  |           ------------
+  |
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% with %}` is never closed
+ --> $DIR/mismatched_end_tags.html:3:40
+  |
+3 | {% block content %}{% for x in items %}{% with b=x %}{% endblock %}
+  |                                        -------------- opened here
+  |
+  = help: add `{% endwith %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% for %}` is never closed
+ --> $DIR/mismatched_end_tags.html:3:20
+  |
+3 | {% block content %}{% for x in items %}{% with b=x %}{% endblock %}
+  |                    -------------------- opened here
+  |
+  = help: add `{% endfor %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% endfor %}` has no `{% for %}` to close
+ --> $DIR/mismatched_end_tags.html:4:11
+  |
+4 | {% if a %}{% endfor %}
+  |           ------------
+  |
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% if %}` is never closed
+ --> $DIR/mismatched_end_tags.html:4:1
+  |
+4 | {% if a %}{% endfor %}
+  | ---------- opened here
+  |
+  = help: add `{% endif %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
