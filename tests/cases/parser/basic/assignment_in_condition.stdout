@@ -1,0 +1,19 @@
+info: parsed module '$DIR/assignment_in_condition.html' as django:
+body
+└─if
+  └─clauses
+    ├─if_clause
+    │ ├─condition
+    │ │ └─var_expr
+    │ │   └─name "x"
+    │ └─clause_body
+    │   └─body
+    │     └─text
+    └─elif_clause
+      ├─condition
+      │ └─var_expr
+      │   └─name "y"
+      └─clause_body
+        └─body
+          └─text
+

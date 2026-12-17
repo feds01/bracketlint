@@ -1350,7 +1350,8 @@ impl<'s, 'a> Parser<'s, 'a> {
 
         let (condition, then) = if self.parse_token_fast(TokenKind::Keyword(Keyword::If)).is_some()
         {
-            (self.parse_compound_expr(ast::Dialect::CONDITIONAL_BINDING_POWER + 1)?, expr)
+            let precedence = ast::Dialect::CONDITIONAL_BINDING_POWER + 1;
+            (self.parse_condition(|g| g.parse_compound_expr(precedence))?, expr)
         } else {
             self.skip_fast(TokenKind::Question); // `?` Skip the operator.
             (expr, self.parse_compound_expr(0)?)
@@ -1372,6 +1373,39 @@ impl<'s, 'a> Parser<'s, 'a> {
             ast::Expr::Cond(ast::CondExpr { condition, then, otherwise }),
             span,
         ))
+    }
+
+    /// Parse a condition with `g`, e.g. that of an `if`. A `=` after it, as in
+    /// `{% if x = 1 %}`, is likely meant as `==`, which compares, so the error
+    /// at it says so. What follows the condition is left over, as any other
+    /// token that follows it would be.
+    fn parse_condition(
+        &mut self,
+        g: impl FnOnce(&mut Self) -> ParseResult<AstNode<'a, ast::Expr<'a>>>,
+    ) -> ParseResult<AstNode<'a, ast::Expr<'a>>> {
+        let condition = g(self)?;
+
+        // A `=` after a variable, a sequence or a mapping assigns to it in
+        // [Twig], so it isn't likely meant as `==` there. Twig can't assign to
+        // anything else, see [`AssignmentExpressionParser`].
+        //
+        // [Twig]: https://twig.symfony.com/doc/3.x/templates.html#templates-assignment-operator
+        // [`AssignmentExpressionParser`]: https://github.com/twigphp/Twig/blob/v3.30.0/src/ExpressionParser/Infix/AssignmentExpressionParser.php#L44-L46
+        let assigns = self.options.dialect.has_assignment_operator()
+            && matches!(
+                condition.body,
+                ast::Expr::Var(_) | ast::Expr::Array(_) | ast::Expr::Mapping(_)
+            );
+        if !assigns
+            && let Some(token) = self.peek().copied()
+            && token.kind == TokenKind::Eq
+        {
+            let kind = ParseErrorKind::AssignmentInCondition;
+            let error = self.make_err(kind, ExpectedItem::empty(), None, Some(token.span));
+            self.add_error(error);
+        }
+
+        Ok(condition)
     }
 
     fn parse_expr(&mut self) -> ParseResult<AstNode<'a, ast::Expr<'a>>> {
@@ -2278,9 +2312,9 @@ impl<'s, 'a> Parser<'s, 'a> {
                 let guard = if g.parse_token_fast(TokenKind::Keyword(Keyword::If)).is_none() {
                     None
                 } else if g.options.dialect.loop_filter_takes_operators() {
-                    Some(g.parse_compound_expr(0)?)
+                    Some(g.parse_condition(|g| g.parse_compound_expr(0))?)
                 } else {
-                    Some(g.parse_expr()?)
+                    Some(g.parse_condition(Self::parse_expr)?)
                 };
 
                 Ok((target, iterator, reverse_modifier, params, guard))
@@ -2509,7 +2543,10 @@ impl<'s, 'a> Parser<'s, 'a> {
                 {
                     let (condition, trim) = self.in_tag(Delimiter::Percent, |g| {
                         g.skip_token();
-                        g.parse_markup(|g| g.parse_compound_expr(0), |_, expr| expr)
+                        g.parse_markup(
+                            |g| g.parse_condition(|g| g.parse_compound_expr(0)),
+                            |_, expr| expr,
+                        )
                     })?;
 
                     let clause_kind = match kwd {

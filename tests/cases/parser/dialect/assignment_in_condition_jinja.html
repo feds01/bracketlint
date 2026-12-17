@@ -1,0 +1,5 @@
+// run=fail, stage=check, dialect=jinja
+
+{% if x = 1 %}a{% elif y = 2 %}b{% endif %}
+{% for user in users if user.id = 1 %}{{ user }}{% endfor %}
+{{ a if b = c else d }}

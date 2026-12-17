@@ -492,6 +492,17 @@ impl Dialect {
         matches!(self, Dialect::Twig)
     }
 
+    /// Whether `=` assigns to a variable in an expression, as in [Twig] since
+    /// 3.23, e.g. `{{ b = 1 + 3 }}`, which bracketlint doesn't parse. It can
+    /// assign to a variable, or to a sequence or a mapping, which destructures
+    /// the value, but not to anything else, see [`AssignmentExpressionParser`].
+    ///
+    /// [Twig]: https://twig.symfony.com/doc/3.x/templates.html#templates-assignment-operator
+    /// [`AssignmentExpressionParser`]: https://github.com/twigphp/Twig/blob/v3.30.0/src/ExpressionParser/Infix/AssignmentExpressionParser.php#L44-L46
+    pub fn has_assignment_operator(self) -> bool {
+        matches!(self, Dialect::Twig)
+    }
+
     /// Whether a subscript is an expression, which can have operators, e.g.
     /// `items[i + 1]`, as in [Jinja], [Nunjucks] and [Twig], rather than a
     /// value, as in Django and Liquid. Jinja and Twig also take a slice there,
