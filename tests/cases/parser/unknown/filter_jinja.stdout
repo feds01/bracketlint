@@ -1,0 +1,50 @@
+info: parsed module '$DIR/filter_jinja.jinja' as jinja:
+body
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─filtered_expr
+│   │   ├─subject
+│   │   │ └─var_expr
+│   │   │   └─name "name"
+│   │   └─filter
+│   │     ├─name "d"
+│   │     └─args
+│   │       └─arg
+│   │         └─lit_expr
+│   │           └─str_lit "anonymous"
+│   └─filter
+│     ├─name "e"
+│     └─args
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "items"
+│   └─filter
+│     ├─name "count"
+│     └─args
+├─inline
+│ └─bin_expr
+│   ├─lhs
+│   │ └─var_expr
+│   │   └─name "user"
+│   ├─operator `is`
+│   └─rhs
+│     └─call_expr
+│       ├─subject
+│       │ └─var_expr
+│       │   └─name "divisibleby"
+│       └─args
+│         └─arg
+│           └─lit_expr
+│             └─int_lit 3
+└─inline
+  └─filtered_expr
+    ├─subject
+    │ └─var_expr
+    │   └─name "items"
+    └─filter
+      ├─name "lenght"
+      └─args
+

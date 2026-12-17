@@ -1,0 +1,41 @@
+info: parsed module '$DIR/filter_django.html' as django:
+body
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─filtered_expr
+│   │   ├─subject
+│   │   │ └─var_expr
+│   │   │   └─name "value"
+│   │   └─filter
+│   │     ├─name "default_if_none"
+│   │     └─args
+│   │       └─arg
+│   │         └─lit_expr
+│   │           └─str_lit ""
+│   └─filter
+│     ├─name "force_escape"
+│     └─args
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "value"
+│   └─filter
+│     ├─name "intcomma"
+│     └─args
+├─generic_tag
+│ ├─name "load"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "humanize"
+└─inline
+  └─filtered_expr
+    ├─subject
+    │ └─var_expr
+    │   └─name "value"
+    └─filter
+      ├─name "intcomma"
+      └─args
+

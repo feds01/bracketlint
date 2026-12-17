@@ -593,7 +593,8 @@ impl<'s, 'a> Parser<'s, 'a> {
     #[cold]
     #[inline(never)]
     fn add_unknown_tag(&mut self, name: &str, token: Token) {
-        let unknown = UnknownName { dialect: self.options.dialect, name: name.into() };
+        let unknown =
+            UnknownName { dialect: self.options.dialect, name: name.into(), suggestion: None };
         let warning =
             ParseWarning::new(ParseWarningKind::UnknownTag(unknown), self.make_span(token.span));
         self.add_warning(warning);
@@ -640,6 +641,54 @@ impl<'s, 'a> Parser<'s, 'a> {
             None => self.verbatim = Some(contents),
             Some(_) => {}
         }
+    }
+
+    /// Warn about a filter at `range` that the template doesn't have, which its
+    /// engine rejects, unless the project or the engine registers it. The
+    /// template has the dialect's own filters: [Django]'s built-in filters,
+    /// [Jinja]'s, [Liquid]'s standard filters, [Nunjucks]' and [Twig]'s, with
+    /// their aliases, such as Twig's [`e`]. It also has those that the project
+    /// declares in `bracketlint.toml`. A Django template that loads a library
+    /// with [`load`] could have any filter after it, as bracketlint doesn't
+    /// know the library's filters. The filters in a `{% verbatim %}` block are
+    /// text, see [Parser::track_verbatim].
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#built-in-filter-reference
+    /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#list-of-builtin-filters
+    /// [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/standardfilters.rb#L63-L1000
+    /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#builtin-filters
+    /// [Twig]: https://twig.symfony.com/doc/3.x/filters/index.html
+    /// [`e`]: https://twig.symfony.com/doc/3.x/filters/escape.html
+    /// [`load`]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
+    fn warn_unknown_filter(&mut self, range: ByteRange) {
+        let (dialect, declared) = (self.options.dialect, &self.options.dialect_config.filters);
+        let name = self._source.hunk(range);
+        if self.flags.contains(ParserFlags::LoadsLibrary)
+            || self.verbatim.is_some()
+            || has(dialect.filters(), name)
+            || has(declared, name)
+        {
+            return;
+        }
+
+        self.add_unknown_filter(name, range);
+    }
+
+    /// Add the warning about the filter at `range`, named `name`, which the
+    /// template doesn't have, see [Parser::warn_unknown_filter]. Few filters
+    /// are unknown, so the warning is built out of line, away from the check.
+    #[cold]
+    #[inline(never)]
+    fn add_unknown_filter(&mut self, name: &str, range: ByteRange) {
+        let (dialect, declared) = (self.options.dialect, &self.options.dialect_config.filters);
+
+        let filters = dialect.filters().iter().copied().chain(declared.iter().map(String::as_str));
+        let suggestion = closest(name, filters).map(Into::into);
+
+        let unknown = UnknownName { dialect, name: name.into(), suggestion };
+        let warning =
+            ParseWarning::new(ParseWarningKind::UnknownFilter(unknown), self.make_span(range));
+        self.add_warning(warning);
     }
 
     /// Warn about a read of the attribute at `attribute` of the name at
@@ -2252,6 +2301,7 @@ impl<'s, 'a> Parser<'s, 'a> {
         subject_span: ByteRange,
     ) -> ParseResult<AstNode<'a, ast::Filter<'a>>> {
         let name = self.parse_name()?;
+        let mut foreign = false;
 
         // A filter takes its arguments in parentheses in [Jinja], [Nunjucks]
         // and [Twig], e.g. `join(', ')`, as a call does.
@@ -2279,12 +2329,20 @@ impl<'s, 'a> Parser<'s, 'a> {
                 }
             } else if let Some(TokenKind::Comma | TokenKind::Colon) = self.peek_kind() {
                 self.stop_at_foreign(Syntax::FilterArgLists);
+                foreign = true;
             }
 
             self.nodes_with_joined_span(args, start)
         } else {
             AstNodes::empty(subject_span)
         };
+
+        // A filter whose arguments are another dialect's list of them is
+        // reported as that instead, as is a tag that is named as another
+        // dialect names one of its tags.
+        if !foreign {
+            self.warn_unknown_filter(name.range());
+        }
 
         Ok(self.node_with_joined_span(ast::Filter { name, args }, subject_span))
     }
@@ -3859,6 +3917,78 @@ fn ended_tag(name: &str) -> Option<&str> {
     name.strip_prefix("end").filter(|tag| !tag.is_empty())
 }
 
+/// The name of `names` that is closest to `name`, if it is close enough to be
+/// what was meant: one edit, such as a missing letter or two letters that are
+/// swapped, for every four letters of `name`, so that `upcse` is `upcase`, but
+/// `pluralize` isn't `urlize`. Of names that are as close, the first is picked.
+fn closest<'n>(name: &str, names: impl Iterator<Item = &'n str>) -> Option<&'n str> {
+    let edits = name.len() / 4;
+    if edits == 0 {
+        return None;
+    }
+
+    // Each letter that one name has more than the other is an edit, so a name
+    // whose length differs by more than that is too far without measuring it.
+    // An edit also adds a letter, takes one away, or changes one into another,
+    // so a name that is close enough has the letters of `name` but for at most
+    // two for each edit. Comparing them is quicker than measuring the distance,
+    // which most names are too far for.
+    let letters = |name: &str| name.bytes().fold(0u64, |set, byte| set | 1 << (byte % 64));
+    let own = letters(name);
+    names
+        .filter(|candidate| candidate.len().abs_diff(name.len()) <= edits)
+        .filter(|candidate| (own ^ letters(candidate)).count_ones() as usize <= 2 * edits)
+        .filter_map(|candidate| Some((distance(name, candidate, edits)?, candidate)))
+        .min_by_key(|&(distance, _)| distance)
+        .map(|(_, candidate)| candidate)
+}
+
+/// The edits that make `a` into `b`, each adding, taking away or changing a
+/// byte, or swapping two next to each other, if there are at most `most`: the
+/// optimal string alignment distance between them. A name in ASCII has a byte
+/// for each letter. It is measured a byte of `a` at a time, and stops once two
+/// of them in a row are too far from each start of `b`, as every byte after
+/// them is too.
+fn distance(a: &str, b: &str, most: usize) -> Option<usize> {
+    // The names are short, so the distances fit in bytes, on the stack.
+    const LONGEST: usize = 64;
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() >= LONGEST || b.len() >= LONGEST {
+        return None;
+    }
+
+    // The distances from the starts of `a` that are one and two bytes shorter
+    // than the one in `row`, to each start of `b`.
+    let (mut before, mut last, mut row) = ([0u8; LONGEST], [0u8; LONGEST], [0u8; LONGEST]);
+    for (j, distance) in last.iter_mut().enumerate() {
+        *distance = j as u8;
+    }
+
+    let mut last_least = 0;
+    for i in 1..=a.len() {
+        row[0] = i as u8;
+        let mut least = row[0];
+        for j in 1..=b.len() {
+            let changed = u8::from(a[i - 1] != b[j - 1]);
+            let mut distance = (last[j] + 1).min(row[j - 1] + 1).min(last[j - 1] + changed);
+            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                distance = distance.min(before[j - 2] + 1);
+            }
+            row[j] = distance;
+            least = least.min(distance);
+        }
+
+        if usize::from(least) > most && usize::from(last_least) > most {
+            return None;
+        }
+        last_least = least;
+        (before, last, row) = (last, row, before);
+    }
+
+    let distance = usize::from(last[b.len()]);
+    (distance <= most).then_some(distance)
+}
+
 /// The whitespace control markers of `tag`, which are any of `markers` right
 /// inside its two character delimiters.
 ///
@@ -3888,5 +4018,19 @@ mod test_super {
 
         // Django has no markers.
         assert_eq!(tag_trim(b"{%- if x -%}", &[]), ast::TrimMarker::default());
+    }
+
+    #[test]
+    fn test_distance() {
+        assert_eq!(distance("upcase", "upcase", 1), Some(0));
+        assert_eq!(distance("upcse", "upcase", 1), Some(1));
+        assert_eq!(distance("upcaes", "upcase", 1), Some(1), "a swap is one edit");
+        assert_eq!(distance("ca", "abc", 3), Some(3), "a swapped pair isn't edited again");
+        assert_eq!(distance("pluralize", "urlize", 2), None);
+        assert_eq!(distance("pluralize", "urlize", 3), Some(3));
+        assert_eq!(distance("", "abc", 3), Some(3));
+
+        assert_eq!(closest("upcse", ["downcase", "upcase"].into_iter()), Some("upcase"));
+        assert_eq!(closest("pluralize", ["urlize"].into_iter()), None);
     }
 }

@@ -161,7 +161,7 @@ pub struct ParserSettings {
 
 impl ParserSettings {
     /// The settings that the project gives the templates of `dialect`, such
-    /// as the tags that they have besides the dialect's own.
+    /// as the tags and filters that they have besides the dialect's own.
     pub fn dialect_config(&self, dialect: Dialect) -> &DialectConfig {
         let [django, jinja, liquid, nunjucks, twig] = &self.dialect_configs;
         match dialect {
@@ -331,7 +331,8 @@ mod test_super {
 
     #[test]
     fn test_dialect_config() {
-        let config = |tag: &str| DialectConfig { tags: vec![tag.to_string()] };
+        let config =
+            |tag: &str| DialectConfig { tags: vec![tag.to_string()], ..Default::default() };
         let project = ProjectConfig {
             django: config("django"),
             jinja: config("jinja"),

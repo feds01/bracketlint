@@ -935,10 +935,68 @@ impl Dialect {
         }
     }
 
+    /// The dialect's own filters, sorted: [Django]'s built-in filters,
+    /// [Jinja]'s, with their aliases `d`, `e` and `count`, [Liquid]'s standard
+    /// filters, [Nunjucks]', with `d` and `e`, and [Twig]'s, with [`e`]. A
+    /// project or its engine can add its own, and a Django template has those
+    /// of the libraries that it loads, see [Dialect::loads_libraries].
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#built-in-filter-reference
+    /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#list-of-builtin-filters
+    /// [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/standardfilters.rb#L63-L1000
+    /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#builtin-filters
+    /// [Twig]: https://twig.symfony.com/doc/3.x/filters/index.html
+    /// [`e`]: https://twig.symfony.com/doc/3.x/filters/escape.html
+    pub fn filters(self) -> &'static [&'static str] {
+        match self {
+            Dialect::Django => names![
+                add addslashes capfirst center cut date default default_if_none dictsort
+                dictsortreversed divisibleby escape escapejs escapeseq filesizeformat first
+                floatformat force_escape get_digit iriencode join json_script last length linebreaks
+                linebreaksbr linenumbers ljust lower make_list phone2numeric pluralize pprint random
+                rjust safe safeseq slice slugify stringformat striptags time timesince timeuntil
+                title truncatechars truncatechars_html truncatewords truncatewords_html
+                unordered_list upper urlencode urlize urlizetrunc wordcount wordwrap yesno
+            ],
+            Dialect::Jinja => names![
+                abs attr batch capitalize center count d default dictsort e escape filesizeformat
+                first float forceescape format groupby indent int items join last length list lower
+                map max min pprint random reject rejectattr replace reverse round safe select
+                selectattr slice sort string striptags sum title tojson trim truncate unique upper
+                urlencode urlize wordcount wordwrap xmlattr
+            ],
+            Dialect::Liquid => names![
+                abs append at_least at_most base64_decode base64_encode base64_url_safe_decode
+                base64_url_safe_encode capitalize ceil compact concat date default divided_by
+                downcase escape escape_once find find_index first floor h has join last lstrip map
+                minus modulo newline_to_br plus prepend reject remove remove_first remove_last
+                replace replace_first replace_last reverse round rstrip size slice sort sort_natural
+                split squish strip strip_html strip_newlines sum times truncate truncatewords uniq
+                upcase url_decode url_encode where
+            ],
+            Dialect::Nunjucks => names![
+                abs batch capitalize center d default dictsort dump e escape first float forceescape
+                groupby indent int join last length list lower nl2br random reject rejectattr
+                replace reverse round safe select selectattr slice sort string striptags sum title
+                trim truncate upper urlencode urlize wordcount
+            ],
+            Dialect::Twig => names![
+                abs batch capitalize column convert_encoding country_name currency_name
+                currency_symbol data_uri date date_modify default e escape filter find first format
+                format_currency format_date format_datetime format_list format_number format_time
+                html_attr_merge html_attr_type html_to_markdown inky_to_html inline_css invoke join
+                json_encode keys language_name last length locale_name lower map markdown_to_html
+                merge nl2br number_format plural raw reduce replace reverse round shuffle singular
+                slice slug sort spaceless split striptags timezone_name title trim u upper
+                url_encode
+            ],
+        }
+    }
+
     /// Whether a template loads libraries of tags and filters, as [Django]'s
     /// do with `{% load %}`, e.g. `{% load humanize %}`. A template only has a
-    /// library's tags once it loads it. The other dialects have all of their
-    /// tags and filters without loading them.
+    /// library's tags and filters once it loads it. The other dialects have all
+    /// of their tags and filters without loading them.
     ///
     /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
     pub fn loads_libraries(self) -> bool {
@@ -1657,6 +1715,7 @@ mod test_super {
 
         for &dialect in Dialect::ALL {
             assert!(sorted(dialect.tags()), "the tags of {dialect}");
+            assert!(sorted(dialect.filters()), "the filters of {dialect}");
         }
     }
 
@@ -1676,6 +1735,21 @@ mod test_super {
         assert!(!has(Dialect::Django, "trans"), "Django's `trans` is in `i18n`");
         assert!(!has(Dialect::Liquid, "schema"), "`schema` is Shopify's");
         assert!(!has(Dialect::Twig, "endinclude"));
+    }
+
+    #[test]
+    fn test_filters() {
+        let has = |dialect: Dialect, filter| dialect.filters().binary_search(&filter).is_ok();
+
+        assert!(has(Dialect::Django, "default_if_none"));
+        assert!(has(Dialect::Jinja, "d"));
+        assert!(has(Dialect::Liquid, "upcase"));
+        assert!(has(Dialect::Nunjucks, "dump"));
+        assert!(has(Dialect::Twig, "e"));
+
+        assert!(!has(Dialect::Django, "intcomma"), "`intcomma` is in `humanize`");
+        assert!(!has(Dialect::Liquid, "json"), "`json` is Shopify's");
+        assert!(!has(Dialect::Twig, "trans"), "`trans` is Symfony's");
     }
 
     #[test]

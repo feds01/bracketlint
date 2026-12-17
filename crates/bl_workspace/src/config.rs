@@ -6,6 +6,7 @@
 //!
 //! [jinja]
 //! tags = ["cache"]
+//! filters = ["markdown"]
 //! ```
 
 use std::{
@@ -81,14 +82,21 @@ pub struct DialectConfig {
     /// declares its end tag, e.g. `endschema`.
     #[serde(default)]
     pub tags: Vec<String>,
+
+    /// The filters that the templates have besides the dialect's own, which
+    /// the project or its engine registers, e.g. Jekyll's `slugify`.
+    #[serde(default)]
+    pub filters: Vec<String>,
 }
 
 impl DialectConfig {
     /// The settings, with each list of names sorted and without repeats, so
     /// that the parser finds a name in it by a binary search.
     pub fn sorted(mut self) -> Self {
-        self.tags.sort_unstable();
-        self.tags.dedup();
+        for names in [&mut self.tags, &mut self.filters] {
+            names.sort_unstable();
+            names.dedup();
+        }
         self
     }
 }
@@ -141,13 +149,19 @@ mod tests {
 
     #[test]
     fn each_dialect_has_a_table() {
-        let config = ProjectConfig::parse("[liquid]\ntags = [\"schema\", \"section\"]\n").unwrap();
-        assert_eq!(config.liquid.tags, ["schema", "section"]);
+        let config = ProjectConfig::parse(
+            "[liquid]\ntags = [\"schema\"]\nfilters = [\"json\", \"slugify\"]\n",
+        )
+        .unwrap();
+        assert_eq!(config.liquid.tags, ["schema"]);
+        assert_eq!(config.liquid.filters, ["json", "slugify"]);
         assert_eq!(config.jinja, DialectConfig::default());
 
+        let tags = vec!["section".into(), "schema".into(), "section".into()];
         let config =
-            DialectConfig { tags: vec!["section".into(), "schema".into(), "section".into()] };
-        assert_eq!(config.sorted().tags, ["schema", "section"]);
+            DialectConfig { tags, filters: vec!["slugify".into(), "json".into()] }.sorted();
+        assert_eq!(config.tags, ["schema", "section"]);
+        assert_eq!(config.filters, ["json", "slugify"]);
 
         let error = ProjectConfig::parse("[liquid]\ntag = [\"schema\"]").unwrap_err().to_string();
         assert!(error.contains("unknown field `tag`"), "{error}");
