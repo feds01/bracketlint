@@ -22,3 +22,11 @@ warning: `{% frobnicate %}` isn't a tag in Nunjucks
   |
   = help: if the project or its engine registers it, add `frobnicate` to `tags` under `[nunjucks]` in `bracketlint.toml`
   = note: this file is parsed as Nunjucks, from `--dialect nunjucks`
+warning: `qux` isn't a filter in Nunjucks
+ --> $DIR/verbatim_nunjucks.html:2:28
+  |
+2 | {% frobnicate %}{{ price | qux }}
+  |                            ---
+  |
+  = help: if the project or its engine registers it, add `qux` to `filters` under `[nunjucks]` in `bracketlint.toml`
+  = note: this file is parsed as Nunjucks, from `--dialect nunjucks`

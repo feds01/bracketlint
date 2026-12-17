@@ -1,0 +1,25 @@
+warning: `upcse` isn't a filter in Liquid
+ --> $DIR/filter.liquid:1:12
+  |
+1 | {{ title | upcse }}
+  |            -----
+  |
+  = help: a filter with a similar name exists: `upcase`
+  = help: if the project or its engine registers it, add `upcse` to `filters` under `[liquid]` in `bracketlint.toml`
+  = note: this file is parsed as Liquid, from its `.liquid` extension
+warning: `frobnicate` isn't a filter in Liquid
+ --> $DIR/filter.liquid:2:21
+  |
+2 | {{ title | upcase | frobnicate: 2 }}
+  |                     ----------
+  |
+  = help: if the project or its engine registers it, add `frobnicate` to `filters` under `[liquid]` in `bracketlint.toml`
+  = note: this file is parsed as Liquid, from its `.liquid` extension
+warning: `t` isn't a filter in Liquid
+ --> $DIR/filter.liquid:3:14
+  |
+3 | {{ "x" | h | t }}
+  |              -
+  |
+  = help: if the project or its engine registers it, add `t` to `filters` under `[liquid]` in `bracketlint.toml`
+  = note: this file is parsed as Liquid, from its `.liquid` extension

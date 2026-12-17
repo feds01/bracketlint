@@ -1,0 +1,4 @@
+// run=pass, stage=check
+
+{{ name|e('html')|u.truncate(8) }}{{ items|map(item => item.name)|join(', ') }}
+{{ "Hello"|trans }}

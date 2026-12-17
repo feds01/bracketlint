@@ -6,3 +6,11 @@ warning: `{% frobnicate %}` isn't a tag in Django
   |
   = help: if the project or its engine registers it, add `frobnicate` to `tags` under `[django]` in `bracketlint.toml`
   = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+warning: `qux` isn't a filter in Django
+ --> $DIR/verbatim_django.html:3:26
+  |
+3 | {% frobnicate %}{{ price|qux }}
+  |                          ---
+  |
+  = help: if the project or its engine registers it, add `qux` to `filters` under `[django]` in `bracketlint.toml`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect

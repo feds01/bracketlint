@@ -1,0 +1,9 @@
+warning: `lenght` isn't a filter in Jinja
+ --> $DIR/filter_jinja.jinja:2:10
+  |
+2 | {{ items|lenght }}
+  |          ------
+  |
+  = help: a filter with a similar name exists: `length`
+  = help: if the project or its engine registers it, add `lenght` to `filters` under `[jinja]` in `bracketlint.toml`
+  = note: this file is parsed as Jinja, from its `.jinja` extension
