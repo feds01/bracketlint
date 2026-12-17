@@ -43,16 +43,22 @@ pub(crate) fn note_dialect(reports: &mut Reports, member: &Member) {
         return;
     }
 
+    // A template can have many warnings, so the note is built by joining its
+    // strings, which is quicker than formatting them.
     let dialect = member.dialect;
     let source = match (member.dialect_source, dialect.extension()) {
-        (DialectSource::Flag, _) => format!("from `--dialect {}`", dialect.name()),
-        (DialectSource::Extension, Some(extension)) => format!("from its `.{extension}` extension"),
-        (DialectSource::Project, _) => "from the `dialect` in `bracketlint.toml`".to_string(),
-        _ => "the default, since neither `--dialect`, its extension nor `bracketlint.toml` names \
-              a dialect"
-            .to_string(),
+        (DialectSource::Flag, _) => ["from `--dialect ", dialect.name(), "`"],
+        (DialectSource::Extension, Some(extension)) => ["from its `.", extension, "` extension"],
+        (DialectSource::Project, _) => ["from the `dialect` in `bracketlint.toml`", "", ""],
+        _ => [
+            "the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a \
+             dialect",
+            "",
+            "",
+        ],
     };
-    let message = format!("this file is parsed as {}, {source}", dialect.title());
+    let [from, name, rest] = source;
+    let message = ["this file is parsed as ", dialect.title(), ", ", from, name, rest].concat();
 
     for report in reports {
         report.add_note(&message);

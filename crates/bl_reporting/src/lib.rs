@@ -207,28 +207,19 @@ impl Report {
     /// Add a [`ReportNoteKind::Help`] note with the given message to the
     /// [Report].
     pub fn add_help(&mut self, message: impl ToString) -> &mut Self {
-        self.add_element(ReportElement::Note(ReportNote::new(
-            ReportNoteKind::Help,
-            message.to_string(),
-        )))
+        self.add_element(ReportElement::Note(ReportNote::new(ReportNoteKind::Help, message)))
     }
 
     /// Add a [`ReportNoteKind::Info`] note with the given message to the
     /// [Report].
     pub fn add_info(&mut self, message: impl ToString) -> &mut Self {
-        self.add_element(ReportElement::Note(ReportNote::new(
-            ReportNoteKind::Info,
-            message.to_string(),
-        )))
+        self.add_element(ReportElement::Note(ReportNote::new(ReportNoteKind::Info, message)))
     }
 
     /// Add a [`ReportNoteKind::Note`] note with the given message to the
     /// [Report].
     pub fn add_note(&mut self, message: impl ToString) -> &mut Self {
-        self.add_element(ReportElement::Note(ReportNote::new(
-            ReportNoteKind::Note,
-            message.to_string(),
-        )))
+        self.add_element(ReportElement::Note(ReportNote::new(ReportNoteKind::Note, message)))
     }
 
     /// Add a code block at the given [Span] to the [Report].

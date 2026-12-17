@@ -1,0 +1,7 @@
+warning: `{% frobnicate %}` isn't a tag in Twig
+ --> $DIR/twig.twig:2:4
+  |
+2 | {% frobnicate %}
+  |    ----------
+  |
+  = note: this file is parsed as Twig, from its `.twig` extension

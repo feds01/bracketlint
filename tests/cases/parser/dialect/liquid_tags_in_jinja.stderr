@@ -1,0 +1,7 @@
+warning: `{% unless %}` isn't a tag in Jinja
+ --> $DIR/liquid_tags_in_jinja.html:1:4
+  |
+1 | {% unless user %}<p>{{ case.when }}</p>
+  |    ------
+  |
+  = note: this file is parsed as Jinja, from `--dialect jinja`

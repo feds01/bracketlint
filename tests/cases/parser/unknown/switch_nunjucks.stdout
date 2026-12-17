@@ -1,0 +1,30 @@
+info: parsed module '$DIR/switch_nunjucks.html' as nunjucks:
+body
+├─generic_tag
+│ ├─name "switch"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "fruit"
+├─generic_tag
+│ ├─name "case"
+│ └─args
+│   └─arg
+│     └─lit_expr
+│       └─str_lit "apple"
+├─text
+├─generic_tag
+│ ├─name "case"
+│ └─args
+│   └─arg
+│     └─lit_expr
+│       └─str_lit "banana"
+├─text
+├─generic_tag
+│ ├─name "default"
+│ └─args
+├─text
+└─generic_tag
+  ├─name "endswitch"
+  └─args
+

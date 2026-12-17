@@ -1,7 +1,7 @@
 //! Any warning that the parser can emit and report.
 
 use bl_ast::{Dialect, ForeignSyntax, Keyword, Span};
-use bl_reporting::{ReportBuilder, ReportKind, Reports};
+use bl_reporting::{Report, ReportBuilder, ReportCodeBlock, ReportElement, ReportKind, Reports};
 
 use super::error::ParseError;
 
@@ -23,6 +23,10 @@ pub enum ParseWarningKind {
     /// dialect reads it: as a tag that bracketlint doesn't know, or as a raw
     /// block for `raw` in Django and Twig.
     ForeignTag(ForeignSyntax),
+
+    /// A tag that the template doesn't have, which is likely a typo, unless
+    /// the project registers it, see [Dialect::tags].
+    UnknownTag(UnknownName),
 
     /// A `{# #}` in a dialect without such comments, where it is text, see
     /// [Syntax::HashComments](bl_ast::Syntax::HashComments).
@@ -53,6 +57,32 @@ pub enum ParseWarningKind {
     },
 }
 
+/// A tag that a template doesn't have.
+#[derive(Debug, Clone)]
+pub struct UnknownName {
+    /// The dialect that the template is parsed in.
+    pub dialect: Dialect,
+
+    /// The name, as it is written, e.g. `frobnicate`.
+    pub name: Box<str>,
+}
+
+impl UnknownName {
+    /// The report of the warning about the tag at `span`. A template can have
+    /// many of these warnings, so the report is built by joining its strings,
+    /// which is quicker than formatting them, with room for its note, see
+    /// [note_dialect](crate::diagnostics::note_dialect).
+    fn report(&self, span: Span) -> Report {
+        let UnknownName { dialect, name } = self;
+
+        let mut contents = Vec::with_capacity(2);
+        contents.push(ReportElement::CodeBlock(ReportCodeBlock::new(span, "")));
+
+        let title = ["`{% ", name, " %}` isn't a tag in ", dialect.title()].concat();
+        Report { kind: ReportKind::Warning, title, error_code: None, contents }
+    }
+}
+
 impl ParseWarning {
     pub fn new(kind: ParseWarningKind, span: Span) -> Self {
         Self { kind, span }
@@ -62,6 +92,13 @@ impl ParseWarning {
 impl From<ParseWarning> for Reports {
     fn from(warning: ParseWarning) -> Self {
         let ParseWarning { kind, span } = warning;
+
+        // A template can have many tags that it doesn't have, so the reports
+        // about them are built on their own, see [UnknownName::report].
+        let kind = match kind {
+            ParseWarningKind::UnknownTag(unknown) => return vec![unknown.report(span)],
+            kind => kind,
+        };
 
         let mut reporter = ReportBuilder::default();
         let report = reporter.warning();
@@ -79,6 +116,7 @@ impl From<ParseWarning> for Reports {
                     .add_span(span)
                     .add_help(foreign.help());
             }
+            ParseWarningKind::UnknownTag(_) => unreachable!("an unknown tag is reported above"),
             ParseWarningKind::HashComment(foreign) => {
                 report
                     .title(format!("`{{# #}}` isn't a comment in {}", foreign.dialect.title()))

@@ -6,3 +6,10 @@ error: expected a tag, however received the keyword `else`
   |
   = help: expected a `identifier`
   = note: this file is parsed as Jinja, from `--dialect jinja`
+warning: `{% guard %}` isn't a tag in Jinja
+ --> $DIR/guard_jinja.html:1:4
+  |
+1 | {% guard function importmap %}{{ importmap('app') }}{% else %}{{ fallback }}{% endguard %}
+  |    -----
+  |
+  = note: this file is parsed as Jinja, from `--dialect jinja`

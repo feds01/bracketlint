@@ -79,6 +79,10 @@ keeps all of the text between its tags exactly as it is written, and only
 formats the tags. In an `html` template, it indents the text and wraps its
 lines, as HTML shows a run of whitespace as a single space.
 
+A tag that the template's dialect doesn't have, such as a misspelled one, is
+reported as a warning. A Django template's tags aren't checked after it loads a
+library with `{% load %}`, whose tags bracketlint doesn't know.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
