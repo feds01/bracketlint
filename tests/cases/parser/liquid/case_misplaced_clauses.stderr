@@ -5,26 +5,10 @@ error: unexpectedly encountered the keyword `else`
   |                                                     ----
   |
   = note: this file is parsed as Liquid, from `--dialect liquid`
-error: expected a tag, however received the keyword `endcase`
- --> $DIR/case_misplaced_clauses.html:1:68
-  |
-1 | {% case size %}{% when "s" %}Small{% else %}Other{% else %}Again{% endcase %}
-  |                                                                    -------
-  |
-  = help: expected a `identifier`
-  = note: this file is parsed as Liquid, from `--dialect liquid`
 error: unexpectedly encountered the keyword `when`
  --> $DIR/case_misplaced_clauses.html:2:53
   |
 2 | {% case size %}{% when "s" %}Small{% else %}Other{% when "m" %}Medium{% endcase %}
   |                                                     ----
   |
-  = note: this file is parsed as Liquid, from `--dialect liquid`
-error: expected a tag, however received the keyword `endcase`
- --> $DIR/case_misplaced_clauses.html:2:73
-  |
-2 | {% case size %}{% when "s" %}Small{% else %}Other{% when "m" %}Medium{% endcase %}
-  |                                                                         -------
-  |
-  = help: expected a `identifier`
   = note: this file is parsed as Liquid, from `--dialect liquid`

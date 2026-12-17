@@ -730,6 +730,7 @@ dependencies = [
  "crossbeam-channel",
  "derive_more",
  "log",
+ "strum",
 ]
 
 [[package]]

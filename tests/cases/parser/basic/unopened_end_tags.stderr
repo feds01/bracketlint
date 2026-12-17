@@ -1,0 +1,49 @@
+error: `{% endif %}` has no `{% if %}` to close
+ --> $DIR/unopened_end_tags.html:1:23
+  |
+1 | {% if a %}1{% endif %}{% endif %}
+  |                       -----------
+  |
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% endfor %}` has no `{% for %}` to close
+ --> $DIR/unopened_end_tags.html:2:40
+  |
+2 | {% for x in items %}{{ x }}{% endfor %}{% endfor %}
+  |                                        ------------
+  |
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% endblock %}` has no `{% block %}` to close
+ --> $DIR/unopened_end_tags.html:3:34
+  |
+3 | {% block content %}{% endblock %}{% endblock %}
+  |                                  --------------
+  |
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% endwith %}` has no `{% with %}` to close
+ --> $DIR/unopened_end_tags.html:4:35
+  |
+4 | {% with b=1 %}{{ b }}{% endwith %}{% endwith %}
+  |                                   -------------
+  |
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% endcomment %}` has no `{% comment %}` to close
+ --> $DIR/unopened_end_tags.html:5:34
+  |
+5 | {% comment %}note{% endcomment %}{% endcomment %}
+  |                                  ----------------
+  |
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: unexpectedly reached the end of input
+ --> $DIR/unopened_end_tags.html:6:12
+  |
+6 | {% for x in %}{% endfor %}{% endfor %}
+  |            -
+  |
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% endfor %}` has no `{% for %}` to close
+ --> $DIR/unopened_end_tags.html:6:27
+  |
+6 | {% for x in %}{% endfor %}{% endfor %}
+  |                           ------------
+  |
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
