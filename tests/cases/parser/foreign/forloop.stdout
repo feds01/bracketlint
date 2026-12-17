@@ -1,0 +1,18 @@
+info: parsed module '$DIR/forloop.jinja' as jinja:
+body
+└─for
+  ├─target
+  │ └─name "a"
+  ├─iterator
+  │ └─var_expr
+  │   └─name "b"
+  └─loop_body
+    └─body
+      └─inline
+        └─access_expr
+          ├─subject
+          │ └─var_expr
+          │   └─name "forloop"
+          └─field
+            └─name "index"
+

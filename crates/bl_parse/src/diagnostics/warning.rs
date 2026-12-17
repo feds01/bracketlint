@@ -32,6 +32,12 @@ pub enum ParseWarningKind {
     /// [Syntax::HashComments](bl_ast::Syntax::HashComments).
     HashComment(ForeignSyntax),
 
+    /// A read in a `for` loop of another dialect's loop variable, e.g. Jinja's
+    /// `loop.index` in Liquid, which reads `forloop.index`, or of an attribute
+    /// that only another dialect has, e.g. Django's `forloop.counter` in
+    /// Liquid, see [Syntax::LoopRead](bl_ast::Syntax::LoopRead).
+    ForeignLoopVariable(ForeignSyntax),
+
     /// The markup of a tag or a `{{ }}` that doesn't parse, which is kept as it
     /// is written, see
     /// [Dialect::markup_can_be_lax](bl_ast::Dialect::markup_can_be_lax). It
@@ -122,6 +128,20 @@ impl From<ParseWarning> for Reports {
                     .title(format!("`{{# #}}` isn't a comment in {}", foreign.dialect.title()))
                     .add_span(span)
                     .add_help(foreign.help());
+            }
+            ParseWarningKind::ForeignLoopVariable(foreign) => {
+                let (variable, attribute) = foreign.syntax.loop_read_name().unwrap_or_default();
+                let dialect = foreign.dialect;
+                let title = if variable == dialect.loop_variable() {
+                    format!(
+                        "`{attribute}` isn't an attribute of `{variable}` in {}",
+                        dialect.title()
+                    )
+                } else {
+                    format!("`{variable}` isn't the loop variable in {}", dialect.title())
+                };
+
+                report.title(title).add_span(span).add_help(foreign.help());
             }
             // The warning reads as the error would, with a note on why it
             // isn't one.
