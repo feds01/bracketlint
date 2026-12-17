@@ -1,0 +1,9 @@
+// run=pass, stage=fmt, dialect=twig
+
+<div>
+{%raw%}
+  {{   x   }}
+{%endraw%}
+<p>{%- raw -%}  {{ y }}  {%-endraw%}</p>
+{%raw%}{%endraw%}
+</div>

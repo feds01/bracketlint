@@ -1,0 +1,9 @@
+<div>
+{% raw %}
+  {{   x   }}
+{% endraw %}
+    <p>
+        {% raw %}  {{ y }}  {% endraw %}</p>
+    {% raw %}{% endraw %}
+</div>
+

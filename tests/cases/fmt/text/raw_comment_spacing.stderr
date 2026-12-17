@@ -1,0 +1,7 @@
+warning: Liquid ignores `note` after `endcomment`
+ --> $DIR/raw_comment_spacing.liquid:7:52
+  |
+7 | {%comment   %}  {{ x | upcase }}  {%  endcomment   note  %}
+  |                                                    ----
+  |
+  = note: this file is parsed as Liquid, from its `.liquid` extension

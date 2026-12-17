@@ -5,5 +5,5 @@
 {% else -%}
     <p>Guest</p>
 {% endif -%}
-{%- raw-%}{{ x }}{%-endraw-%}
+{%- raw -%}{{ x }}{%- endraw -%}
 
