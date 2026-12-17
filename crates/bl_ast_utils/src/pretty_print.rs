@@ -160,10 +160,14 @@ impl AstVisitor for AstTreePrinter<'_> {
     fn visit_raw(&self, node: ast::AstNodeRef<ast::Raw>) -> Result<Self::RawRet, Self::Error> {
         let walk::Raw { block_body } = walk::walk_raw(self, node)?;
 
-        let mut children = vec![block_body];
-        children.extend(self.markup_leaf("end_markup", node.body().end_markup));
+        let ast::Raw { name, markup, end_markup, .. } = node.body();
 
-        Ok(TreeNode::branch("raw", children))
+        let mut children = vec![];
+        children.extend(self.markup_leaf("markup", *markup));
+        children.push(block_body);
+        children.extend(self.markup_leaf("end_markup", *end_markup));
+
+        Ok(TreeNode::branch(name.as_ref().to_string(), children))
     }
 
     type VarRet = TreeNode;

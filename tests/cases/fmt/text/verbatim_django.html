@@ -1,0 +1,9 @@
+// run=pass, stage=fmt, dialect=django, markup=text
+
+Total: {%verbatim%}
+  {{ x | currency }}
+  {% if user %}
+  {{ a ? b : c }}
+{%endverbatim%}
+  Named: {%  verbatim  myblock%} {% endverbatim %} {{ a ? b : c }} {%endverbatim  myblock  %}
+{%verbatim%}{%endverbatim%}

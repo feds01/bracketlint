@@ -1,0 +1,14 @@
+info: parsed module '$DIR/verbatim_args_nunjucks.njk' as nunjucks:
+body
+└─verbatim
+  └─body
+    ├─text
+    ├─inline
+    │ └─access_expr
+    │   ├─subject
+    │   │ └─var_expr
+    │   │   └─name "user"
+    │   └─field
+    │     └─name "name"
+    └─text
+

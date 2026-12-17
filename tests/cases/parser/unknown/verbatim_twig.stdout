@@ -1,24 +1,8 @@
 info: parsed module '$DIR/verbatim_twig.twig' as twig:
 body
-├─generic_tag
-│ ├─name "verbatim"
-│ └─args
-├─generic_tag
-│ ├─name "frob"
-│ └─args
-├─text
-├─inline
-│ └─filtered_expr
-│   ├─subject
-│   │ └─var_expr
-│   │   └─name "price"
-│   └─filter
-│     ├─name "currency"
-│     └─args
-├─text
-├─generic_tag
-│ ├─name "endverbatim"
-│ └─args
+├─verbatim
+│ └─body
+│   └─text
 ├─generic_tag
 │ ├─name "frobnicate"
 │ └─args

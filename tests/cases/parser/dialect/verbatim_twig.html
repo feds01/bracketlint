@@ -1,0 +1,11 @@
+// run=pass, stage=check, dialect=twig
+
+{%- verbatim -%}
+  <p>{{ x | currency }}</p>
+  {% if user %}
+  <span>{{ a ? b : c }}</span>
+{%~ endverbatim ~%}
+{% verbatim %}{% endverbatim %}
+<p>{{ after }}</p>
+{% set verbatim = 1 %}{{ verbatim }}
+{% for verbatim in xs %}{% if verbatim %}{{ verbatim|upper }}{% endif %}{% endfor %}

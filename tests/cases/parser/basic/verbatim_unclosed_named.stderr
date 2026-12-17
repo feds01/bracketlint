@@ -1,0 +1,8 @@
+error: `{% verbatim a %}` is never closed
+ --> $DIR/verbatim_unclosed_named.html:1:1
+  |
+1 | {% verbatim a %}<p>{{ user.name }}</p>{% endverbatim %}{% endverbatim b %}
+  | ---------------- opened here
+  |
+  = help: add `{% endverbatim a %}`
+  = note: this file is parsed as Django, from `--dialect django`

@@ -1,0 +1,7 @@
+info: parsed module '$DIR/verbatim_unclosed_named.html' as django:
+body
+└─verbatim
+  ├─markup "a"
+  └─body
+    └─text
+
