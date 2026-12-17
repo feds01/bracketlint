@@ -5,11 +5,3 @@ error: unexpectedly reached the end of input
   |               -
   |
   = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
-error: expected a tag, however received the keyword `endfor`
- --> $DIR/parse_error.html:4:4
-  |
-4 | {% endfor %}
-  |    ------
-  |
-  = help: expected a `identifier`
-  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect

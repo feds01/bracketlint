@@ -22,6 +22,7 @@ use bl_reporting::{
     inline::{InlineSnippet, note_on_span},
 };
 use derive_more::Deref;
+use strum::EnumCount;
 
 use crate::{
     ParseOptions,
@@ -69,19 +70,20 @@ pub(crate) enum TagContext {
     Guard,
 }
 impl TagContext {
+    /// Whether the tag `kwd` starts a clause of the block, which ends the body
+    /// before it. An end tag ends the body of the block that it closes, see
+    /// [Parser::parse_end_tag].
     fn applies_to(&self, kwd: Keyword) -> bool {
         match self {
             TagContext::If => matches!(kwd, Keyword::Else | Keyword::Elif),
-            TagContext::Block => matches!(kwd, Keyword::EndBlock),
-            TagContext::With => matches!(kwd, Keyword::EndWith),
-            TagContext::Comment => matches!(kwd, Keyword::EndComment),
-            TagContext::Raw => matches!(kwd, Keyword::EndRaw),
-            TagContext::For => {
-                matches!(kwd, Keyword::EndFor | Keyword::EndTableRow)
-            }
             TagContext::Case => matches!(kwd, Keyword::When | Keyword::Else),
-            TagContext::Capture => matches!(kwd, Keyword::EndCapture),
-            TagContext::Guard => matches!(kwd, Keyword::EndGuard),
+            TagContext::Block
+            | TagContext::With
+            | TagContext::Comment
+            | TagContext::Raw
+            | TagContext::For
+            | TagContext::Capture
+            | TagContext::Guard => false,
         }
     }
 }
@@ -219,6 +221,34 @@ pub struct Parser<'s, 'a> {
     /// The contents of the tag that starts the `{% verbatim %}` block that the
     /// parser is in, e.g. `verbatim a`, see [Parser::track_verbatim].
     verbatim: Option<&'s str>,
+
+    /// The blocks in the current frame.
+    blocks: Blocks,
+}
+
+/// The blocks in a frame, which is the file's or a `{% liquid %}` tag's, whose
+/// blocks are its own, see [Parser::parse_liquid_tag]. A block's tags are all
+/// in one frame.
+///
+/// The blocks are counted rather than listed, which makes opening one cheap. A
+/// [Vec] here would also move the parser's frame from the start of [Parser],
+/// which makes the parser slower.
+struct Blocks {
+    /// How many blocks that each keyword's tag opens are open, by the keyword,
+    /// e.g. a `for` and an `if` in the body of the `if` in
+    /// `{% for x in y %}{% if x %}`.
+    open: [u32; Keyword::COUNT],
+
+    /// How many blocks that each keyword's tag opens failed to parse, by the
+    /// keyword. Each leaves its end tag over, which isn't reported, since the
+    /// error that the block failed with is, see [Parser::parse_end_tag].
+    abandoned: [u32; Keyword::COUNT],
+}
+
+impl Default for Blocks {
+    fn default() -> Self {
+        Self { open: [0; Keyword::COUNT], abandoned: [0; Keyword::COUNT] }
+    }
 }
 
 impl<'s, 'a> Parser<'s, 'a> {
@@ -248,6 +278,7 @@ impl<'s, 'a> Parser<'s, 'a> {
             loads_library: false,
             verbatim: None,
             frame: ParseFrame::from_stream(stream, parent_span),
+            blocks: Blocks::default(),
         }
     }
 
@@ -321,7 +352,7 @@ impl<'s, 'a> Parser<'s, 'a> {
 
         let range = span.unwrap_or_else(|| self.eof_pos());
         let foreign = self.foreign_at(range, received);
-        ParseError::new(kind, self.make_span(range), expected, received, foreign)
+        ParseError::new(kind, range, expected, received, foreign)
     }
 
     /// The syntax of another dialect that an error at `range` is at, if any:
@@ -644,7 +675,17 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// its `end` tag, e.g. `{% endif %}`. The block is kept as far as it goes,
     /// rather than failing, so that any block around it is reported too.
     fn report_unclosed(&mut self, opening: ByteRange, end: Keyword) {
-        let kind = ParseErrorKind::UnclosedTag(end);
+        // The tag is in the frame, since a block's tags are all in one, and it
+        // is the first token that starts where it does, since a tree comes
+        // before the tokens in it.
+        let stream = self.frame.stream();
+        let tag = stream[stream.partition_point(|token| token.span.start() < opening.start())];
+        let line = matches!(tag.kind, TokenKind::Tree(Delimiter::Line, _));
+        let kind = ParseErrorKind::UnclosedTag {
+            opening: end.opening().expect("an end tag closes a block"),
+            end,
+            line,
+        };
         let error = self.make_err(kind, ExpectedItem::empty(), None, Some(opening));
         self.add_error(error);
     }
@@ -823,7 +864,10 @@ impl<'s, 'a> Parser<'s, 'a> {
         };
         self.diagnostics.errors.truncate(errors);
         self.frame.error.set(frame_error);
-        self.add_warning(ParseWarning::new(ParseWarningKind::LaxMarkup(error), error.span()));
+        self.add_warning(ParseWarning::new(
+            ParseWarningKind::LaxMarkup(error),
+            self.make_span(error.range()),
+        ));
 
         // Skip to the end of the tag from where the markup starts, a token or a
         // whole tree at a time, so that the markup's span ends with the last.
@@ -842,16 +886,25 @@ impl<'s, 'a> Parser<'s, 'a> {
         self.frame.tag_context
     }
 
-    /// Run a function with a specified tag context.
-    pub(crate) fn with_tag_context<T>(
+    /// Run `g`, which parses the block that the tag `keyword` opens, with the
+    /// tag context `ctx`. The block is open in the frame while `g` parses it,
+    /// and if `g` fails, it is abandoned, see [Blocks::abandoned].
+    pub(crate) fn in_block<T>(
         &mut self,
+        keyword: Keyword,
         ctx: TagContext,
-        g: impl FnOnce(&mut Self) -> T,
-    ) -> T {
+        g: impl FnOnce(&mut Self) -> ParseResult<T>,
+    ) -> ParseResult<T> {
         let old_ctx = self.frame.tag_context;
         self.frame.tag_context = Some(ctx);
+        self.blocks.open[keyword as usize] += 1;
         let result = g(self);
+        self.blocks.open[keyword as usize] -= 1;
         self.frame.tag_context = old_ctx;
+
+        if result.is_err() {
+            self.blocks.abandoned[keyword as usize] += 1;
+        }
         result
     }
 
@@ -880,12 +933,22 @@ impl<'s, 'a> Parser<'s, 'a> {
         let mut children = self.arena.vec_with_capacity(STATEMENTS);
 
         while self.peek().is_some() {
+            let position = self.position();
             match self.parse_statement() {
                 Ok(Some(node)) => children.push(node),
                 Ok(None) => panic!("unexpected None value"),
                 Err(err) => {
-                    // Parsing the statement failed, we proceed onwards.
-                    self.skip_token();
+                    // The parse goes on from where the statement failed, e.g.
+                    // after the tag that opens a block, so that the block's end
+                    // tag is read, see [Blocks::abandoned]. A tag that the
+                    // error is in is skipped, and so is a token if the parse
+                    // hasn't moved.
+                    let start = err.range().start();
+                    let has_error =
+                        |token: &Token| token.span.start() <= start && start <= token.span.end();
+                    if self.position() == position || self.peek().is_some_and(has_error) {
+                        self.skip_token();
+                    }
                     self.add_error(err)
                 }
             }
@@ -999,22 +1062,21 @@ impl<'s, 'a> Parser<'s, 'a> {
             TokenKind::Keyword(keyword) => match keyword {
                 // Key control flow components, once that imply a more complex structure
                 // of subsequent tags.
-                Keyword::For => {
-                    self.with_tag_context(TagContext::For, |g| g.parse_for_loop(ast::LoopKind::For))
-                }
-                Keyword::TableRow => self.with_tag_context(TagContext::For, |g| {
+                Keyword::For => self
+                    .in_block(keyword, TagContext::For, |g| g.parse_for_loop(ast::LoopKind::For)),
+                Keyword::TableRow => self.in_block(keyword, TagContext::For, |g| {
                     g.parse_for_loop(ast::LoopKind::TableRow)
                 }),
 
                 Keyword::If | Keyword::Unless => {
-                    self.with_tag_context(TagContext::If, |g| g.parse_if_block())
+                    self.in_block(keyword, TagContext::If, |g| g.parse_if_block())
                 }
-                Keyword::Case => self.with_tag_context(TagContext::Case, |g| g.parse_case_block()),
+                Keyword::Case => self.in_block(keyword, TagContext::Case, |g| g.parse_case_block()),
                 Keyword::Guard => {
-                    self.with_tag_context(TagContext::Guard, |g| g.parse_guard_block())
+                    self.in_block(keyword, TagContext::Guard, |g| g.parse_guard_block())
                 }
                 Keyword::Capture => {
-                    self.with_tag_context(TagContext::Capture, |g| g.parse_capture_block())
+                    self.in_block(keyword, TagContext::Capture, |g| g.parse_capture_block())
                 }
                 Keyword::Render => self.parse_render_statement(),
                 Keyword::Liquid => self.parse_liquid_tag(),
@@ -1025,22 +1087,27 @@ impl<'s, 'a> Parser<'s, 'a> {
 
                 // Block tags, which have a structure that they must be terminated with an
                 // end tag, e.self. `{% block %} ... {% endblock %}`.
-                Keyword::With => self.with_tag_context(TagContext::With, |g| g.parse_with_block()),
+                Keyword::With => self.in_block(keyword, TagContext::With, |g| g.parse_with_block()),
                 Keyword::Block => {
-                    self.with_tag_context(TagContext::Block, |g| g.parse_block_statement())
+                    self.in_block(keyword, TagContext::Block, |g| g.parse_block_statement())
                 }
-                Keyword::Raw => self.with_tag_context(TagContext::Raw, |g| g.parse_raw_block()),
-                Keyword::Comment => self.with_tag_context(TagContext::Comment, |g| {
+                Keyword::Raw => self.in_block(keyword, TagContext::Raw, |g| g.parse_raw_block()),
+                Keyword::Comment => self.in_block(keyword, TagContext::Comment, |g| {
                     g.parse_comment_block(Keyword::EndComment)
                 }),
                 // The lexer reads the contents of a Liquid `{% doc %}` block as
                 // text, so it is a comment that ends at `{% enddoc %}`.
-                Keyword::Doc => self.parse_comment_block(Keyword::EndDoc),
+                Keyword::Doc => self.in_block(keyword, TagContext::Comment, |g| {
+                    g.parse_comment_block(Keyword::EndDoc)
+                }),
 
                 kwd if let Some(ctx) = self.tag_context()
                     && ctx.applies_to(kwd) =>
                 {
                     return Ok(None);
+                }
+                kwd if let Some(opening) = kwd.opening() => {
+                    return self.parse_end_tag(kwd, opening);
                 }
 
                 // Effectively, special functions that we keep track of.
@@ -1083,6 +1150,39 @@ impl<'s, 'a> Parser<'s, 'a> {
         }?;
 
         Ok(Some(statement))
+    }
+
+    /// Parse an end tag `end`, of a block that the tag `opening` opens, that
+    /// the open block doesn't end itself, e.g. `{% endfor %}` in an `if` block.
+    /// If it closes a block around the open one, the body that is being parsed
+    /// ends there, and each block in between reports that it is never closed,
+    /// e.g. the `if` in `{% for x in y %}{% if x %}{% endfor %}`. Otherwise it
+    /// closes no block, which is an error, and it is skipped.
+    fn parse_end_tag(
+        &mut self,
+        end: Keyword,
+        opening: Keyword,
+    ) -> ParseResult<Option<AstNode<'a, ast::Statement<'a>>>> {
+        if self.blocks.open[opening as usize] > 0 {
+            return Ok(None);
+        }
+
+        // The end tag of a block whose parse failed isn't reported, since the
+        // error that the block failed with is, see [Blocks::abandoned].
+        let tag = *self.current_token();
+        let abandoned = &mut self.blocks.abandoned[opening as usize];
+        if *abandoned > 0 {
+            *abandoned -= 1;
+        } else {
+            let line = matches!(tag.kind, TokenKind::Tree(Delimiter::Line, _));
+            let kind = ParseErrorKind::UnopenedTag { end, opening, line };
+            let error = self.make_err(kind, ExpectedItem::empty(), None, Some(tag.span));
+            self.add_error(error);
+        }
+
+        self.skip_token(); // `<end>` Skip the end tag.
+        let statement = ast::Statement::Tag(ast::Tag::Unprocessable(ast::UnprocessableTag {}));
+        Ok(Some(self.node_with_span(statement, tag.span)))
     }
 
     fn parse_variable_block(&mut self) -> ParseResult<AstNode<'a, ast::Statement<'a>>> {
@@ -2442,6 +2542,9 @@ impl<'s, 'a> Parser<'s, 'a> {
                     closing = Some((trim, markup));
                     break;
                 }
+                // The end tag of a block around this one ends it, see
+                // [Parser::parse_end_tag].
+                TokenKind::Keyword(kwd) if kwd.opening().is_some() => break,
                 _ => self.err_with_location(
                     ParseErrorKind::UnExpected,
                     ExpectedItem::empty(),
@@ -2538,6 +2641,9 @@ impl<'s, 'a> Parser<'s, 'a> {
                     closing = Some((trim, markup));
                     break;
                 }
+                // The end tag of a block around this one ends it, see
+                // [Parser::parse_end_tag].
+                TokenKind::Keyword(kwd) if kwd.opening().is_some() => break,
                 _ => self.err_with_location(
                     ParseErrorKind::UnExpected,
                     ExpectedItem::empty(),
@@ -3071,11 +3177,15 @@ impl<'s, 'a> Parser<'s, 'a> {
     fn parse_liquid_tag(&mut self) -> ParseResult<AstNode<'a, ast::Statement<'a>>> {
         let start = self.current_pos();
 
-        // The lines of the tag are tags of their own, up to the end of the tag.
+        // The lines of the tag are tags of their own, up to the end of the tag,
+        // in a frame whose blocks are its own, see [Blocks].
+        let outer = std::mem::take(&mut self.blocks);
         let block_body = self.in_tree(Delimiter::Percent, None, |g| {
             g.parse_token(TokenKind::Keyword(Keyword::Liquid))?;
             g.parse_body_until(|_| false)
-        })?;
+        });
+        self.blocks = outer;
+        let block_body = block_body?;
 
         Ok(self.node_with_joined_span(
             ast::Statement::Tag(ast::Tag::Liquid(ast::LiquidTag { block_body })),

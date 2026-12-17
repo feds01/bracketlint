@@ -1,6 +1,6 @@
 //! Any parser errors that the parser can emit and report.
 
-use bl_ast::{ForeignSyntax, Keyword, Span};
+use bl_ast::{ByteRange, ForeignSyntax, Keyword, SourceId};
 use bl_lexer::token::TokenKind;
 use bl_reporting::{ReportBuilder, Reports, help};
 use derive_more::Constructor;
@@ -14,8 +14,10 @@ pub struct ParseError {
     /// The kind of error that was encountered.
     kind: ParseErrorKind,
 
-    /// [Span] of where the error references to.
-    span: Span,
+    /// Where the error is, in the source that the parser parses. It isn't a
+    /// [bl_ast::Span], since the parser knows the source, so that the error,
+    /// which each [super::ParseResult] can hold, is smaller.
+    range: ByteRange,
 
     /// An optional vector of tokens that are expected to circumvent the error.
     expected: ExpectedItem,
@@ -29,9 +31,9 @@ pub struct ParseError {
 }
 
 impl ParseError {
-    /// The [Span] that the error is at.
-    pub fn span(&self) -> Span {
-        self.span
+    /// The [ByteRange] that the error is at.
+    pub fn range(&self) -> ByteRange {
+        self.range
     }
 }
 
@@ -62,9 +64,20 @@ pub enum ParseErrorKind {
     /// <EOF>
     /// ```
     ///
-    /// It is at the tag that opens the block, and holds the keyword of the tag
-    /// that closes it, e.g. `endif`.
-    UnclosedTag(Keyword),
+    /// It is at the tag that opens the block, and holds its keyword and that of
+    /// the tag that closes it, e.g. `if` and `endif`, and whether the tag is a
+    /// line of a `{% liquid %}` tag.
+    UnclosedTag { opening: Keyword, end: Keyword, line: bool },
+
+    /// An end tag that closes no open block, e.g. the second `{% endif %}` in
+    /// ```django
+    /// {% if a %}1{% endif %}{% endif %}
+    /// ```
+    ///
+    /// It holds the keyword of the end tag and that of the tag that opens the
+    /// block that it would close, e.g. `endif` and `if`, and whether the end
+    /// tag is a line of a `{% liquid %}` tag.
+    UnopenedTag { end: Keyword, opening: Keyword, line: bool },
 
     /// The kind of callable that a Twig `guard` checks for is missing, or
     /// isn't one of `function`, `filter` and `test`, e.g.
@@ -74,9 +87,10 @@ pub enum ParseErrorKind {
     GuardKind,
 }
 
-impl From<ParseError> for Reports {
-    fn from(err: ParseError) -> Self {
-        let expected = err.expected;
+impl ParseError {
+    /// The reports of the error, which is in the source `id`.
+    pub fn into_reports(self, id: SourceId) -> Reports {
+        let expected = self.expected;
 
         // Default label used when marking where the error occurred
         let mut span_label = "".to_string();
@@ -84,18 +98,20 @@ impl From<ParseError> for Reports {
         // We can have multiple notes describing what could be done about the error.
         let mut help_notes = vec![];
 
-        let mut base_message = match &err.kind {
-            ParseErrorKind::UnExpected => match &err.received {
+        let mut base_message = match &self.kind {
+            ParseErrorKind::UnExpected => match &self.received {
                 Some(kind) => format!("unexpectedly encountered {}", kind.as_error_string()),
                 None => "unexpectedly reached the end of input".to_string(),
             },
             ParseErrorKind::Statement => "expected a statement".to_string(),
             ParseErrorKind::Tag => "expected a tag".to_string(),
-            ParseErrorKind::UnclosedTag(end) => {
+            ParseErrorKind::UnclosedTag { opening, end, line } => {
                 span_label = "opened here".to_string();
-                help_notes.push(help!("add `{{% {end} %}}`"));
-                let opening = end.opening().expect("an end tag closes a block");
-                format!("`{{% {opening} %}}` is never closed")
+                help_notes.push(help!("add {}", tag(*end, *line)));
+                format!("{} is never closed", tag(*opening, *line))
+            }
+            ParseErrorKind::UnopenedTag { end, opening, line } => {
+                format!("{} has no {} to close", tag(*end, *line), tag(*opening, *line))
             }
             ParseErrorKind::GuardKind => {
                 "expected `function`, `filter` or `test` after `guard`".to_string()
@@ -105,8 +121,8 @@ impl From<ParseError> for Reports {
         // `ParseErrorKind::Expected` format the error message in their own way,
         // whereas all the other error types follow a conformed order to
         // formatting expected tokens.
-        if !matches!(&err.kind, ParseErrorKind::UnExpected)
-            && let Some(kind) = err.received
+        if !matches!(&self.kind, ParseErrorKind::UnExpected)
+            && let Some(kind) = self.received
         {
             let atom_msg = format!(", however received {}", kind.as_error_string());
             base_message.push_str(&atom_msg);
@@ -117,14 +133,14 @@ impl From<ParseError> for Reports {
             help_notes.push(help!("expected {expected}"));
         }
 
-        if let Some(foreign) = err.foreign {
+        if let Some(foreign) = self.foreign {
             help_notes.push(help!("{}", foreign.help()));
         }
 
         // Now actually build the report
         let mut reporter = ReportBuilder::default();
         let report = reporter.error();
-        report.title(base_message).add_labelled_span(err.span, span_label);
+        report.title(base_message).add_labelled_span(self.range.into_span(id), span_label);
 
         // Add the `help` messages to the report
         for note in help_notes {
@@ -133,4 +149,10 @@ impl From<ParseError> for Reports {
 
         reporter.into_reports()
     }
+}
+
+/// The tag whose keyword is `kwd`, as in `{% if %}`, or as in `if` on a `line`
+/// of a `{% liquid %}` tag, which has no `{% %}`.
+fn tag(kwd: Keyword, line: bool) -> String {
+    if line { format!("`{kwd}`") } else { format!("`{{% {kwd} %}}`") }
 }

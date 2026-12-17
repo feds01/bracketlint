@@ -1,0 +1,9 @@
+// run=fail, stage=check, dialect=liquid
+
+{% unless a %}1{% endunless %}{% endunless %}
+{% endcase %}{% endtablerow %}{% endcapture %}{% endraw %}{% enddoc %}
+{% for p in products %}{{ p }}{% endtablerow %}{% endfor %}
+{% unless a %}{% endif %}{% endunless %}
+{% for p in products %}{% case p %}{% when 1 %}{{ p }}{% endfor %}
+{% if a %}{% liquid endif %}{% endif %}
+{% tablerow p in products %}{{ p }}{% endfor %}

@@ -1,4 +1,5 @@
 info: parsed module '$DIR/unless_misplaced_clauses.html' as liquid:
 body
-└─text
+├─text
+└─unprocessable_tag
 

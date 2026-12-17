@@ -1,4 +1,5 @@
 info: parsed module '$DIR/loop_empty.jinja' as jinja:
 body
-└─text
+├─text
+└─unprocessable_tag
 

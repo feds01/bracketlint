@@ -1,0 +1,26 @@
+info: parsed module '$DIR/unopened_end_tags_twig.html' as twig:
+body
+├─guard
+│ ├─function
+│ ├─name "importmap"
+│ └─guard_body
+│   └─body
+│     └─inline
+│       └─call_expr
+│         ├─subject
+│         │ └─var_expr
+│         │   └─name "importmap"
+│         └─args
+│           └─arg
+│             └─lit_expr
+│               └─str_lit 'app'
+├─unprocessable_tag
+└─block
+  ├─name "content"
+  └─body
+    └─guard
+      ├─filter
+      ├─name "markdown"
+      └─guard_body
+        └─body
+

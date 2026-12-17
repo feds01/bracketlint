@@ -1,0 +1,44 @@
+info: parsed module '$DIR/unopened_end_tags.html' as django:
+body
+├─if
+│ └─clauses
+│   └─if_clause
+│     ├─condition
+│     │ └─var_expr
+│     │   └─name "a"
+│     └─clause_body
+│       └─body
+│         └─text
+├─unprocessable_tag
+├─for
+│ ├─target
+│ │ └─name "x"
+│ ├─iterator
+│ │ └─var_expr
+│ │   └─name "items"
+│ └─loop_body
+│   └─body
+│     └─inline
+│       └─var_expr
+│         └─name "x"
+├─unprocessable_tag
+├─block
+│ ├─name "content"
+│ └─body
+├─unprocessable_tag
+├─set
+│ ├─assignments
+│ │ └─assignment
+│ │   ├─name "b"
+│ │   └─lit_expr
+│ │     └─int_lit 1
+│ └─body
+│   └─inline
+│     └─var_expr
+│       └─name "b"
+├─unprocessable_tag
+├─comment
+├─unprocessable_tag
+├─unprocessable_tag
+└─unprocessable_tag
+

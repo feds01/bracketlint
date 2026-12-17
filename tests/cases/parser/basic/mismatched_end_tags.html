@@ -1,0 +1,6 @@
+// run=fail, stage=check
+
+{% for x in items %}{% if x %}{{ x }}{% endfor %}
+{% if a %}{% endfor %}{% endif %}
+{% block content %}{% for x in items %}{% with b=x %}{% endblock %}
+{% if a %}{% endfor %}

@@ -1,3 +1,17 @@
 info: parsed module '$DIR/guard_kind_twig.html' as twig:
 body
+├─inline
+│ └─call_expr
+│   ├─subject
+│   │ └─access_expr
+│   │   ├─subject
+│   │   │ └─var_expr
+│   │   │   └─name "forms"
+│   │   └─field
+│   │     └─name "input"
+│   └─args
+│     └─arg
+│       └─lit_expr
+│         └─str_lit 'name'
+└─unprocessable_tag
 

@@ -1,8 +1,8 @@
-error: `{% if %}` is never closed
+error: `if` is never closed
  --> $DIR/liquid_tag_unclosed_block.html:2:3
   |
 2 |   if total > 100
   |   -------------- opened here
   |
-  = help: add `{% endif %}`
+  = help: add `endif`
   = note: this file is parsed as Liquid, from `--dialect liquid`

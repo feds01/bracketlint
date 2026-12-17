@@ -1,13 +1,13 @@
 //! Language token keyword definitions.
 use std::fmt;
 
-use strum::AsRefStr;
+use strum::{AsRefStr, EnumCount};
 
 use crate::Dialect;
 
 /// Template language keywords. Most of them are shared by every dialect, and
 /// [crate::Dialect::keyword] finds the ones that a dialect has.
-#[derive(Debug, Copy, Clone, PartialEq, Eq, AsRefStr)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, AsRefStr, EnumCount)]
 #[strum(serialize_all = "lowercase")]
 pub enum Keyword {
     /// `for` - Begins a for loop block
