@@ -1,0 +1,13 @@
+info: parsed module '$DIR/nunjucks.html' as nunjucks:
+body
+├─unprocessable_tag
+├─inline
+│ └─var_expr
+│   └─name "item"
+├─generic_tag
+│ ├─name "endeach"
+│ └─args
+└─generic_tag
+  ├─name "frobnicate"
+  └─args
+

@@ -1,0 +1,63 @@
+info: parsed module '$DIR/jinja_extensions.jinja' as jinja:
+body
+├─generic_tag
+│ ├─name "trans"
+│ └─args
+│   └─arg
+│     ├─name "count"
+│     └─filtered_expr
+│       ├─subject
+│       │ └─var_expr
+│       │   └─name "items"
+│       └─filter
+│         ├─name "length"
+│         └─args
+├─text
+├─generic_tag
+│ ├─name "pluralize"
+│ └─args
+├─inline
+│ └─var_expr
+│   └─name "count"
+├─text
+├─generic_tag
+│ ├─name "endtrans"
+│ └─args
+├─for
+│ ├─target
+│ │ └─name "item"
+│ ├─iterator
+│ │ └─var_expr
+│ │   └─name "items"
+│ └─loop_body
+│   └─body
+│     ├─generic_tag
+│     │ ├─name "do"
+│     │ └─args
+│     │   └─arg
+│     │     └─call_expr
+│     │       ├─subject
+│     │       │ └─access_expr
+│     │       │   ├─subject
+│     │       │   │ └─var_expr
+│     │       │   │   └─name "seen"
+│     │       │   └─field
+│     │       │     └─name "append"
+│     │       └─args
+│     │         └─arg
+│     │           └─var_expr
+│     │             └─name "item"
+│     ├─if
+│     │ └─clauses
+│     │   └─if_clause
+│     │     ├─condition
+│     │     │ └─var_expr
+│     │     │   └─name "item"
+│     │     └─clause_body
+│     │       └─body
+│     │         └─continue
+│     └─break
+└─generic_tag
+  ├─name "debug"
+  └─args
+

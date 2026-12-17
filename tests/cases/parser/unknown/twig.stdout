@@ -1,0 +1,26 @@
+info: parsed module '$DIR/twig.twig' as twig:
+body
+├─generic_tag
+│ ├─name "apply"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "upper"
+├─text
+├─generic_tag
+│ ├─name "endapply"
+│ └─args
+├─generic_tag
+│ ├─name "cache"
+│ └─args
+│   └─arg
+│     └─lit_expr
+│       └─str_lit "key"
+├─text
+├─generic_tag
+│ ├─name "endcache"
+│ └─args
+└─generic_tag
+  ├─name "frobnicate"
+  └─args
+
