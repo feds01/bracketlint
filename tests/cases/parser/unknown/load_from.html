@@ -1,0 +1,10 @@
+// run=pass, stage=check
+
+{% load translate from i18n %}
+{% load intcomma from humanize %}
+<p>{% translate "Hello" %} {{ count|intcomma }} {{ count|intword }}</p>
+<p>{% blocktranslate %}Hi {{ name }}{% endblocktranslate %}</p>
+{% load blocktranslate from i18n %}
+<p>{% blocktranslate %}Hi {{ name }}{% endblocktranslate %}</p>
+{% load cache from cache %}
+{% cache 500 sidebar %}<p>{{ count|intcomma }}</p>{% endcache %}

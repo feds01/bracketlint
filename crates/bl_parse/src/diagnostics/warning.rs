@@ -82,25 +82,37 @@ pub struct UnknownName {
     /// The filter that the template has whose name is closest to it, if it is
     /// close enough to be what was meant, e.g. `upcase`. A tag has none.
     pub suggestion: Option<Box<str>>,
+
+    /// The library that has the name, which the template doesn't load, see
+    /// [Dialect::libraries].
+    pub library: Option<&'static str>,
 }
 
 impl UnknownName {
     /// The report of the warning about the name at `span`, which its title
     /// shows between `quotes`, and which is a `kind` of name, e.g. `tag`, that
     /// a project declares as one of its `names`, e.g. `tags`. Its help says
-    /// the name that was likely meant, and how the project declares the name.
-    /// A template can have many of these warnings, so the report is built by
-    /// joining its strings, which is quicker than formatting them, with room
-    /// for its note, see [note_dialect](crate::diagnostics::note_dialect).
+    /// which library to load, or else the name that was likely meant, and then
+    /// how the project declares the name. A template can have many of these
+    /// warnings, so the report is built by joining its strings, which is
+    /// quicker than formatting them, with room for its note, see
+    /// [note_dialect](crate::diagnostics::note_dialect).
     fn report(&self, span: Span, quotes: [&str; 2], kind: &str, names: &str) -> Report {
-        let UnknownName { dialect, name, suggestion } = self;
+        let UnknownName { dialect, name, suggestion, library } = self;
         let [open, close] = quotes;
         let help =
             |message| ReportElement::Note(ReportNote { label: ReportNoteKind::Help, message });
 
         let mut contents = Vec::with_capacity(4);
         contents.push(ReportElement::CodeBlock(ReportCodeBlock::new(span, "")));
-        if let Some(suggestion) = suggestion {
+        if let Some(library) = library {
+            let title = dialect.title();
+            let load = "` library, load it with `{% load ";
+            contents.push(help(
+                [open, name, close, " is in ", title, "'s `", library, load, library, " %}`"]
+                    .concat(),
+            ));
+        } else if let Some(suggestion) = suggestion {
             let similar = ["a ", kind, " with a similar name exists: `", suggestion, "`"];
             contents.push(help(similar.concat()));
         }
