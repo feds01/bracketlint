@@ -222,8 +222,7 @@ pub struct Parser<'s, 'a> {
     /// The blocks in the current frame.
     blocks: Blocks,
 
-    /// The tokens of the whole source, which
-    /// [Parser::find_bound_loop_variables] looks through.
+    /// The tokens of the whole source, which [Parser::binds] looks through.
     tokens: &'s [Token],
 
     /// What the parser knows about the template and where it is in it.
@@ -241,16 +240,6 @@ bitflags! {
         /// The parser is in the body of a `for` loop, which can read the loop
         /// variable, see [Parser::warn_foreign_loop_variable].
         const InLoop = 1 << 1;
-
-        /// The template has been looked through for the loop variables that it
-        /// binds, which the flags below are set for, see [Parser::binds].
-        const LookedForBound = 1 << 2;
-
-        /// The template binds the name of the dialect's own loop variable.
-        const BindsOwn = 1 << 3;
-
-        /// The template binds the name of another dialect's loop variable.
-        const BindsForeign = 1 << 4;
     }
 }
 
@@ -675,80 +664,21 @@ impl<'s, 'a> Parser<'s, 'a> {
         }
     }
 
-    /// Whether the template could bind `name`, which is the loop variable of
-    /// some dialect, itself. The template is looked through the first time.
-    fn binds(&mut self, name: &str) -> bool {
-        if !self.flags.contains(ParserFlags::LookedForBound) {
-            let bound = self.find_bound_loop_variables();
-            self.flags.insert(bound | ParserFlags::LookedForBound);
-        }
+    /// Whether the template could bind `name` itself, e.g. with
+    /// `{% assign loop = … %}`, `{% for loop in … %}` or `{% macro m(loop) %}`.
+    /// A tag that bracketlint doesn't know can bind a name too, so the name
+    /// counts wherever it is on its own, i.e. not in `loop.index` or
+    /// `item.loop`. It can be bound after it is read, so this looks through the
+    /// tokens of the whole source.
+    fn binds(&self, name: &str) -> bool {
+        let is_dot = |token: Option<&Token>| token.is_some_and(|t| t.kind == TokenKind::Dot);
 
-        let own = name == self.options.dialect.loop_variable();
-        self.flags.contains(if own { ParserFlags::BindsOwn } else { ParserFlags::BindsForeign })
-    }
-
-    /// Find the loop variables whose names the template could bind itself, e.g.
-    /// with `{% assign loop = … %}`, `{% for loop in … %}`,
-    /// `{% macro m(loop) %}` or `{{ items|map(loop => …) }}`. A tag that
-    /// bracketlint doesn't know can bind a name too, so any tag that has the
-    /// name counts, unless the name is an attribute or has one there, e.g.
-    /// `item.loop` or `loop.index`, or the tag is in a `{% comment %}` block.
-    /// The dialect's own loop variable is read in tags, e.g.
-    /// `{% assign outer = forloop %}`, so it only counts as the target of a
-    /// `for` loop. A name can be bound after it is read, so this looks through
-    /// the tokens of the whole source.
-    fn find_bound_loop_variables(&self) -> ParserFlags {
-        let tokens = self.tokens;
-        let kind = |index: usize| tokens.get(index).map(|token| token.kind);
-        let is_dot = |index| kind(index) == Some(TokenKind::Dot);
-        let own = self.options.dialect.loop_variable();
-        let mut bound = ParserFlags::empty();
-        let mut in_comment = false;
-        let mut index = 0;
-        while let Some(token) = tokens.get(index) {
-            // The tokens of a tree come after it, those of any tree in it too.
-            let end = match token.kind {
-                TokenKind::Tree(_, len) => index + len as usize,
-                _ => index,
-            };
-
-            let tag = token.kind.is_tag_tree();
-            let first = kind(index + 1);
-            if tag && first == Some(TokenKind::Keyword(Keyword::Comment)) {
-                in_comment = true;
-            } else if tag && first == Some(TokenKind::Keyword(Keyword::EndComment)) {
-                in_comment = false;
-            } else if !in_comment {
-                // The targets of a `for` loop come before its `in`.
-                let targets = if tag && first == Some(TokenKind::Keyword(Keyword::For)) {
-                    (index + 2..=end)
-                        .find(|&index| kind(index) == Some(TokenKind::Keyword(Keyword::In)))
-                        .unwrap_or(end)
-                } else {
-                    index
-                };
-
-                // Each name that the tag could bind, or that an arrow follows.
-                let is_arrow = |index| kind(index) == Some(TokenKind::Arrow);
-                let names = (index + 1..=end).filter(|&index| {
-                    kind(index) == Some(TokenKind::Ident)
-                        && (is_arrow(index + 1) || tag && !is_dot(index - 1) && !is_dot(index + 1))
-                });
-
-                for index in names {
-                    let name = self._source.hunk(tokens[index].span);
-                    if name != own && Syntax::is_loop_variable(name) {
-                        bound.insert(ParserFlags::BindsForeign);
-                    } else if name == own && (is_arrow(index + 1) || index < targets) {
-                        bound.insert(ParserFlags::BindsOwn);
-                    }
-                }
-            }
-
-            index = end + 1;
-        }
-
-        bound
+        self.tokens.iter().enumerate().any(|(index, token)| {
+            token.kind == TokenKind::Ident
+                && self._source.hunk(token.span) == name
+                && !is_dot(self.tokens[..index].last())
+                && !is_dot(self.tokens.get(index + 1))
+        })
     }
 
     /// Skip the rest of the tag after its name `tag`, which is `else` or an end
