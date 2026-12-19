@@ -51,6 +51,15 @@ tag = "5.1.3"
 paths = ["cms/templates"]
 extension = "html"
 
+# The shop, and two sections of the admin, rather than all of it.
+[[source]]
+name = "pretix"
+dialect = "django"
+repo = "https://github.com/pretix/pretix.git"
+tag = "v2026.10.2"
+paths = ["src/pretix/presale/templates", "src/pretix/control/templates/pretixcontrol/event", "src/pretix/control/templates/pretixcontrol/items"]
+extension = "html"
+
 [[source]]
 name = "sphinx"
 dialect = "jinja"
@@ -117,6 +126,39 @@ paths = ["flask_admin/templates"]
 extension = "html"
 
 [[source]]
+name = "flask-debugtoolbar"
+dialect = "jinja"
+repo = "https://github.com/pallets-eco/flask-debugtoolbar.git"
+tag = "0.16.0"
+paths = ["src/flask_debugtoolbar/templates"]
+extension = "html"
+
+# The layout and two modules, rather than every module.
+[[source]]
+name = "indico"
+dialect = "jinja"
+repo = "https://github.com/indico/indico.git"
+tag = "v3.3.14"
+paths = ["indico/web/templates", "indico/modules/events/timetable/templates", "indico/modules/events/tracks/templates"]
+extension = "html"
+
+[[source]]
+name = "elegant"
+dialect = "jinja"
+repo = "https://github.com/Pelican-Elegant/elegant.git"
+tag = "V5.4.0"
+paths = ["templates"]
+extension = "html"
+
+[[source]]
+name = "hushline"
+dialect = "jinja"
+repo = "https://github.com/scidsg/hushline.git"
+tag = "v0.7.38"
+paths = ["hushline/templates"]
+extension = "html"
+
+[[source]]
 name = "symfony"
 dialect = "twig"
 repo = "https://github.com/symfony/symfony.git"
@@ -165,6 +207,23 @@ tag = "RELEASE_5_2_3"
 paths = ["templates"]
 extension = "twig"
 
+# The components of the control panel, rather than all of it.
+[[source]]
+name = "craft-cms"
+dialect = "twig"
+repo = "https://github.com/craftcms/cms.git"
+tag = "5.12.6"
+paths = ["src/templates/_components"]
+extension = "twig"
+
+[[source]]
+name = "simplesamlphp"
+dialect = "twig"
+repo = "https://github.com/simplesamlphp/simplesamlphp.git"
+tag = "v2.5.6"
+paths = ["templates", "modules"]
+extension = "twig"
+
 [[source]]
 name = "govuk-frontend"
 dialect = "nunjucks"
@@ -206,6 +265,30 @@ paths = ["src/moj"]
 extension = "njk"
 
 [[source]]
+name = "govuk-eleventy-plugin"
+dialect = "nunjucks"
+repo = "https://github.com/x-govuk/govuk-eleventy-plugin.git"
+tag = "v9.0.2"
+paths = ["src"]
+extension = "njk"
+
+[[source]]
+name = "ceph.io"
+dialect = "nunjucks"
+repo = "https://github.com/ceph/ceph.io.git"
+tag = "v1.0"
+paths = ["src"]
+extension = "njk"
+
+[[source]]
+name = "photogabble"
+dialect = "nunjucks"
+repo = "https://github.com/photogabble/website.git"
+tag = "v2.2.0"
+paths = ["_includes"]
+extension = "njk"
+
+[[source]]
 name = "dawn"
 dialect = "liquid"
 repo = "https://github.com/Shopify/dawn.git"
@@ -243,4 +326,14 @@ dialect = "liquid"
 repo = "https://github.com/alshedivat/al-folio.git"
 tag = "v0.16.3"
 paths = ["_includes", "_layouts"]
+extension = "liquid"
+
+# The integration tests of a Liquid engine, which it checks against Ruby's
+# Liquid, since none of the themes read `forloop.parentloop`.
+[[source]]
+name = "solid"
+dialect = "liquid"
+repo = "https://github.com/edgurgel/solid.git"
+tag = "v1.5.3"
+paths = ["test/solid/integration/scenarios"]
 extension = "liquid"
