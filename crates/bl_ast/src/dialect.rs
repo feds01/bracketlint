@@ -767,6 +767,81 @@ impl Dialect {
         if self.is_django() { "empty" } else { "else" }
     }
 
+    /// The variable that the body of a `for` loop reads the loop's state from,
+    /// e.g. its index, which is `forloop` in [Django] and [Liquid], and `loop`
+    /// in [Jinja], [Nunjucks] and [Twig]. The names of its attributes differ
+    /// too, see [Dialect::loop_attribute_name].
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#for
+    /// [Liquid]: https://shopify.github.io/liquid/tags/iteration/#forloop-object
+    /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#for
+    /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#for
+    /// [Twig]: https://twig.symfony.com/doc/3.x/tags/for.html#the-loop-variable
+    pub const fn loop_variable(self) -> &'static str {
+        match self {
+            Dialect::Django | Dialect::Liquid => "forloop",
+            Dialect::Jinja | Dialect::Nunjucks | Dialect::Twig => "loop",
+        }
+    }
+
+    /// How the dialect names `attribute` of its loop variable, if the variable
+    /// has it, see [Dialect::loop_variable]. [Django] names the number of the
+    /// iteration `counter`, which is `index` in the others, and the number of
+    /// iterations to the end `revcounter`, which is `rindex` in [Liquid], and
+    /// `revindex` in [Jinja], [Nunjucks] and [Twig]. Django and Liquid have the
+    /// loop around this one, `parentloop`, which Twig reads from the variables
+    /// around the loop, `parent`, as `parent.loop`. Only Jinja has `cycle`,
+    /// `depth`, `previtem`, `nextitem` and `changed`. Django has `length` since
+    /// 6.0.
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#for
+    /// [Liquid]: https://shopify.github.io/liquid/tags/iteration/#forloop-object
+    /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#for
+    /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#for
+    /// [Twig]: https://twig.symfony.com/doc/3.x/tags/for.html#the-loop-variable
+    pub const fn loop_attribute_name(self, attribute: LoopAttribute) -> Option<&'static str> {
+        use LoopAttribute::*;
+
+        let name = match (attribute, self) {
+            (Index, Dialect::Django) => "counter",
+            (Index, _) => "index",
+            (Index0, Dialect::Django) => "counter0",
+            (Index0, _) => "index0",
+            (RevIndex, Dialect::Django) => "revcounter",
+            (RevIndex, Dialect::Liquid) => "rindex",
+            (RevIndex, _) => "revindex",
+            (RevIndex0, Dialect::Django) => "revcounter0",
+            (RevIndex0, Dialect::Liquid) => "rindex0",
+            (RevIndex0, _) => "revindex0",
+            (First, _) => "first",
+            (Last, _) => "last",
+            (Length, _) => "length",
+            (ParentLoop, Dialect::Django | Dialect::Liquid) => "parentloop",
+            (ParentLoop, Dialect::Twig) => "parent.loop",
+            (Parent, Dialect::Twig) => "parent",
+            (Cycle, Dialect::Jinja) => "cycle",
+            (Depth, Dialect::Jinja) => "depth",
+            (Depth0, Dialect::Jinja) => "depth0",
+            (PrevItem, Dialect::Jinja) => "previtem",
+            (NextItem, Dialect::Jinja) => "nextitem",
+            (Changed, Dialect::Jinja) => "changed",
+            (ParentLoop | Parent | Cycle | Depth | Depth0 | PrevItem | NextItem | Changed, _) => {
+                return None;
+            }
+        };
+
+        Some(name)
+    }
+
+    /// The attribute of the dialect's loop variable that `name` is, if any, see
+    /// [Dialect::loop_attribute_name].
+    pub fn loop_attribute(self, name: &str) -> Option<LoopAttribute> {
+        LoopAttribute::VARIANTS
+            .iter()
+            .copied()
+            .find(|&attribute| self.loop_attribute_name(attribute) == Some(name))
+    }
+
     /// Whether the text after the name of an `{% else %}` or end tag is
     /// ignored, as in Liquid, e.g. the `if b` in `{% else if b %}`, which is
     /// an `else` whatever `b` is. Liquid's [`if`], and so its [`unless`], and
@@ -1144,6 +1219,7 @@ impl Dialect {
             Syntax::EmptyLoopTag(_) | Syntax::RawTag(_) | Syntax::EndRawTag(_) => {
                 syntax.spelling(self) == syntax.tag_name()
             }
+            Syntax::LoopRead(..) => syntax.loop_read_spelling(self) == syntax.loop_read_name(),
         }
     }
 
@@ -1167,6 +1243,89 @@ impl Dialect {
     #[inline]
     pub const fn is_liquid(self) -> bool {
         matches!(self, Dialect::Liquid)
+    }
+}
+
+/// An attribute of the variable that the body of a `for` loop reads the loop's
+/// state from, by what it holds, since the dialects name some of them
+/// differently, see [Dialect::loop_attribute_name].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, VariantArray)]
+pub enum LoopAttribute {
+    /// The number of the iteration, counted from 1.
+    Index,
+
+    /// The number of the iteration, counted from 0.
+    Index0,
+
+    /// The number of iterations to the end of the loop, counted from 1.
+    RevIndex,
+
+    /// The number of iterations to the end of the loop, counted from 0.
+    RevIndex0,
+
+    /// Whether the iteration is the first.
+    First,
+
+    /// Whether the iteration is the last.
+    Last,
+
+    /// The number of items that the loop iterates over.
+    Length,
+
+    /// The loop variable of the loop around this one.
+    ParentLoop,
+
+    /// The variables of the template around the loop.
+    Parent,
+
+    /// A function that returns each of its arguments in turn, one for each
+    /// iteration.
+    Cycle,
+
+    /// How deep a recursive loop is, counted from 1.
+    Depth,
+
+    /// How deep a recursive loop is, counted from 0.
+    Depth0,
+
+    /// The item of the previous iteration.
+    PrevItem,
+
+    /// The item of the next iteration.
+    NextItem,
+
+    /// A function that says whether its arguments differ from those of its
+    /// last call.
+    Changed,
+}
+
+/// A read of an attribute of the loop variable, as a dialect names both, see
+/// [Syntax::LoopRead].
+///
+/// ##Note: The read is held in one byte, the dialect's position in its high
+/// half and the attribute's in its low half. Were they two fields, a [Syntax]
+/// would keep its tag in a niche of the dialect, which each match on a syntax,
+/// or on a type that holds one, then decodes: the parser retired up to 4% more
+/// instructions, on templates with loops or without.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LoopRead(u8);
+
+const _: () = assert!(Dialect::ALL.len() <= 16 && LoopAttribute::VARIANTS.len() <= 16);
+
+impl LoopRead {
+    /// The read of `attribute` of the loop variable of `dialect`.
+    pub const fn new(dialect: Dialect, attribute: LoopAttribute) -> Self {
+        Self((dialect as u8) << 4 | attribute as u8)
+    }
+
+    /// The dialect whose loop variable is read.
+    pub const fn dialect(self) -> Dialect {
+        Dialect::ALL[(self.0 >> 4) as usize]
+    }
+
+    /// The attribute that is read.
+    pub const fn attribute(self) -> LoopAttribute {
+        LoopAttribute::VARIANTS[(self.0 & 0xf) as usize]
     }
 }
 
@@ -1215,6 +1374,11 @@ pub enum Syntax {
     /// The tag that closes a block whose contents are output as they are
     /// written, as the dialect spells it, e.g. `endverbatim` in Django.
     EndRawTag(Dialect),
+
+    /// A read of an attribute of the loop variable, as the dialect names both,
+    /// e.g. `forloop.counter` in Django, see [Dialect::loop_variable] and
+    /// [Dialect::loop_attribute_name].
+    LoopRead(LoopRead),
 }
 
 impl Syntax {
@@ -1241,6 +1405,38 @@ impl Syntax {
         None
     }
 
+    /// The read of a loop variable's attribute that `variable.attribute` is in
+    /// some dialect, e.g. `forloop.counter`, which is the number of the
+    /// iteration in Django.
+    pub fn loop_read(variable: &str, attribute: &str) -> Option<Self> {
+        for &dialect in Dialect::ALL {
+            if dialect.loop_variable() == variable
+                && let Some(attribute) = dialect.loop_attribute(attribute)
+            {
+                return Some(Syntax::LoopRead(LoopRead::new(dialect, attribute)));
+            }
+        }
+
+        None
+    }
+
+    /// Whether a name of `len` bytes could be the loop variable of some
+    /// dialect, and whether `name` is one, e.g. `forloop`.
+    ///
+    /// ##Note: The parser checks each name whose attribute is read in a loop,
+    /// and most names aren't a loop variable, so these are inlined, and the
+    /// length is checked before the name is read from the source.
+    #[inline]
+    pub fn is_loop_variable_len(len: usize) -> bool {
+        Dialect::ALL.iter().any(|dialect| dialect.loop_variable().len() == len)
+    }
+
+    /// See [Syntax::is_loop_variable_len].
+    #[inline]
+    pub fn is_loop_variable(name: &str) -> bool {
+        Dialect::ALL.iter().any(|dialect| dialect.loop_variable() == name)
+    }
+
     /// The name of the tag, as the dialect that it is held with spells it, if
     /// the syntax is a tag.
     pub fn tag_name(self) -> Option<&'static str> {
@@ -1253,7 +1449,26 @@ impl Syntax {
             | Syntax::ColonArgs
             | Syntax::FilterArgLists
             | Syntax::HashComments
-            | Syntax::TrimMarker(_) => None,
+            | Syntax::TrimMarker(_)
+            | Syntax::LoopRead(..) => None,
+        }
+    }
+
+    /// The loop variable and its attribute, as the dialect that the syntax is
+    /// held with names them, e.g. `("forloop", "counter")`, if the syntax is a
+    /// read of one.
+    pub fn loop_read_name(self) -> Option<(&'static str, &'static str)> {
+        match self {
+            Syntax::LoopRead(read) => self.loop_read_spelling(read.dialect()),
+            Syntax::ArgCommas
+            | Syntax::ColonArgs
+            | Syntax::FilterArgLists
+            | Syntax::HashComments
+            | Syntax::TrimMarker(_)
+            | Syntax::ElifTag(_)
+            | Syntax::EmptyLoopTag(_)
+            | Syntax::RawTag(_)
+            | Syntax::EndRawTag(_) => None,
         }
     }
 
@@ -1268,7 +1483,28 @@ impl Syntax {
             | Syntax::ColonArgs
             | Syntax::FilterArgLists
             | Syntax::HashComments
-            | Syntax::TrimMarker(_) => None,
+            | Syntax::TrimMarker(_)
+            | Syntax::LoopRead(..) => None,
+        }
+    }
+
+    /// How `dialect` names the loop variable and the attribute of it that the
+    /// syntax reads, if the syntax is a read of one, and the loop variable of
+    /// `dialect` has the attribute.
+    fn loop_read_spelling(self, dialect: Dialect) -> Option<(&'static str, &'static str)> {
+        match self {
+            Syntax::LoopRead(read) => {
+                Some((dialect.loop_variable(), dialect.loop_attribute_name(read.attribute())?))
+            }
+            Syntax::ArgCommas
+            | Syntax::ColonArgs
+            | Syntax::FilterArgLists
+            | Syntax::HashComments
+            | Syntax::TrimMarker(_)
+            | Syntax::ElifTag(_)
+            | Syntax::EmptyLoopTag(_)
+            | Syntax::RawTag(_)
+            | Syntax::EndRawTag(_) => None,
         }
     }
 
@@ -1319,6 +1555,19 @@ impl ForeignSyntax {
                 let in_loop =
                     if matches!(self.syntax, Syntax::EmptyLoopTag(_)) { " in a loop" } else { "" };
                 format!("`{{% {tag} %}}`{in_loop} is how {names} {write} `{{% {ours} %}}`")
+            }
+            Syntax::LoopRead(..) => {
+                let (variable, name) = self.syntax.loop_read_name().unwrap_or_default();
+                match self.syntax.loop_read_spelling(self.dialect) {
+                    Some((ours, our_name)) => {
+                        format!("`{variable}.{name}` is how {names} {write} `{ours}.{our_name}`")
+                    }
+                    None => format!(
+                        "`{variable}.{name}` is {names} syntax, and {}'s `{}` has no `{name}`",
+                        self.dialect.title(),
+                        self.dialect.loop_variable()
+                    ),
+                }
             }
         };
 
@@ -1547,6 +1796,110 @@ mod test_super {
             help(Dialect::Jinja, Syntax::EndRawTag(Dialect::Django)),
             "`{% endverbatim %}` is how Django and Twig write `{% endraw %}`, pass `--dialect` \
              with the template's dialect if it is one of them"
+        );
+    }
+
+    #[test]
+    fn test_loop_read() {
+        let read = |dialect, attribute| Syntax::LoopRead(LoopRead::new(dialect, attribute));
+
+        // Each read is held with the first dialect that names it so.
+        assert_eq!(
+            Syntax::loop_read("loop", "index"),
+            Some(read(Dialect::Jinja, LoopAttribute::Index))
+        );
+        assert_eq!(
+            Syntax::loop_read("forloop", "counter"),
+            Some(read(Dialect::Django, LoopAttribute::Index))
+        );
+        assert_eq!(
+            Syntax::loop_read("forloop", "index"),
+            Some(read(Dialect::Liquid, LoopAttribute::Index))
+        );
+        assert_eq!(
+            Syntax::loop_read("forloop", "rindex0"),
+            Some(read(Dialect::Liquid, LoopAttribute::RevIndex0))
+        );
+        assert_eq!(
+            Syntax::loop_read("loop", "parent"),
+            Some(read(Dialect::Twig, LoopAttribute::Parent))
+        );
+        assert_eq!(Syntax::loop_read("loop", "counter"), None);
+        assert_eq!(Syntax::loop_read("item", "index"), None);
+
+        assert!(Syntax::is_loop_variable("forloop"));
+        assert!(!Syntax::is_loop_variable("item"));
+        assert!(Syntax::is_loop_variable_len("loop".len()));
+        assert!(!Syntax::is_loop_variable_len("items".len()));
+
+        assert_eq!(Dialect::Django.loop_attribute("counter"), Some(LoopAttribute::Index));
+        assert_eq!(Dialect::Liquid.loop_attribute("counter"), None);
+        assert_eq!(
+            Dialect::Twig.loop_attribute_name(LoopAttribute::ParentLoop),
+            Some("parent.loop")
+        );
+
+        assert_eq!(
+            read(Dialect::Django, LoopAttribute::Index).loop_read_name(),
+            Some(("forloop", "counter"))
+        );
+        assert_eq!(Syntax::ArgCommas.loop_read_name(), None);
+
+        // A read is held in a byte, which gives back what it was made from.
+        for &dialect in Dialect::ALL {
+            for &attribute in LoopAttribute::VARIANTS {
+                let read = LoopRead::new(dialect, attribute);
+                assert_eq!((read.dialect(), read.attribute()), (dialect, attribute));
+            }
+        }
+    }
+
+    #[test]
+    fn test_foreign_loop_read() {
+        let foreign = |dialect: Dialect, variable, attribute| {
+            dialect.foreign(Syntax::loop_read(variable, attribute).unwrap())
+        };
+
+        // A dialect has the reads that it names as another does.
+        assert!(foreign(Dialect::Twig, "loop", "index").is_none());
+        assert!(foreign(Dialect::Twig, "loop", "parent").is_none());
+        assert!(foreign(Dialect::Django, "forloop", "first").is_none());
+        assert!(foreign(Dialect::Liquid, "forloop", "parentloop").is_none());
+
+        assert!(foreign(Dialect::Liquid, "loop", "index").is_some());
+        assert!(foreign(Dialect::Jinja, "forloop", "index").is_some());
+        assert!(foreign(Dialect::Liquid, "forloop", "counter").is_some());
+        assert!(foreign(Dialect::Django, "forloop", "index").is_some());
+        assert!(foreign(Dialect::Twig, "loop", "depth").is_some());
+        assert!(foreign(Dialect::Twig, "forloop", "parentloop").is_some());
+
+        let help =
+            |dialect, variable, attribute| foreign(dialect, variable, attribute).unwrap().help();
+
+        assert_eq!(
+            help(Dialect::Liquid, "loop", "last"),
+            "`loop.last` is how Jinja, Nunjucks and Twig write `forloop.last`, pass `--dialect` \
+             with the template's dialect if it is one of them"
+        );
+        assert_eq!(
+            help(Dialect::Liquid, "forloop", "counter"),
+            "`forloop.counter` is how Django writes `forloop.index`, pass `--dialect django` if \
+             this is a Django template"
+        );
+        assert_eq!(
+            help(Dialect::Twig, "forloop", "parentloop"),
+            "`forloop.parentloop` is how Django and Liquid write `loop.parent.loop`, pass \
+             `--dialect` with the template's dialect if it is one of them"
+        );
+        assert_eq!(
+            help(Dialect::Liquid, "loop", "depth"),
+            "`loop.depth` is Jinja syntax, and Liquid's `forloop` has no `depth`, pass \
+             `--dialect jinja` if this is a Jinja template"
+        );
+        assert_eq!(
+            help(Dialect::Jinja, "forloop", "parentloop"),
+            "`forloop.parentloop` is Django and Liquid syntax, and Jinja's `loop` has no \
+             `parentloop`, pass `--dialect` with the template's dialect if it is one of them"
         );
     }
 }
