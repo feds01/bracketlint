@@ -4,6 +4,7 @@ warning: `{% blocktranslate %}` isn't a tag in Django
 2 | <p>{% blocktranslate %}Deleting the selected {{ objects_name }} would result in deleting related objects, but your account doesn't ha...
   |       --------------
   |
+  = help: if the project or its engine registers it, add `blocktranslate` to `tags` under `[django]` in `bracketlint.toml`
   = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
 warning: `{% blocktrans %}` isn't a tag in Django
  --> $DIR/blocktranslate.html:3:7
@@ -11,6 +12,7 @@ warning: `{% blocktrans %}` isn't a tag in Django
 3 | <p>{% blocktrans count counter=items|length %}There is   {{ counter }} item.{% plural %}There are
   |       ----------
   |
+  = help: if the project or its engine registers it, add `blocktrans` to `tags` under `[django]` in `bracketlint.toml`
   = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
 warning: `{% plural %}` isn't a tag in Django
  --> $DIR/blocktranslate.html:3:80
@@ -18,6 +20,7 @@ warning: `{% plural %}` isn't a tag in Django
 3 | <p>{% blocktrans count counter=items|length %}There is   {{ counter }} item.{% plural %}There are
   |                                                                                ------
   |
+  = help: if the project or its engine registers it, add `plural` to `tags` under `[django]` in `bracketlint.toml`
   = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
 warning: `{% blocktranslate %}` isn't a tag in Django
  --> $DIR/blocktranslate.html:5:4
@@ -25,6 +28,7 @@ warning: `{% blocktranslate %}` isn't a tag in Django
 5 | {% blocktranslate trimmed %}
   |    --------------
   |
+  = help: if the project or its engine registers it, add `blocktranslate` to `tags` under `[django]` in `bracketlint.toml`
   = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
 warning: `{% blocktrans %}` isn't a tag in Django
   --> $DIR/blocktranslate.html:11:8
@@ -32,6 +36,7 @@ warning: `{% blocktrans %}` isn't a tag in Django
 11 |     {% blocktrans count product.num_reviews as num_reviews %}
    |        ----------
    |
+   = help: if the project or its engine registers it, add `blocktrans` to `tags` under `[django]` in `bracketlint.toml`
    = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
 warning: `{% plural %}` isn't a tag in Django
   --> $DIR/blocktranslate.html:13:8
@@ -39,4 +44,5 @@ warning: `{% plural %}` isn't a tag in Django
 13 |     {% plural %}
    |        ------
    |
+   = help: if the project or its engine registers it, add `plural` to `tags` under `[django]` in `bracketlint.toml`
    = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect

@@ -3,6 +3,9 @@
 //! ```toml
 //! dialect = "jinja"
 //! markup = "text"
+//!
+//! [jinja]
+//! tags = ["cache"]
 //! ```
 
 use std::{
@@ -46,6 +49,48 @@ pub struct ProjectConfig {
     /// What the templates output.
     #[serde(default)]
     pub markup: Markup,
+
+    /// The settings of the Django templates, under `[django]`.
+    #[serde(default)]
+    pub django: DialectConfig,
+
+    /// The settings of the Jinja templates, under `[jinja]`.
+    #[serde(default)]
+    pub jinja: DialectConfig,
+
+    /// The settings of the Liquid templates, under `[liquid]`.
+    #[serde(default)]
+    pub liquid: DialectConfig,
+
+    /// The settings of the Nunjucks templates, under `[nunjucks]`.
+    #[serde(default)]
+    pub nunjucks: DialectConfig,
+
+    /// The settings of the Twig templates, under `[twig]`.
+    #[serde(default)]
+    pub twig: DialectConfig,
+}
+
+/// The settings of the templates of a dialect, under its table in a project's
+/// `bracketlint.toml`, e.g. `[liquid]`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DialectConfig {
+    /// The tags that the templates have besides the dialect's own, which the
+    /// project or its engine registers, e.g. Shopify's `schema`. A tag also
+    /// declares its end tag, e.g. `endschema`.
+    #[serde(default)]
+    pub tags: Vec<String>,
+}
+
+impl DialectConfig {
+    /// The settings, with each list of names sorted and without repeats, so
+    /// that the parser finds a name in it by a binary search.
+    pub fn sorted(mut self) -> Self {
+        self.tags.sort_unstable();
+        self.tags.dedup();
+        self
+    }
 }
 
 impl ProjectConfig {
@@ -86,7 +131,26 @@ mod tests {
         assert_eq!(ProjectConfig::parse("").unwrap(), ProjectConfig::default());
 
         let config = ProjectConfig::parse("dialect = \"jinja\"\nmarkup = \"text\"\n").unwrap();
-        assert_eq!(config, ProjectConfig { dialect: Some(Dialect::Jinja), markup: Markup::Text });
+        let expected = ProjectConfig {
+            dialect: Some(Dialect::Jinja),
+            markup: Markup::Text,
+            ..Default::default()
+        };
+        assert_eq!(config, expected);
+    }
+
+    #[test]
+    fn each_dialect_has_a_table() {
+        let config = ProjectConfig::parse("[liquid]\ntags = [\"schema\", \"section\"]\n").unwrap();
+        assert_eq!(config.liquid.tags, ["schema", "section"]);
+        assert_eq!(config.jinja, DialectConfig::default());
+
+        let config =
+            DialectConfig { tags: vec!["section".into(), "schema".into(), "section".into()] };
+        assert_eq!(config.sorted().tags, ["schema", "section"]);
+
+        let error = ProjectConfig::parse("[liquid]\ntag = [\"schema\"]").unwrap_err().to_string();
+        assert!(error.contains("unknown field `tag`"), "{error}");
     }
 
     #[test]
