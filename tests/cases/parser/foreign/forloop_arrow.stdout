@@ -1,0 +1,35 @@
+info: parsed module '$DIR/forloop_arrow.twig' as twig:
+body
+└─for
+  ├─target
+  │ └─name "a"
+  ├─iterator
+  │ └─var_expr
+  │   └─name "b"
+  └─loop_body
+    └─body
+      └─inline
+        └─filtered_expr
+          ├─subject
+          │ └─filtered_expr
+          │   ├─subject
+          │   │ └─var_expr
+          │   │   └─name "a"
+          │   └─filter
+          │     ├─name "map"
+          │     └─args
+          │       └─arg
+          │         └─arrow_expr
+          │           ├─params
+          │           │ └─name "forloop"
+          │           └─expr
+          │             └─access_expr
+          │               ├─subject
+          │               │ └─var_expr
+          │               │   └─name "forloop"
+          │               └─field
+          │                 └─name "first"
+          └─filter
+            ├─name "join"
+            └─args
+

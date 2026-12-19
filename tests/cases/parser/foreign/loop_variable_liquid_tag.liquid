@@ -1,0 +1,11 @@
+// run=pass, stage=check
+
+{% liquid
+  comment
+    assign loop = c
+  endcomment
+  for forloop in b
+    echo loop.index
+    echo forloop.counter
+  endfor
+%}

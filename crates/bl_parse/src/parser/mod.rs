@@ -8,6 +8,7 @@
 
 use std::cell::Cell;
 
+use bitflags::bitflags;
 use bl_arena::{Arena, ArenaVec};
 use bl_ast::{
     self as ast, AstNode, AstNodes, ByteRange, ForeignSyntax, Identifier, Keyword, SourceId, Span,
@@ -214,16 +215,43 @@ pub struct Parser<'s, 'a> {
     /// its token, see [Parser::mark_foreign]. An error at the token names it.
     foreign: Option<(ByteRange, ForeignSyntax)>,
 
-    /// Whether the template has loaded a library, whose tags bracketlint
-    /// doesn't know, see [Parser::warn_unknown_tag].
-    loads_library: bool,
-
     /// The contents of the tag that starts the `{% verbatim %}` block that the
     /// parser is in, e.g. `verbatim a`, see [Parser::track_verbatim].
     verbatim: Option<&'s str>,
 
     /// The blocks in the current frame.
     blocks: Blocks,
+
+    /// The tokens of the whole source, which
+    /// [Parser::find_bound_loop_variables] looks through.
+    tokens: &'s [Token],
+
+    /// What the parser knows about the template and where it is in it.
+    flags: ParserFlags,
+}
+
+bitflags! {
+    /// What a [Parser] knows about the template and where it is in it.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    struct ParserFlags: u8 {
+        /// The template has loaded a library, whose tags bracketlint doesn't
+        /// know, see [Parser::warn_unknown_tag].
+        const LoadsLibrary = 1 << 0;
+
+        /// The parser is in the body of a `for` loop, which can read the loop
+        /// variable, see [Parser::warn_foreign_loop_variable].
+        const InLoop = 1 << 1;
+
+        /// The template has been looked through for the loop variables that it
+        /// binds, which the flags below are set for, see [Parser::binds].
+        const LookedForBound = 1 << 2;
+
+        /// The template binds the name of the dialect's own loop variable.
+        const BindsOwn = 1 << 3;
+
+        /// The template binds the name of another dialect's loop variable.
+        const BindsForeign = 1 << 4;
+    }
 }
 
 /// The blocks in a frame, which is the file's or a `{% liquid %}` tag's, whose
@@ -275,8 +303,9 @@ impl<'s, 'a> Parser<'s, 'a> {
             diagnostics,
             options,
             foreign: None,
-            loads_library: false,
             verbatim: None,
+            tokens: stream,
+            flags: ParserFlags::empty(),
             frame: ParseFrame::from_stream(stream, parent_span),
             blocks: Blocks::default(),
         }
@@ -539,7 +568,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// [Twig]: https://twig.symfony.com/doc/3.x/tags/index.html
     /// [`load`]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
     fn warn_unknown_tag(&mut self, token: Token) {
-        if self.loads_library || self.verbatim.is_some() {
+        if self.flags.contains(ParserFlags::LoadsLibrary) || self.verbatim.is_some() {
             return;
         }
 
@@ -604,6 +633,136 @@ impl<'s, 'a> Parser<'s, 'a> {
             None => self.verbatim = Some(contents),
             Some(_) => {}
         }
+    }
+
+    /// Warn about a read of the attribute at `attribute` of the name at
+    /// `variable` in the body of a `for` loop, if it is how another dialect
+    /// reads its loop variable, since the template is likely written in that
+    /// dialect. The loop variable is `forloop` in [Django] and [Liquid], and
+    /// `loop` in [Jinja], [Nunjucks] and [Twig], and some of its attributes
+    /// are named differently in each, e.g. Django's `forloop.counter` is
+    /// Liquid's `forloop.index`. A template that binds the name itself, see
+    /// [Parser::binds], reads its own variable instead.
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#for
+    /// [Liquid]: https://shopify.github.io/liquid/tags/iteration/#forloop-object
+    /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#for
+    /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#for
+    /// [Twig]: https://twig.symfony.com/doc/3.x/tags/for.html#the-loop-variable
+    fn warn_foreign_loop_variable(&mut self, variable: ByteRange, attribute: ByteRange) {
+        let name = self._source.hunk(variable);
+        if !Syntax::is_loop_variable(name) {
+            return;
+        }
+
+        // Most reads are of the dialect's own loop variable, as it names the
+        // attribute, which needn't be looked up in the others.
+        let dialect = self.options.dialect;
+        let attribute_name = self._source.hunk(attribute);
+        if name == dialect.loop_variable() && dialect.loop_attribute(attribute_name).is_some() {
+            return;
+        }
+
+        let foreign =
+            Syntax::loop_read(name, attribute_name).and_then(|syntax| dialect.foreign(syntax));
+
+        if let Some(foreign) = foreign
+            && !self.binds(name)
+        {
+            let span = self.make_span(variable.join(attribute));
+            let warning = ParseWarning::new(ParseWarningKind::ForeignLoopVariable(foreign), span);
+            self.add_warning(warning);
+        }
+    }
+
+    /// Whether the template could bind `name`, which is the loop variable of
+    /// some dialect, to something of its own. The first call looks through the
+    /// template for every such name, and the later ones read what it found.
+    fn binds(&mut self, name: &str) -> bool {
+        if !self.flags.contains(ParserFlags::LookedForBound) {
+            let bound = self.find_bound_loop_variables();
+            self.flags.insert(bound | ParserFlags::LookedForBound);
+        }
+
+        let own = name == self.options.dialect.loop_variable();
+        self.flags.contains(if own { ParserFlags::BindsOwn } else { ParserFlags::BindsForeign })
+    }
+
+    /// Find the loop variables whose names the template could bind itself, in
+    /// one pass over the tokens of the whole source, as a name can be bound
+    /// after it is read. These bind a name:
+    ///
+    /// - A target of a `for` loop, e.g. `{% for loop in … %}`.
+    /// - The parameter of an arrow function, e.g. `{{ a|map(loop => …) }}`.
+    /// - Any other use in a tag, e.g. `{% assign loop = … %}` or `{% macro
+    ///   m(loop) %}`, since a tag that bracketlint doesn't know can bind a name
+    ///   too. This leaves out the dialect's own loop variable, which tags read,
+    ///   e.g. `{% assign outer = forloop %}`.
+    ///
+    /// These don't:
+    ///
+    /// - An attribute, or a read of one, e.g. `item.loop` or `loop.index`.
+    /// - Anything in a `{% comment %}` block.
+    fn find_bound_loop_variables(&self) -> ParserFlags {
+        let own = self.options.dialect.loop_variable();
+        let mut bound = ParserFlags::empty();
+
+        // Where in the template the pass is.
+        let mut in_comment = false;
+        let mut in_tag = false;
+        let mut in_for_targets = false;
+
+        let mut previous = None;
+        let mut tokens = self.tokens.iter().peekable();
+        while let Some(token) = tokens.next() {
+            let next = tokens.peek().map(|token| token.kind);
+
+            match token.kind {
+                // The start of a tag. The token after it is the tag's name.
+                kind if kind.is_tag_tree() => {
+                    in_tag = true;
+                    in_for_targets = next == Some(TokenKind::Keyword(Keyword::For));
+                    match next {
+                        Some(TokenKind::Keyword(Keyword::Comment)) => in_comment = true,
+                        Some(TokenKind::Keyword(Keyword::EndComment)) => in_comment = false,
+                        _ => {}
+                    }
+                }
+
+                // The start of a `{{ … }}`.
+                TokenKind::Tree(Delimiter::Brace, _) => {
+                    in_tag = false;
+                    in_for_targets = false;
+                }
+
+                // The end of the targets in `{% for a, b in … %}`.
+                TokenKind::Keyword(Keyword::In) => in_for_targets = false,
+
+                // A name on its own, rather than an attribute or a read of one.
+                TokenKind::Ident
+                    if !in_comment
+                        && previous != Some(TokenKind::Dot)
+                        && next != Some(TokenKind::Dot) =>
+                {
+                    let name = self._source.hunk(token.span);
+                    let is_parameter = next == Some(TokenKind::Arrow);
+
+                    if name == own {
+                        if in_for_targets || is_parameter {
+                            bound.insert(ParserFlags::BindsOwn);
+                        }
+                    } else if Syntax::is_loop_variable(name) && (in_tag || is_parameter) {
+                        bound.insert(ParserFlags::BindsForeign);
+                    }
+                }
+
+                _ => {}
+            }
+
+            previous = Some(token.kind);
+        }
+
+        bound
     }
 
     /// Skip the rest of the tag after its name `tag`, which is `else` or an end
@@ -2041,6 +2200,12 @@ impl<'s, 'a> Parser<'s, 'a> {
         match token.kind {
             kind if kind.is_ident_like() => {
                 let field = self.parse_name()?;
+                if self.flags.contains(ParserFlags::InLoop)
+                    && matches!(subject.body, ast::Expr::Var(_))
+                    && Syntax::is_loop_variable_len(subject.range.len())
+                {
+                    self.warn_foreign_loop_variable(subject.range, field.range);
+                }
 
                 Ok(self.node_with_joined_span(
                     ast::Expr::Access(ast::AccessExpr { subject, field }),
@@ -2329,12 +2494,22 @@ impl<'s, 'a> Parser<'s, 'a> {
             g.skip_token(); // `<empty>` | `<end>` Skip the empty or end token.
             Ok((g.trim(), g.parse_ignored_markup(tag, false)))
         };
-        let (loop_body, ending_token, ending) = self.parse_body_until_block_footer(
+        // The body of a `for` loop can read the loop variable. That of a Liquid
+        // `tablerow` loop reads [`tablerowloop`] instead, which a warning would
+        // name wrongly, so its reads are left alone. The body for an empty loop
+        // is outside the loop.
+        //
+        // [`tablerowloop`]: https://shopify.github.io/liquid/tags/iteration/#tablerowloop-object
+        let in_loop = self.flags.contains(ParserFlags::InLoop);
+        self.flags.set(ParserFlags::InLoop, kind == ast::LoopKind::For);
+        let body = self.parse_body_until_block_footer(
             start,
             end,
             |kind| matches!(kind, TokenKind::Keyword(kwd) if kwd == end || Some(kwd) == empty),
             footer,
-        )?;
+        );
+        self.flags.set(ParserFlags::InLoop, in_loop);
+        let (loop_body, ending_token, ending) = body?;
 
         let (loop_empty, (empty_trim, empty_markup), (end_trim, end_markup)) =
             if ending_token.is_some_and(|kind| kind != TokenKind::Keyword(end)) {
@@ -3366,7 +3541,7 @@ impl<'s, 'a> Parser<'s, 'a> {
             //
             // [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
             if g.options.dialect.loads_libraries() {
-                g.loads_library = true;
+                g.flags.insert(ParserFlags::LoadsLibrary);
             }
 
             Ok(g.node_with_span(

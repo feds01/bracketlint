@@ -1,0 +1,25 @@
+info: parsed module '$DIR/forloop_assign.liquid' as liquid:
+body
+└─for
+  ├─target
+  │ └─name "a"
+  ├─iterator
+  │ └─var_expr
+  │   └─name "b"
+  └─loop_body
+    └─body
+      ├─generic_tag
+      │ ├─name "assign"
+      │ └─args
+      │   └─arg
+      │     ├─name "outer"
+      │     └─var_expr
+      │       └─name "forloop"
+      └─inline
+        └─access_expr
+          ├─subject
+          │ └─var_expr
+          │   └─name "forloop"
+          └─field
+            └─name "counter"
+

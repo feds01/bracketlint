@@ -1,0 +1,5 @@
+// run=pass, stage=check
+
+{{ loop.last }}
+{% for a in b %}{{ forloop.index }}{% else %}{{ loop.last }}{% endfor %}
+{% tablerow a in b %}{{ loop.index }}{% endtablerow %}

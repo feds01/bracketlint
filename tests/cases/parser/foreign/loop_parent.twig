@@ -1,0 +1,3 @@
+// run=pass, stage=check
+
+{% for a in b %}{% for c in a %}{{ loop.parent.loop.index }}{% endfor %}{{ loop.index }}{{ loop.parent }}{% endfor %}

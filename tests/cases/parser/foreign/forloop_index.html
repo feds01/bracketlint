@@ -1,0 +1,3 @@
+// run=pass, stage=check
+
+{% for a in b %}{{ forloop.index }}{% if forloop.rindex == 1 %}last{% endif %}{% endfor %}

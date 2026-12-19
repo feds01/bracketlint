@@ -1,0 +1,36 @@
+info: parsed module '$DIR/forloop_bound.jinja' as jinja:
+body
+├─generic_tag
+│ ├─name "macro"
+│ └─args
+│   └─arg
+│     └─call_expr
+│       ├─subject
+│       │ └─var_expr
+│       │   └─name "list"
+│       └─args
+│         ├─arg
+│         │ └─var_expr
+│         │   └─name "items"
+│         └─arg
+│           └─var_expr
+│             └─name "forloop"
+├─for
+│ ├─target
+│ │ └─name "a"
+│ ├─iterator
+│ │ └─var_expr
+│ │   └─name "items"
+│ └─loop_body
+│   └─body
+│     └─inline
+│       └─access_expr
+│         ├─subject
+│         │ └─var_expr
+│         │   └─name "forloop"
+│         └─field
+│           └─name "index"
+└─generic_tag
+  ├─name "endmacro"
+  └─args
+
