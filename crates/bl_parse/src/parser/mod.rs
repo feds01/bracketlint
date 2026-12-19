@@ -788,7 +788,22 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// [`doc`]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/doc.rb#L42-L46
     fn parse_ignored_markup(&mut self, tag: Keyword, in_if: bool) -> Option<ByteRange> {
         let dialect = self.options.dialect;
-        if !dialect.else_and_end_tags_ignore_markup() || self.exhausted() {
+        if !dialect.else_and_end_tags_ignore_markup() {
+            return None;
+        }
+
+        let range = self.skip_rest()?;
+        let markup = self._source.hunk(range).into();
+        let kind = ParseWarningKind::IgnoredMarkup { dialect, tag, markup, in_if };
+        self.add_warning(ParseWarning::new(kind, self.make_span(range)));
+
+        Some(range)
+    }
+
+    /// Skip the rest of the tag that the current frame is in, and return its
+    /// range, if there is any.
+    fn skip_rest(&mut self) -> Option<ByteRange> {
+        if self.exhausted() {
             return None;
         }
 
@@ -796,13 +811,8 @@ impl<'s, 'a> Parser<'s, 'a> {
         while self.has_token() {
             self.skip_token(); // `<token>` Skip each token of the rest.
         }
-        let range = start.join(self.previous_pos());
 
-        let markup = self._source.hunk(range).into();
-        let kind = ParseWarningKind::IgnoredMarkup { dialect, tag, markup, in_if };
-        self.add_warning(ParseWarning::new(kind, self.make_span(range)));
-
-        Some(range)
+        Some(start.join(self.previous_pos()))
     }
 
     /// Create an error at the current location.
@@ -1154,7 +1164,10 @@ impl<'s, 'a> Parser<'s, 'a> {
         let token = self.peek().copied().ok_or_else(|| self.make_unexpected_eof())?;
         self.skip_fast(TokenKind::Comment); // `<comment>` Skip the comment token.
 
-        Ok(self.node_with_joined_span(ast::Statement::Comment(ast::Comment {}), token.span))
+        Ok(self.node_with_joined_span(
+            ast::Statement::Comment(ast::Comment { block: None }),
+            token.span,
+        ))
     }
 
     fn parse_tag(&mut self) -> ParseResult<Option<AstNode<'a, ast::Statement<'a>>>> {
@@ -1259,12 +1272,12 @@ impl<'s, 'a> Parser<'s, 'a> {
                 }
                 Keyword::Raw => self.in_block(keyword, TagContext::Raw, |g| g.parse_raw_block()),
                 Keyword::Comment => self.in_block(keyword, TagContext::Comment, |g| {
-                    g.parse_comment_block(Keyword::EndComment)
+                    g.parse_comment_block(Keyword::Comment, Keyword::EndComment)
                 }),
                 // The lexer reads the contents of a Liquid `{% doc %}` block as
                 // text, so it is a comment that ends at `{% enddoc %}`.
                 Keyword::Doc => self.in_block(keyword, TagContext::Comment, |g| {
-                    g.parse_comment_block(Keyword::EndDoc)
+                    g.parse_comment_block(Keyword::Doc, Keyword::EndDoc)
                 }),
 
                 kwd if let Some(ctx) = self.tag_context()
@@ -3211,55 +3224,70 @@ impl<'s, 'a> Parser<'s, 'a> {
     fn parse_raw_block(&mut self) -> ParseResult<AstNode<'a, ast::Statement<'a>>> {
         let start = self.current_pos();
 
-        self.in_tree(Delimiter::Percent, None, |g| {
-            g.parse_token(TokenKind::Keyword(Keyword::Raw))
-        })?;
+        let ((), trim) =
+            self.in_tag(Delimiter::Percent, |g| g.parse_token(TokenKind::Keyword(Keyword::Raw)))?;
 
         // The lexer reads the contents of the block as text, so this only
         // finds the end of the block.
-        let (block_body, _, _) = self.parse_body_until_block_footer(
+        let (block_body, _, (end_trim, end_markup)) = self.parse_body_until_block_footer(
             start,
             Keyword::EndRaw,
             |kind| matches!(kind, TokenKind::Keyword(Keyword::EndRaw)),
             |g| {
                 g.skip_fast(TokenKind::Keyword(Keyword::EndRaw)); // `<endraw>` Skip the endraw token.
-
-                // The block is kept as it is written, so the rest of the tag
-                // needn't be held.
-                g.parse_ignored_markup(Keyword::EndRaw, false);
-                Ok(())
+                Ok((g.trim(), g.parse_ignored_markup(Keyword::EndRaw, false)))
             },
         )?;
 
-        Ok(self.node_with_joined_span(
-            ast::Statement::Tag(ast::Tag::Raw(ast::Raw { block_body })),
-            start,
-        ))
+        // The contents run from the opening tag to the closing one, with the
+        // whitespace around the statements of the body, which a dialect
+        // without raw blocks reads as tokens.
+        let (from, to) = (start.end() + 1, self.previous_pos().start());
+        let contents = (from < to).then(|| ByteRange::new(from, to - 1));
+
+        let trim = ast::TrimTag { start: trim, end: end_trim };
+        let raw =
+            self.node_with_joined_span(ast::Raw { block_body, contents, trim, end_markup }, start);
+        Ok(self.node_with_joined_span(ast::Statement::Tag(ast::Tag::Raw(raw)), start))
     }
 
-    /// Parse a block that isn't rendered, up to its `end` tag, e.g.
-    /// `{% endcomment %}`, which it must have, as any other block.
+    /// Parse a block that isn't rendered, which opens with the tag `name`, up
+    /// to its `end` tag, e.g. `{% endcomment %}`, which it must have, as any
+    /// other block.
     fn parse_comment_block(
         &mut self,
+        name: Keyword,
         end: Keyword,
     ) -> ParseResult<AstNode<'a, ast::Statement<'a>>> {
         let start = self.current_pos();
 
-        while let Some(token) = self.peek() {
+        // The text after the name, e.g. the note in Django's
+        // `{% comment "note" %}`, is kept as it is written.
+        let (markup, trim) = self.in_tag(Delimiter::Percent, |g| {
+            g.parse_token(TokenKind::Keyword(name))?;
+            Ok(g.skip_rest())
+        })?;
+
+        while let Some(token) = self.peek().copied() {
             // If it's a percent tree (and of length 1), then we can check if it's the end
             // of the block.
             if token.kind.is_tag_tree() {
                 let maybe_token = self.peek_raw(1).map(|tok| tok.kind);
                 if maybe_token == Some(TokenKind::Keyword(end)) {
-                    // The comment is kept as it is written, so the rest of the
-                    // tag needn't be held.
-                    self.in_tree(Delimiter::Percent, None, |g| {
+                    let (from, to) = (start.end() + 1, token.span.start());
+                    let contents = (from < to).then(|| ByteRange::new(from, to - 1));
+
+                    let (end_markup, end_trim) = self.in_tag(Delimiter::Percent, |g| {
                         g.parse_token(TokenKind::Keyword(end))?;
-                        g.parse_ignored_markup(end, false);
-                        Ok(())
+                        Ok(g.parse_ignored_markup(end, false))
                     })?;
 
-                    let comment = ast::Statement::Comment(ast::Comment {});
+                    let trim = ast::TrimTag { start: trim, end: end_trim };
+                    let block = self.node_with_joined_span(
+                        ast::CommentBlock { name, markup, contents, trim, end_markup },
+                        start,
+                    );
+                    let comment = ast::Statement::Comment(ast::Comment { block: Some(block) });
                     return Ok(self.node_with_joined_span(comment, start));
                 }
             }
@@ -3268,7 +3296,7 @@ impl<'s, 'a> Parser<'s, 'a> {
         }
 
         self.report_unclosed(start, end);
-        let comment = ast::Statement::Comment(ast::Comment {});
+        let comment = ast::Statement::Comment(ast::Comment { block: None });
         Ok(self.node_with_joined_span(comment, start))
     }
 

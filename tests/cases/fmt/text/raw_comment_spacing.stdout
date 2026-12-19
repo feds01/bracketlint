@@ -1,0 +1,12 @@
+Dear {{ name }},
+{% raw %}{{ product.title }}{% endraw %}
+  {% comment %}Not rendered{% endcomment %}
+{%- raw -%}
+  Kept:   {{   as_written   }}
+{%- endraw -%}
+{% comment %}  {{ x | upcase }}  {% endcomment note %}
+{% raw %}{% endraw %}{% comment %}{% endcomment %}
+{% doc %}
+  @param {string} name - The name to greet.
+{%- enddoc -%}
+
