@@ -9,6 +9,7 @@ pub mod pool;
 pub mod printing;
 pub mod range_map;
 pub mod stream;
+pub mod suggest;
 pub mod text;
 mod timers;
 pub mod tree_writing;

@@ -22,6 +22,7 @@ use bl_reporting::{
     HasDiagnosticsMut,
     inline::{InlineSnippet, note_on_span},
 };
+use bl_utils::suggest::closest;
 use derive_more::Deref;
 use strum::EnumCount;
 
@@ -3917,78 +3918,6 @@ fn ended_tag(name: &str) -> Option<&str> {
     name.strip_prefix("end").filter(|tag| !tag.is_empty())
 }
 
-/// The name of `names` that is closest to `name`, if it is close enough to be
-/// what was meant: one edit, such as a missing letter or two letters that are
-/// swapped, for every four letters of `name`, so that `upcse` is `upcase`, but
-/// `pluralize` isn't `urlize`. Of names that are as close, the first is picked.
-fn closest<'n>(name: &str, names: impl Iterator<Item = &'n str>) -> Option<&'n str> {
-    let edits = name.len() / 4;
-    if edits == 0 {
-        return None;
-    }
-
-    // Each letter that one name has more than the other is an edit, so a name
-    // whose length differs by more than that is too far without measuring it.
-    // An edit also adds a letter, takes one away, or changes one into another,
-    // so a name that is close enough has the letters of `name` but for at most
-    // two for each edit. Comparing them is quicker than measuring the distance,
-    // which most names are too far for.
-    let letters = |name: &str| name.bytes().fold(0u64, |set, byte| set | 1 << (byte % 64));
-    let own = letters(name);
-    names
-        .filter(|candidate| candidate.len().abs_diff(name.len()) <= edits)
-        .filter(|candidate| (own ^ letters(candidate)).count_ones() as usize <= 2 * edits)
-        .filter_map(|candidate| Some((distance(name, candidate, edits)?, candidate)))
-        .min_by_key(|&(distance, _)| distance)
-        .map(|(_, candidate)| candidate)
-}
-
-/// The edits that make `a` into `b`, each adding, taking away or changing a
-/// byte, or swapping two next to each other, if there are at most `most`: the
-/// optimal string alignment distance between them. A name in ASCII has a byte
-/// for each letter. It is measured a byte of `a` at a time, and stops once two
-/// of them in a row are too far from each start of `b`, as every byte after
-/// them is too.
-fn distance(a: &str, b: &str, most: usize) -> Option<usize> {
-    // The names are short, so the distances fit in bytes, on the stack.
-    const LONGEST: usize = 64;
-    let (a, b) = (a.as_bytes(), b.as_bytes());
-    if a.len() >= LONGEST || b.len() >= LONGEST {
-        return None;
-    }
-
-    // The distances from the starts of `a` that are one and two bytes shorter
-    // than the one in `row`, to each start of `b`.
-    let (mut before, mut last, mut row) = ([0u8; LONGEST], [0u8; LONGEST], [0u8; LONGEST]);
-    for (j, distance) in last.iter_mut().enumerate() {
-        *distance = j as u8;
-    }
-
-    let mut last_least = 0;
-    for i in 1..=a.len() {
-        row[0] = i as u8;
-        let mut least = row[0];
-        for j in 1..=b.len() {
-            let changed = u8::from(a[i - 1] != b[j - 1]);
-            let mut distance = (last[j] + 1).min(row[j - 1] + 1).min(last[j - 1] + changed);
-            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
-                distance = distance.min(before[j - 2] + 1);
-            }
-            row[j] = distance;
-            least = least.min(distance);
-        }
-
-        if usize::from(least) > most && usize::from(last_least) > most {
-            return None;
-        }
-        last_least = least;
-        (before, last, row) = (last, row, before);
-    }
-
-    let distance = usize::from(last[b.len()]);
-    (distance <= most).then_some(distance)
-}
-
 /// The whitespace control markers of `tag`, which are any of `markers` right
 /// inside its two character delimiters.
 ///
@@ -4018,19 +3947,5 @@ mod test_super {
 
         // Django has no markers.
         assert_eq!(tag_trim(b"{%- if x -%}", &[]), ast::TrimMarker::default());
-    }
-
-    #[test]
-    fn test_distance() {
-        assert_eq!(distance("upcase", "upcase", 1), Some(0));
-        assert_eq!(distance("upcse", "upcase", 1), Some(1));
-        assert_eq!(distance("upcaes", "upcase", 1), Some(1), "a swap is one edit");
-        assert_eq!(distance("ca", "abc", 3), Some(3), "a swapped pair isn't edited again");
-        assert_eq!(distance("pluralize", "urlize", 2), None);
-        assert_eq!(distance("pluralize", "urlize", 3), Some(3));
-        assert_eq!(distance("", "abc", 3), Some(3));
-
-        assert_eq!(closest("upcse", ["downcase", "upcase"].into_iter()), Some("upcase"));
-        assert_eq!(closest("pluralize", ["urlize"].into_iter()), None);
     }
 }

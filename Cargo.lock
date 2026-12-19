@@ -726,6 +726,7 @@ dependencies = [
  "bl_ast_utils",
  "bl_lexer",
  "bl_reporting",
+ "bl_utils",
  "bl_workspace",
  "crossbeam-channel",
  "derive_more",
@@ -813,6 +814,7 @@ dependencies = [
  "num-traits",
  "once_cell",
  "path-absolutize 4.0.1",
+ "rapidfuzz",
  "schemars",
  "serde",
  "serde_json",
@@ -1781,6 +1783,12 @@ name = "r-efi"
 version = "6.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
+
+[[package]]
+name = "rapidfuzz"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "270e04e5ea61d40841942bb15e451c29ee1618637bcf97fc7ede5dd4a9b1601b"
 
 [[package]]
 name = "rayon"
