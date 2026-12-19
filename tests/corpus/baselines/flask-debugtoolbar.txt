@@ -1,0 +1,16 @@
+ok            src/flask_debugtoolbar/templates/base.html
+ok            src/flask_debugtoolbar/templates/panels/config_vars.html
+ok            src/flask_debugtoolbar/templates/panels/g.html
+ok            src/flask_debugtoolbar/templates/panels/headers.html
+ok            src/flask_debugtoolbar/templates/panels/logger.html
+ok            src/flask_debugtoolbar/templates/panels/profiler.html
+ok            src/flask_debugtoolbar/templates/panels/request_vars.html
+ok            src/flask_debugtoolbar/templates/panels/route_list.html
+ok            src/flask_debugtoolbar/templates/panels/sqlalchemy.html
+ok            src/flask_debugtoolbar/templates/panels/sqlalchemy_error.html
+ok            src/flask_debugtoolbar/templates/panels/sqlalchemy_select.html
+ok            src/flask_debugtoolbar/templates/panels/template.html
+ok            src/flask_debugtoolbar/templates/panels/template_editor.html
+ok            src/flask_debugtoolbar/templates/panels/timer.html
+ok            src/flask_debugtoolbar/templates/panels/versions.html
+ok            src/flask_debugtoolbar/templates/redirect.html
