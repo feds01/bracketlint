@@ -1,0 +1,34 @@
+info: parsed module '$DIR/loop_variable_liquid_tag.liquid' as liquid:
+body
+└─liquid
+  └─body
+    ├─comment
+    └─for
+      ├─target
+      │ └─name "forloop"
+      ├─iterator
+      │ └─var_expr
+      │   └─name "b"
+      └─loop_body
+        └─body
+          ├─generic_tag
+          │ ├─name "echo"
+          │ └─args
+          │   └─arg
+          │     └─access_expr
+          │       ├─subject
+          │       │ └─var_expr
+          │       │   └─name "loop"
+          │       └─field
+          │         └─name "index"
+          └─generic_tag
+            ├─name "echo"
+            └─args
+              └─arg
+                └─access_expr
+                  ├─subject
+                  │ └─var_expr
+                  │   └─name "forloop"
+                  └─field
+                    └─name "counter"
+

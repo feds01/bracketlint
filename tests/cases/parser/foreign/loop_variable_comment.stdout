@@ -1,0 +1,19 @@
+info: parsed module '$DIR/loop_variable_comment.liquid' as liquid:
+body
+├─comment
+└─for
+  ├─target
+  │ └─name "a"
+  ├─iterator
+  │ └─var_expr
+  │   └─name "b"
+  └─loop_body
+    └─body
+      └─inline
+        └─access_expr
+          ├─subject
+          │ └─var_expr
+          │   └─name "loop"
+          └─field
+            └─name "index"
+
