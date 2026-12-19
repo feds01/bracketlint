@@ -8,6 +8,7 @@
 
 use std::cell::Cell;
 
+use bitflags::bitflags;
 use bl_arena::{Arena, ArenaVec};
 use bl_ast::{
     self as ast, AstNode, AstNodes, ByteRange, ForeignSyntax, Identifier, Keyword, SourceId, Span,
@@ -214,10 +215,6 @@ pub struct Parser<'s, 'a> {
     /// its token, see [Parser::mark_foreign]. An error at the token names it.
     foreign: Option<(ByteRange, ForeignSyntax)>,
 
-    /// Whether the template has loaded a library, whose tags bracketlint
-    /// doesn't know, see [Parser::warn_unknown_tag].
-    loads_library: bool,
-
     /// The contents of the tag that starts the `{% verbatim %}` block that the
     /// parser is in, e.g. `verbatim a`, see [Parser::track_verbatim].
     verbatim: Option<&'s str>,
@@ -225,16 +222,36 @@ pub struct Parser<'s, 'a> {
     /// The blocks in the current frame.
     blocks: Blocks,
 
-    /// The tokens of the whole source, which [Parser::binds] looks through.
+    /// The tokens of the whole source, which
+    /// [Parser::find_bound_loop_variables] looks through.
     tokens: &'s [Token],
 
-    /// Whether the parser is in the body of a `for` loop, which can read the
-    /// loop variable, see [Parser::warn_foreign_loop_variable].
-    in_loop: bool,
+    /// What the parser knows about the template and where it is in it.
+    flags: ParserFlags,
+}
 
-    /// Each name that [Parser::binds] has looked for, and whether the template
-    /// binds it, so that the tokens are looked through once for each name.
-    bound: Vec<(&'s str, bool)>,
+bitflags! {
+    /// What a [Parser] knows about the template and where it is in it.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    struct ParserFlags: u8 {
+        /// The template has loaded a library, whose tags bracketlint doesn't
+        /// know, see [Parser::warn_unknown_tag].
+        const LoadsLibrary = 1 << 0;
+
+        /// The parser is in the body of a `for` loop, which can read the loop
+        /// variable, see [Parser::warn_foreign_loop_variable].
+        const InLoop = 1 << 1;
+
+        /// The template has been looked through for the loop variables that it
+        /// binds, which the flags below are set for, see [Parser::binds].
+        const LookedForBound = 1 << 2;
+
+        /// The template binds the name of the dialect's own loop variable.
+        const BindsOwn = 1 << 3;
+
+        /// The template binds the name of another dialect's loop variable.
+        const BindsForeign = 1 << 4;
+    }
 }
 
 /// The blocks in a frame, which is the file's or a `{% liquid %}` tag's, whose
@@ -286,11 +303,9 @@ impl<'s, 'a> Parser<'s, 'a> {
             diagnostics,
             options,
             foreign: None,
-            loads_library: false,
             verbatim: None,
             tokens: stream,
-            in_loop: false,
-            bound: Vec::new(),
+            flags: ParserFlags::empty(),
             frame: ParseFrame::from_stream(stream, parent_span),
             blocks: Blocks::default(),
         }
@@ -553,7 +568,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// [Twig]: https://twig.symfony.com/doc/3.x/tags/index.html
     /// [`load`]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
     fn warn_unknown_tag(&mut self, token: Token) {
-        if self.loads_library || self.verbatim.is_some() {
+        if self.flags.contains(ParserFlags::LoadsLibrary) || self.verbatim.is_some() {
             return;
         }
 
@@ -660,25 +675,35 @@ impl<'s, 'a> Parser<'s, 'a> {
         }
     }
 
-    /// Whether the template could bind `name` itself, e.g. with
-    /// `{% assign loop = … %}`, `{% for loop in … %}`, `{% macro m(loop) %}`
-    /// or `{{ items|map(loop => …) }}`. A tag that bracketlint doesn't know can
-    /// bind a name too, so any tag that has the name counts, unless the name
-    /// is an attribute or has one there, e.g. `item.loop` or `loop.index`, or
-    /// the tag is in a `{% comment %}` block. The dialect's own loop variable
-    /// is read in tags, e.g. `{% assign outer = forloop %}`, so it only counts
-    /// as the target of a `for` loop. A name can be bound after it is read, so
-    /// this looks through the tokens of the whole source, once for each name.
-    fn binds(&mut self, name: &'s str) -> bool {
-        if let Some(&(_, bound)) = self.bound.iter().find(|(bound, _)| *bound == name) {
-            return bound;
+    /// Whether the template could bind `name`, which is the loop variable of
+    /// some dialect, itself. The template is looked through the first time.
+    fn binds(&mut self, name: &str) -> bool {
+        if !self.flags.contains(ParserFlags::LookedForBound) {
+            let bound = self.find_bound_loop_variables();
+            self.flags.insert(bound | ParserFlags::LookedForBound);
         }
 
+        let own = name == self.options.dialect.loop_variable();
+        self.flags.contains(if own { ParserFlags::BindsOwn } else { ParserFlags::BindsForeign })
+    }
+
+    /// Find the loop variables whose names the template could bind itself, e.g.
+    /// with `{% assign loop = … %}`, `{% for loop in … %}`,
+    /// `{% macro m(loop) %}` or `{{ items|map(loop => …) }}`. A tag that
+    /// bracketlint doesn't know can bind a name too, so any tag that has the
+    /// name counts, unless the name is an attribute or has one there, e.g.
+    /// `item.loop` or `loop.index`, or the tag is in a `{% comment %}` block.
+    /// The dialect's own loop variable is read in tags, e.g.
+    /// `{% assign outer = forloop %}`, so it only counts as the target of a
+    /// `for` loop. A name can be bound after it is read, so this looks through
+    /// the tokens of the whole source.
+    fn find_bound_loop_variables(&self) -> ParserFlags {
         let tokens = self.tokens;
         let kind = |index: usize| tokens.get(index).map(|token| token.kind);
-        let own = name == self.options.dialect.loop_variable();
+        let is_dot = |index| kind(index) == Some(TokenKind::Dot);
+        let own = self.options.dialect.loop_variable();
+        let mut bound = ParserFlags::empty();
         let mut in_comment = false;
-        let mut bound = false;
         let mut index = 0;
         while let Some(token) = tokens.get(index) {
             // The tokens of a tree come after it, those of any tree in it too.
@@ -703,25 +728,26 @@ impl<'s, 'a> Parser<'s, 'a> {
                     index
                 };
 
-                bound = (index + 1..=end).any(|index| {
-                    let is_dot = |index| kind(index) == Some(TokenKind::Dot);
+                // Each name that the tag could bind, or that an arrow follows.
+                let is_arrow = |index| kind(index) == Some(TokenKind::Arrow);
+                let names = (index + 1..=end).filter(|&index| {
                     kind(index) == Some(TokenKind::Ident)
-                        && (kind(index + 1) == Some(TokenKind::Arrow)
-                            || tag
-                                && !is_dot(index - 1)
-                                && !is_dot(index + 1)
-                                && (!own || index < targets))
-                        && self._source.hunk(tokens[index].span) == name
+                        && (is_arrow(index + 1) || tag && !is_dot(index - 1) && !is_dot(index + 1))
                 });
+
+                for index in names {
+                    let name = self._source.hunk(tokens[index].span);
+                    if name != own && Syntax::is_loop_variable(name) {
+                        bound.insert(ParserFlags::BindsForeign);
+                    } else if name == own && (is_arrow(index + 1) || index < targets) {
+                        bound.insert(ParserFlags::BindsOwn);
+                    }
+                }
             }
 
-            if bound {
-                break;
-            }
             index = end + 1;
         }
 
-        self.bound.push((name, bound));
         bound
     }
 
@@ -2160,7 +2186,7 @@ impl<'s, 'a> Parser<'s, 'a> {
         match token.kind {
             kind if kind.is_ident_like() => {
                 let field = self.parse_name()?;
-                if self.in_loop
+                if self.flags.contains(ParserFlags::InLoop)
                     && matches!(subject.body, ast::Expr::Var(_))
                     && Syntax::is_loop_variable_len(subject.range.len())
                 {
@@ -2460,15 +2486,15 @@ impl<'s, 'a> Parser<'s, 'a> {
         // is outside the loop.
         //
         // [`tablerowloop`]: https://shopify.github.io/liquid/tags/iteration/#tablerowloop-object
-        let in_loop = self.in_loop;
-        self.in_loop = kind == ast::LoopKind::For;
+        let in_loop = self.flags.contains(ParserFlags::InLoop);
+        self.flags.set(ParserFlags::InLoop, kind == ast::LoopKind::For);
         let body = self.parse_body_until_block_footer(
             start,
             end,
             |kind| matches!(kind, TokenKind::Keyword(kwd) if kwd == end || Some(kwd) == empty),
             footer,
         );
-        self.in_loop = in_loop;
+        self.flags.set(ParserFlags::InLoop, in_loop);
         let (loop_body, ending_token, ending) = body?;
 
         let (loop_empty, (empty_trim, empty_markup), (end_trim, end_markup)) =
@@ -3501,7 +3527,7 @@ impl<'s, 'a> Parser<'s, 'a> {
             //
             // [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
             if g.options.dialect.loads_libraries() {
-                g.loads_library = true;
+                g.flags.insert(ParserFlags::LoadsLibrary);
             }
 
             Ok(g.node_with_span(
