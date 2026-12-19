@@ -4,4 +4,5 @@ warning: `{% pageurl %}` isn't a tag in Django
 1 | {% pageurl page %}
   |    -------
   |
+  = help: if the project or its engine registers it, add `pageurl` to `tags` under `[django]` in `bracketlint.toml`
   = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect

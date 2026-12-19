@@ -4,4 +4,5 @@ warning: `{% frobnicate %}` isn't a tag in Liquid
 1 | {% frobnicate "a" %}x{% endfrobnicate %}
   |    ----------
   |
+  = help: if the project or its engine registers it, add `frobnicate` to `tags` under `[liquid]` in `bracketlint.toml`
   = note: this file is parsed as Liquid, from its `.liquid` extension

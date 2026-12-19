@@ -29,7 +29,8 @@
 //! A case can also set the template dialect to parse it in, e.g.
 //! `dialect=liquid`, as `--dialect` does. Otherwise it is parsed in the
 //! dialect that its extension names, e.g. `.liquid`, or as Django, like any
-//! `.html` file. It can set what it outputs, e.g. `markup=text`, as a
+//! `.html` file. It can set what it outputs, e.g. `markup=text`, and the tags
+//! that it has besides its dialect's own, e.g. `tags=schema section`, as a
 //! project's `bracketlint.toml` does.
 #![cfg(test)]
 
@@ -52,7 +53,7 @@ use bl_utils::{
     path::adjust_canonicalisation,
     stream::CompilerOutputStream,
 };
-use bl_workspace::{Workspace, WorkspaceBuilder, settings::Settings};
+use bl_workspace::{Workspace, WorkspaceBuilder, config::DialectConfig, settings::Settings};
 use bracketlint::commands;
 use tempfile::TempDir;
 
@@ -260,6 +261,10 @@ fn handle_test(test: TestingInput) {
     let files = vec![case.path.clone()];
     let mut settings = Settings::new(true, FixMode::Generate, false, test.metadata.dialect);
     settings.markup = test.metadata.markup;
+    for config in &mut settings.parser_settings.dialect_configs {
+        let tags = test.metadata.tags.items.clone();
+        *config = DialectConfig { tags }.sorted();
+    }
     let builder = WorkspaceBuilder::new()
         .with_settings(settings)
         .with_stdout(output_stream())

@@ -209,7 +209,7 @@ pub struct Parser<'s, 'a> {
 
     /// Any options that are supplied to the parser to alter
     /// its mode of operation.
-    options: ParseOptions,
+    options: ParseOptions<'s>,
 
     /// Syntax of another dialect that the parser stopped at, with the span of
     /// its token, see [Parser::mark_foreign]. An error at the token names it.
@@ -286,7 +286,7 @@ impl<'s, 'a> Parser<'s, 'a> {
         source: SpannedSource<'s>,
         stream: &'s [Token],
         diagnostics: &'s mut ParserDiagnostics,
-        options: ParseOptions,
+        options: ParseOptions<'s>,
     ) -> Self {
         // We compute the `parent_span` from the given stream.
         // If the stream has no tokens, then we assume that the
@@ -551,7 +551,8 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// has the dialect's own tags: [Django]'s built-in tags, [Jinja]'s, with
     /// the [`print`] that its parser takes and those of its [extensions],
     /// [Liquid]'s standard tags and its [`liquid`] tag, [Nunjucks]', with the
-    /// [`switch`] and [`ifAsync`] that its parser takes, and [Twig]'s. A Django
+    /// [`switch`] and [`ifAsync`] that its parser takes, and [Twig]'s. It also
+    /// has those that the project declares in `bracketlint.toml`. A Django
     /// template that loads a library with [`load`] could have any tag after
     /// it, as bracketlint doesn't know the library's tags. The tags in a
     /// `{% verbatim %}` block are text, see [Parser::track_verbatim].
@@ -599,8 +600,14 @@ impl<'s, 'a> Parser<'s, 'a> {
     }
 
     /// Whether the template has the tag `name`, see [Parser::warn_unknown_tag].
+    /// A tag that the project declares reads its own end tag, so it declares
+    /// that too.
     fn has_tag(&self, name: &str) -> bool {
+        let declared = &self.options.dialect_config.tags;
+
         has(self.options.dialect.tags(), name)
+            || has(declared, name)
+            || ended_tag(name).is_some_and(|tag| has(declared, tag))
     }
 
     /// Note whether the tag named `name` starts or ends a `{% verbatim %}`
@@ -3843,8 +3850,8 @@ impl<'s, 'a> Parser<'s, 'a> {
 
 /// Whether the sorted `names` have `name`, e.g. the tags of a dialect, see
 /// [ast::Dialect::tags].
-fn has(names: &[&str], name: &str) -> bool {
-    names.binary_search(&name).is_ok()
+fn has(names: &[impl AsRef<str>], name: &str) -> bool {
+    names.binary_search_by(|other| other.as_ref().cmp(name)).is_ok()
 }
 
 /// The tag that `name` ends, if it is an end tag, e.g. `if` for `endif`.

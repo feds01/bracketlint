@@ -4,4 +4,5 @@ warning: `{% liquid_tag %}` isn't a tag in Liquid
 6 | {% liquid_tag foo %}
   |    ----------
   |
+  = help: if the project or its engine registers it, add `liquid_tag` to `tags` under `[liquid]` in `bracketlint.toml`
   = note: this file is parsed as Liquid, from `--dialect liquid`

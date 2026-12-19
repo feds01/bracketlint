@@ -4,4 +4,5 @@ warning: `{% unless %}` isn't a tag in Jinja
 1 | {% unless user %}<p>{{ case.when }}</p>
   |    ------
   |
+  = help: if the project or its engine registers it, add `unless` to `tags` under `[jinja]` in `bracketlint.toml`
   = note: this file is parsed as Jinja, from `--dialect jinja`
