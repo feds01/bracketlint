@@ -1,0 +1,40 @@
+info: parsed module '$DIR/filter.liquid' as liquid:
+body
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "title"
+│   └─filter
+│     ├─name "upcse"
+│     └─args
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─filtered_expr
+│   │   ├─subject
+│   │   │ └─var_expr
+│   │   │   └─name "title"
+│   │   └─filter
+│   │     ├─name "upcase"
+│   │     └─args
+│   └─filter
+│     ├─name "frobnicate"
+│     └─args
+│       └─arg
+│         └─lit_expr
+│           └─int_lit 2
+└─inline
+  └─filtered_expr
+    ├─subject
+    │ └─filtered_expr
+    │   ├─subject
+    │   │ └─lit_expr
+    │   │   └─str_lit "x"
+    │   └─filter
+    │     ├─name "h"
+    │     └─args
+    └─filter
+      ├─name "t"
+      └─args
+

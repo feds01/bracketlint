@@ -1,0 +1,35 @@
+info: parsed module '$DIR/filter_nunjucks.html' as nunjucks:
+body
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─filtered_expr
+│   │   ├─subject
+│   │   │ └─var_expr
+│   │   │   └─name "data"
+│   │   └─filter
+│   │     ├─name "dump"
+│   │     └─args
+│   └─filter
+│     ├─name "safe"
+│     └─args
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "name"
+│   └─filter
+│     ├─name "d"
+│     └─args
+│       └─arg
+│         └─lit_expr
+│           └─str_lit "anonymous"
+└─inline
+  └─filtered_expr
+    ├─subject
+    │ └─var_expr
+    │   └─name "data"
+    └─filter
+      ├─name "dumpp"
+      └─args
+

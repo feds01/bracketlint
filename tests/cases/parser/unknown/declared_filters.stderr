@@ -1,0 +1,9 @@
+warning: `jsno` isn't a filter in Liquid
+ --> $DIR/declared_filters.liquid:2:14
+  |
+2 | {{ product | jsno }}
+  |              ----
+  |
+  = help: a filter with a similar name exists: `json`
+  = help: if the project or its engine registers it, add `jsno` to `filters` under `[liquid]` in `bracketlint.toml`
+  = note: this file is parsed as Liquid, from its `.liquid` extension
