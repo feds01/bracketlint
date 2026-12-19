@@ -1,0 +1,37 @@
+info: parsed module '$DIR/forloop_index.html' as django:
+body
+└─for
+  ├─target
+  │ └─name "a"
+  ├─iterator
+  │ └─var_expr
+  │   └─name "b"
+  └─loop_body
+    └─body
+      ├─inline
+      │ └─access_expr
+      │   ├─subject
+      │   │ └─var_expr
+      │   │   └─name "forloop"
+      │   └─field
+      │     └─name "index"
+      └─if
+        └─clauses
+          └─if_clause
+            ├─condition
+            │ └─bin_expr
+            │   ├─lhs
+            │   │ └─access_expr
+            │   │   ├─subject
+            │   │   │ └─var_expr
+            │   │   │   └─name "forloop"
+            │   │   └─field
+            │   │     └─name "rindex"
+            │   ├─operator `==`
+            │   └─rhs
+            │     └─lit_expr
+            │       └─int_lit 1
+            └─clause_body
+              └─body
+                └─text
+

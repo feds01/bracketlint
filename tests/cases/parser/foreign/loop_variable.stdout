@@ -1,0 +1,46 @@
+info: parsed module '$DIR/loop_variable.liquid' as liquid:
+body
+├─for
+│ ├─target
+│ │ └─name "a"
+│ ├─iterator
+│ │ └─var_expr
+│ │   └─name "b"
+│ └─loop_body
+│   └─body
+│     └─if
+│       └─clauses
+│         └─unless_clause
+│           ├─condition
+│           │ └─access_expr
+│           │   ├─subject
+│           │   │ └─var_expr
+│           │   │   └─name "loop"
+│           │   └─field
+│           │     └─name "last"
+│           └─clause_body
+│             └─body
+│               └─text
+└─for
+  ├─target
+  │ └─name "a"
+  ├─iterator
+  │ └─var_expr
+  │   └─name "b"
+  └─loop_body
+    └─body
+      ├─inline
+      │ └─access_expr
+      │   ├─subject
+      │   │ └─var_expr
+      │   │   └─name "loop"
+      │   └─field
+      │     └─name "revindex"
+      └─inline
+        └─access_expr
+          ├─subject
+          │ └─var_expr
+          │   └─name "loop"
+          └─field
+            └─name "depth"
+

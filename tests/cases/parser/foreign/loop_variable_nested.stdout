@@ -1,0 +1,67 @@
+info: parsed module '$DIR/loop_variable_nested.liquid' as liquid:
+body
+├─for
+│ ├─target
+│ │ └─name "a"
+│ ├─iterator
+│ │ └─var_expr
+│ │   └─name "b"
+│ └─loop_body
+│   └─body
+│     ├─tablerow
+│     │ ├─target
+│     │ │ └─name "c"
+│     │ ├─iterator
+│     │ │ └─var_expr
+│     │ │   └─name "a"
+│     │ └─loop_body
+│     │   └─body
+│     │     └─inline
+│     │       └─access_expr
+│     │         ├─subject
+│     │         │ └─var_expr
+│     │         │   └─name "loop"
+│     │         └─field
+│     │           └─name "index"
+│     └─inline
+│       └─access_expr
+│         ├─subject
+│         │ └─var_expr
+│         │   └─name "loop"
+│         └─field
+│           └─name "index"
+└─for
+  ├─target
+  │ └─name "a"
+  ├─iterator
+  │ └─var_expr
+  │   └─name "b"
+  └─loop_body
+    └─body
+      ├─for
+      │ ├─target
+      │ │ └─name "c"
+      │ ├─iterator
+      │ │ └─var_expr
+      │ │   └─name "a"
+      │ └─loop_body
+      │   └─body
+      │     └─inline
+      │       └─access_expr
+      │         ├─subject
+      │         │ └─access_expr
+      │         │   ├─subject
+      │         │   │ └─var_expr
+      │         │   │   └─name "forloop"
+      │         │   └─field
+      │         │     └─name "parentloop"
+      │         └─field
+      │           └─name "index"
+      └─inline
+        └─access_expr
+          ├─subject
+          │ └─var_expr
+          │   └─name "forloop"
+          └─field
+            └─name "index"
+

@@ -1,0 +1,3 @@
+// run=pass, stage=check
+
+{% macro list(items, forloop) %}{% for a in items %}{{ forloop.index }}{% endfor %}{% endmacro %}

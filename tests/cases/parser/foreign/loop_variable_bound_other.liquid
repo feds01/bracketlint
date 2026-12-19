@@ -1,0 +1,4 @@
+// run=pass, stage=check
+
+{% assign loop = c %}
+{% for a in b %}{{ loop.last }}{{ forloop.counter }}{% endfor %}

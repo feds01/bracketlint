@@ -1,0 +1,8 @@
+warning: `counter` isn't an attribute of `forloop` in Liquid
+ --> $DIR/forloop_counter.liquid:1:20
+  |
+1 | {% for a in b %}{{ forloop.counter }} of {{ forloop.length }}{% endfor %}
+  |                    ---------------
+  |
+  = help: `forloop.counter` is how Django writes `forloop.index`, pass `--dialect django` if this is a Django template
+  = note: this file is parsed as Liquid, from its `.liquid` extension

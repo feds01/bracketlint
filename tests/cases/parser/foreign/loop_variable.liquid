@@ -1,0 +1,4 @@
+// run=pass, stage=check
+
+{% for a in b %}{% unless loop.last %}, {% endunless %}{% endfor %}
+{% for a in b %}{{ loop.revindex }} {{ loop.depth }}{% endfor %}
