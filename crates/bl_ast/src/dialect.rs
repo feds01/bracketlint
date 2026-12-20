@@ -636,6 +636,19 @@ impl Dialect {
         matches!(self, Dialect::Jinja)
     }
 
+    /// Whether `...` unpacks a value into the sequence, mapping or call that
+    /// it is in, as in [Twig], e.g. `{...defaults, size: 2}` or
+    /// `max(...sizes)`. It is a prefix [operator] there, so it can start
+    /// any expression, as in `{{ ...attributes }}`, which a [component]
+    /// takes its attributes from.
+    ///
+    /// [Twig]: https://twig.symfony.com/doc/3.x/templates.html#other-operators
+    /// [operator]: https://github.com/twigphp/Twig/blob/v3.30.0/src/Extension/CoreExtension.php#L344
+    /// [component]: https://github.com/symfony/ux-twig-component/blob/v2.31.0/src/Twig/TwigPreLexer.php#L224-L227
+    pub fn has_spread_operator(self) -> bool {
+        matches!(self, Dialect::Twig)
+    }
+
     /// Whether a value can be an arrow function, as in [Twig], e.g.
     /// `x => x.name` or `(a, b) => a + b`, which filters such as `map` take.
     ///
@@ -654,10 +667,13 @@ impl Dialect {
     }
 
     /// Whether the name of a test can be two words, as Twig's [`same as`] and
-    /// [`divisible by`] are, e.g. `x is same as(false)`.
+    /// [`divisible by`] are, e.g. `x is same as(false)`, and as those that a
+    /// project registers can be, e.g. Craft's `instance of`. Twig's
+    /// [`Parser::getTest`] reads a second name after a test's as part of it.
     ///
     /// [`same as`]: https://twig.symfony.com/doc/3.x/tests/sameas.html
     /// [`divisible by`]: https://twig.symfony.com/doc/3.x/tests/divisibleby.html
+    /// [`Parser::getTest`]: https://github.com/twigphp/Twig/blob/v3.30.0/src/Parser.php#L541-L569
     pub fn has_two_word_tests(self) -> bool {
         matches!(self, Dialect::Twig)
     }
@@ -1347,8 +1363,14 @@ impl Dialect {
     /// `not a == b` is `(not a) == b` there and `not (a == b)` in the other
     /// dialects. The powers follow the same sources as
     /// [Dialect::infix_binding_power].
+    ///
+    /// The operand of [Twig]'s `...` is the rest of the expression, with any
+    /// operator, so `...a ?? b` is `...(a ?? b)`.
+    ///
+    /// [Twig]: https://github.com/twigphp/Twig/blob/v3.30.0/src/Extension/CoreExtension.php#L344
     pub fn prefix_binding_power(self, op: UnaryOp) -> u8 {
         match op {
+            UnaryOp::Spread => Dialect::CONDITIONAL_BINDING_POWER,
             UnaryOp::Neg => u8::MAX,
             UnaryOp::Not => match self {
                 Dialect::Django => 8,

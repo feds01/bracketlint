@@ -1,0 +1,9 @@
+// run=pass, stage=check, dialect=twig
+
+{{ ...attributes }}
+<twig:ea:Icon {{ ...attributes.nested('icon').defaults({name: icon}) }} />
+{{ ...action.attributes|attrs|filter(v => v is not null) }}
+{{ ...a ?? b ? c : d }}
+{% set sizes = [1, ...small, ...large] %}
+{% set options = {...defaults, size: 2, post, ...extra} %}
+{{ max(0, ...sizes) }}{{ 1..3 }}

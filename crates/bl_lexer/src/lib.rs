@@ -493,6 +493,14 @@ impl<'lex> Lexer<'lex> {
                         _ => TokenKind::Question,
                     },
                     '.' => match self.peek() {
+                        // The spread operator `...` in [Twig].
+                        //
+                        // [Twig]: https://twig.symfony.com/doc/3.x/templates.html#other-operators
+                        '.' if self.dialect.has_spread_operator() && self.peek_second() == '.' => {
+                            self.skip_ascii();
+                            self.skip_ascii();
+                            TokenKind::DotDotDot
+                        }
                         '.' => {
                             self.skip_ascii();
                             TokenKind::DotDot
