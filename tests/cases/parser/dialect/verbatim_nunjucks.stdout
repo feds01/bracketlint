@@ -1,0 +1,54 @@
+info: parsed module '$DIR/verbatim_nunjucks.njk' as nunjucks:
+body
+├─verbatim
+│ └─body
+│   └─text
+├─raw
+│ └─body
+│   └─text
+├─text
+├─inline
+│ └─var_expr
+│   └─name "after"
+├─text
+├─generic_tag
+│ ├─name "set"
+│ └─args
+│   └─arg
+│     ├─name "verbatim"
+│     └─lit_expr
+│       └─int_lit 1
+├─inline
+│ └─var_expr
+│   └─name "verbatim"
+├─for
+│ ├─target
+│ │ └─name "verbatim"
+│ ├─iterator
+│ │ └─var_expr
+│ │   └─name "xs"
+│ └─loop_body
+│   └─body
+│     └─if
+│       └─clauses
+│         └─if_clause
+│           ├─condition
+│           │ └─var_expr
+│           │   └─name "verbatim"
+│           └─clause_body
+│             └─body
+│               └─inline
+│                 └─filtered_expr
+│                   ├─subject
+│                   │ └─var_expr
+│                   │   └─name "verbatim"
+│                   └─filter
+│                     ├─name "upper"
+│                     └─args
+├─raw
+│ └─body
+│   └─text
+└─verbatim
+  └─body
+    └─text
+

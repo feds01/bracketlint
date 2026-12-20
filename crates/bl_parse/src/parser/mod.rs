@@ -59,6 +59,9 @@ pub(crate) enum TagContext {
     /// When the parser has encountered a `raw` block.
     Raw,
 
+    /// When the parser has encountered a `verbatim` block.
+    Verbatim,
+
     /// When the parser has encountered a `for` loop.
     For,
 
@@ -83,6 +86,7 @@ impl TagContext {
             | TagContext::With
             | TagContext::Comment
             | TagContext::Raw
+            | TagContext::Verbatim
             | TagContext::For
             | TagContext::Capture
             | TagContext::Guard => false,
@@ -235,10 +239,6 @@ pub struct Parser<'s, 'a> {
     /// What the template has loaded so far, see [Parser::load].
     context: Context<'a>,
 
-    /// The contents of the tag that starts the `{% verbatim %}` block that the
-    /// parser is in, e.g. `verbatim a`, see [Parser::track_verbatim].
-    verbatim: Option<&'s str>,
-
     /// The blocks in the current frame.
     blocks: Blocks,
 
@@ -324,7 +324,6 @@ impl<'s, 'a> Parser<'s, 'a> {
                 names: arena.vec(),
                 unknown: false,
             },
-            verbatim: None,
             tokens: stream,
             flags: ParserFlags::empty(),
             frame: ParseFrame::from_stream(stream, parent_span),
@@ -540,7 +539,8 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// - The tags of a block that is output as written, which are `raw` and
     ///   `endraw` in [Jinja][Jinja `raw`], [Liquid][Liquid `raw`] and
     ///   [Nunjucks][Nunjucks `raw`], and `verbatim` and `endverbatim` in
-    ///   [Django][Django `verbatim`] and [Twig][Twig `verbatim`].
+    ///   [Django][Django `verbatim`], [Nunjucks][Nunjucks `verbatim`] and
+    ///   [Twig][Twig `verbatim`].
     ///
     /// [Liquid `elsif`]: https://shopify.github.io/liquid/tags/control-flow/#elsif--else
     /// [Django `if`]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#if
@@ -551,6 +551,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// [Liquid `raw`]: https://shopify.github.io/liquid/tags/template/#raw
     /// [Nunjucks `raw`]: https://mozilla.github.io/nunjucks/templating.html#raw
     /// [Django `verbatim`]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#verbatim
+    /// [Nunjucks `verbatim`]: https://mozilla.github.io/nunjucks/templating.html#verbatim
     /// [Twig `verbatim`]: https://twig.symfony.com/doc/3.x/tags/verbatim.html
     ///
     /// Returns whether it warned.
@@ -575,8 +576,9 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// [`switch`] and [`ifAsync`] that its parser takes, and [Twig]'s. It also
     /// has those that the project declares in `bracketlint.toml`, and in
     /// Django, those of the libraries that it loads with [`load`], see
-    /// [Parser::load]. The tags in a `{% verbatim %}` block are text, see
-    /// [Parser::track_verbatim].
+    /// [Parser::load]. The lexer reads the contents of a `{% verbatim %}` block
+    /// as text, as it does a `{% raw %}` block's, so the tags in them aren't
+    /// checked.
     ///
     /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#built-in-tag-reference
     /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#list-of-control-structures
@@ -590,10 +592,6 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// [Twig]: https://twig.symfony.com/doc/3.x/tags/index.html
     /// [`load`]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
     fn warn_unknown_tag(&mut self, token: Token) {
-        if self.verbatim.is_some() {
-            return;
-        }
-
         let name = self._source.hunk(token.span);
 
         // The end tag of a tag that the template doesn't have is left out, as
@@ -648,46 +646,13 @@ impl<'s, 'a> Parser<'s, 'a> {
         self.context.names.iter().any(|&range| self._source.hunk(range) == name)
     }
 
-    /// Note whether the tag named `name` starts or ends a `{% verbatim %}`
-    /// block, whose contents are output as they are written in [Django],
-    /// [Nunjucks] and [Twig], so that the names in it aren't checked. As
-    /// [Django reads it][lexer], the block ends at the tag whose contents are
-    /// `end` and those of the tag that starts it, so `{% endverbatim a %}` ends
-    /// `{% verbatim a %}`.
-    ///
-    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#verbatim
-    /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#verbatim
-    /// [Twig]: https://twig.symfony.com/doc/3.x/tags/verbatim.html
-    /// [lexer]: https://github.com/django/django/blob/6.1.2/django/template/base.py#L445-L455
-    fn track_verbatim(&mut self, name: Token) {
-        let (dialect, name) = (self.options.dialect, self._source.hunk(name.span));
-        let Some(tag) = self.peek().copied() else { return };
-        if !dialect.has_verbatim_blocks() || (self.verbatim.is_none() && name != "verbatim") {
-            return;
-        }
-
-        // The tag's contents, without its delimiters, its whitespace control
-        // markers and the whitespace around them.
-        let markers = dialect.trim_markers();
-        let tag = self._source.hunk(tag.span);
-        let contents = tag.get(2..tag.len().saturating_sub(2)).unwrap_or_default();
-        let contents = contents.trim_matches(|c: char| c.is_whitespace() || markers.contains(&c));
-
-        match self.verbatim {
-            Some(start) if contents.strip_prefix("end") == Some(start) => self.verbatim = None,
-            None => self.verbatim = Some(contents),
-            Some(_) => {}
-        }
-    }
-
     /// Warn about a filter at `range` that the template doesn't have, which its
     /// engine rejects, unless the project or the engine registers it. The
     /// template has the dialect's own filters: [Django]'s built-in filters,
     /// [Jinja]'s, [Liquid]'s standard filters, [Nunjucks]' and [Twig]'s, with
     /// their aliases, such as Twig's [`e`]. It also has those that the project
     /// declares in `bracketlint.toml`, and in Django, those of the libraries
-    /// that it loads with [`load`], see [Parser::load]. The filters in a
-    /// `{% verbatim %}` block are text, see [Parser::track_verbatim].
+    /// that it loads with [`load`], see [Parser::load].
     ///
     /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#built-in-filter-reference
     /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#list-of-builtin-filters
@@ -699,8 +664,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     fn warn_unknown_filter(&mut self, range: ByteRange) {
         let (dialect, declared) = (self.options.dialect, &self.options.dialect_config.filters);
         let name = self._source.hunk(range);
-        if self.verbatim.is_some()
-            || dialect.has_filter(name)
+        if dialect.has_filter(name)
             || has(declared, name)
             || self.loads(name, |library| library.filters)
         {
@@ -949,10 +913,19 @@ impl<'s, 'a> Parser<'s, 'a> {
         let stream = self.frame.stream();
         let tag = stream[stream.partition_point(|token| token.span.start() < opening.start())];
         let line = matches!(tag.kind, TokenKind::Tree(Delimiter::Line, _));
-        let kind = ParseErrorKind::UnclosedTag {
-            opening: end.opening().expect("an end tag closes a block"),
-            end,
-            line,
+
+        // A named [Django] `verbatim` block, e.g. `{% verbatim a %}`, ends only
+        // at the end tag that names it too, which the error names.
+        //
+        // [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#verbatim
+        let kind = if end == Keyword::EndVerbatim
+            && self.options.dialect.has_named_verbatim_blocks()
+            && matches!(tag.kind, TokenKind::Tree(_, len) if len > 1)
+        {
+            ParseErrorKind::UnclosedNamedTag
+        } else {
+            let opening = end.opening().expect("an end tag closes a block");
+            ParseErrorKind::UnclosedTag { opening, end, line }
         };
         let error = self.make_err(kind, ExpectedItem::empty(), None, Some(opening));
         self.add_error(error);
@@ -1275,11 +1248,8 @@ impl<'s, 'a> Parser<'s, 'a> {
         // A tag named by a keyword is parsed as the keyword's tag, so only one
         // named by an identifier is checked. One that is another dialect's
         // spelling of a tag is warned about as that instead.
-        if token.kind == TokenKind::Ident {
-            self.track_verbatim(token);
-            if !foreign {
-                self.warn_unknown_tag(token);
-            }
+        if token.kind == TokenKind::Ident && !foreign {
+            self.warn_unknown_tag(token);
         }
 
         let statement = match token.kind {
@@ -1362,7 +1332,12 @@ impl<'s, 'a> Parser<'s, 'a> {
                 Keyword::Block => {
                     self.in_block(keyword, TagContext::Block, |g| g.parse_block_statement())
                 }
-                Keyword::Raw => self.in_block(keyword, TagContext::Raw, |g| g.parse_raw_block()),
+                Keyword::Raw => self.in_block(keyword, TagContext::Raw, |g| {
+                    g.parse_raw_block(Keyword::Raw, Keyword::EndRaw)
+                }),
+                Keyword::Verbatim => self.in_block(keyword, TagContext::Verbatim, |g| {
+                    g.parse_raw_block(Keyword::Verbatim, Keyword::EndVerbatim)
+                }),
                 Keyword::Comment => self.in_block(keyword, TagContext::Comment, |g| {
                     g.parse_comment_block(Keyword::Comment, Keyword::EndComment)
                 }),
@@ -3322,21 +3297,38 @@ impl<'s, 'a> Parser<'s, 'a> {
         Ok(self.node_with_span(ast::Name::new(ast::Identifier::from(0u32)), span))
     }
 
-    fn parse_raw_block(&mut self) -> ParseResult<AstNode<'a, ast::Statement<'a>>> {
+    /// Parse a block whose contents are output as they are written, which
+    /// opens with the tag `name`, `raw` or `verbatim`, up to its `end` tag.
+    fn parse_raw_block(
+        &mut self,
+        name: Keyword,
+        end: Keyword,
+    ) -> ParseResult<AstNode<'a, ast::Statement<'a>>> {
         let start = self.current_pos();
 
-        let ((), trim) =
-            self.in_tag(Delimiter::Percent, |g| g.parse_token(TokenKind::Keyword(Keyword::Raw)))?;
+        // A [Django] `verbatim` block can be named, e.g. `{% verbatim a %}`,
+        // and then its end tag names it too. The rest of each tag is kept as
+        // it is written, and isn't checked here: the lexer ends a block that
+        // it opens only at the end tag that names it.
+        //
+        // [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#verbatim
+        let named = name == Keyword::Verbatim && self.options.dialect.has_named_verbatim_blocks();
+
+        let (markup, trim) = self.in_tag(Delimiter::Percent, |g| {
+            g.parse_token(TokenKind::Keyword(name))?;
+            Ok(if named { g.skip_rest() } else { None })
+        })?;
 
         // The lexer reads the contents of the block as text, so this only
         // finds the end of the block.
         let (block_body, _, (end_trim, end_markup)) = self.parse_body_until_block_footer(
             start,
-            Keyword::EndRaw,
-            |kind| matches!(kind, TokenKind::Keyword(Keyword::EndRaw)),
+            end,
+            |kind| kind == TokenKind::Keyword(end),
             |g| {
-                g.skip_fast(TokenKind::Keyword(Keyword::EndRaw)); // `<endraw>` Skip the endraw token.
-                Ok((g.trim(), g.parse_ignored_markup(Keyword::EndRaw, false)))
+                g.skip_fast(TokenKind::Keyword(end)); // `<end>` Skip the end tag's name.
+                let markup = if named { g.skip_rest() } else { g.parse_ignored_markup(end, false) };
+                Ok((g.trim(), markup))
             },
         )?;
 
@@ -3347,8 +3339,8 @@ impl<'s, 'a> Parser<'s, 'a> {
         let contents = (from < to).then(|| ByteRange::new(from, to - 1));
 
         let trim = ast::TrimTag { start: trim, end: end_trim };
-        let raw =
-            self.node_with_joined_span(ast::Raw { block_body, contents, trim, end_markup }, start);
+        let raw = ast::Raw { name, markup, block_body, contents, trim, end_markup };
+        let raw = self.node_with_joined_span(raw, start);
         Ok(self.node_with_joined_span(ast::Statement::Tag(ast::Tag::Raw(raw)), start))
     }
 

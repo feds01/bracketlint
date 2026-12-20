@@ -1,0 +1,58 @@
+info: parsed module '$DIR/verbatim_django.html' as django:
+body
+├─verbatim
+│ └─body
+│   └─text
+├─verbatim
+│ ├─markup "myblock"
+│ ├─body
+│ │ └─text
+│ └─end_markup "myblock"
+├─verbatim
+│ ├─markup "two  words"
+│ ├─body
+│ │ └─text
+│ └─end_markup "two  words"
+├─text
+├─inline
+│ └─var_expr
+│   └─name "after"
+├─text
+├─for
+│ ├─target
+│ │ └─name "verbatim"
+│ ├─iterator
+│ │ └─var_expr
+│ │   └─name "xs"
+│ └─loop_body
+│   └─body
+│     └─if
+│       └─clauses
+│         └─if_clause
+│           ├─condition
+│           │ └─var_expr
+│           │   └─name "verbatim"
+│           └─clause_body
+│             └─body
+│               └─inline
+│                 └─var_expr
+│                   └─name "verbatim"
+└─set
+  ├─assignments
+  │ └─assignment
+  │   ├─name "verbatim"
+  │   └─lit_expr
+  │     └─int_lit 1
+  └─body
+    └─inline
+      └─filtered_expr
+        ├─subject
+        │ └─var_expr
+        │   └─name "verbatim"
+        └─filter
+          ├─name "default"
+          └─args
+            └─arg
+              └─lit_expr
+                └─int_lit 2
+

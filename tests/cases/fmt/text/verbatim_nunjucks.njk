@@ -1,0 +1,9 @@
+// run=pass, stage=fmt, markup=text
+
+Total: {%verbatim%}
+  {{ x | currency }}
+  {% if user %}
+  {{ a ? b : c }}
+{%endverbatim%}
+  Raw: {%raw%}{{ y }}{%endraw%}
+Nested: {%verbatim%}{% verbatim %}{%- endverbatim %}{% endverbatim%}{%endverbatim%}

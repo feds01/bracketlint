@@ -286,6 +286,18 @@ pub enum Keyword {
     /// `endguard` - Ends a `guard` block. The lexer only makes this keyword at
     /// the start of a tag too
     EndGuard,
+    /// `verbatim` - Begins a block that is output as it is written, as `raw`
+    /// does, in Django, Nunjucks and Twig. The lexer only makes this keyword
+    /// at the start of a tag, so that `verbatim` is still a name elsewhere
+    /// ```django
+    /// {% verbatim %}
+    ///     {{ this will not be parsed }}
+    /// {% endverbatim %}
+    /// ```
+    Verbatim,
+    /// `endverbatim` - Ends a `verbatim` block. The lexer only makes this
+    /// keyword at the start of a tag too
+    EndVerbatim,
 }
 impl Keyword {
     pub fn identifier_like(&self) -> bool {
@@ -325,6 +337,7 @@ impl Keyword {
             Keyword::EndTableRow => Keyword::TableRow,
             Keyword::EndCapture => Keyword::Capture,
             Keyword::EndGuard => Keyword::Guard,
+            Keyword::EndVerbatim => Keyword::Verbatim,
             _ => return None,
         })
     }
