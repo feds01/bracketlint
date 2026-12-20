@@ -8,6 +8,7 @@ use strum::{Display, EnumString, IntoStaticStr, VariantArray};
 use crate::{
     BinOp, UnaryOp,
     keywords::{Keyword, KeywordTable},
+    names::NameSet,
 };
 
 /// A list of names, written as words, e.g. `names![else endif if]`, so that a
@@ -902,7 +903,7 @@ impl Dialect {
     /// [`switch`]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/parser.js#L532-L535
     /// [`ifAsync`]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/parser.js#L608-L639
     /// [Twig]: https://twig.symfony.com/doc/3.x/tags/index.html
-    pub fn tags(self) -> &'static [&'static str] {
+    pub const fn tags(self) -> &'static [&'static str] {
         match self {
             Dialect::Django => names![
                 autoescape block comment csp_nonce_attr csrf_token cycle debug elif else empty
@@ -935,6 +936,25 @@ impl Dialect {
         }
     }
 
+    /// Whether `name` is one of the dialect's own tags, see [Dialect::tags].
+    pub fn has_tag(self, name: &str) -> bool {
+        // Each dialect's tags are in a set of their own, built at compile time.
+        static DJANGO: NameSet = NameSet::new(Dialect::Django.tags());
+        static JINJA: NameSet = NameSet::new(Dialect::Jinja.tags());
+        static LIQUID: NameSet = NameSet::new(Dialect::Liquid.tags());
+        static NUNJUCKS: NameSet = NameSet::new(Dialect::Nunjucks.tags());
+        static TWIG: NameSet = NameSet::new(Dialect::Twig.tags());
+
+        let tags = match self {
+            Dialect::Django => &DJANGO,
+            Dialect::Jinja => &JINJA,
+            Dialect::Liquid => &LIQUID,
+            Dialect::Nunjucks => &NUNJUCKS,
+            Dialect::Twig => &TWIG,
+        };
+        tags.contains(name)
+    }
+
     /// The dialect's own filters, sorted: [Django]'s built-in filters,
     /// [Jinja]'s, with their aliases `d`, `e` and `count`, [Liquid]'s standard
     /// filters, [Nunjucks]', with `d` and `e`, and [Twig]'s, with [`e`]. A
@@ -947,7 +967,7 @@ impl Dialect {
     /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#builtin-filters
     /// [Twig]: https://twig.symfony.com/doc/3.x/filters/index.html
     /// [`e`]: https://twig.symfony.com/doc/3.x/filters/escape.html
-    pub fn filters(self) -> &'static [&'static str] {
+    pub const fn filters(self) -> &'static [&'static str] {
         match self {
             Dialect::Django => names![
                 add addslashes capfirst center cut date default default_if_none dictsort
@@ -991,6 +1011,27 @@ impl Dialect {
                 url_encode
             ],
         }
+    }
+
+    /// Whether `name` is one of the dialect's own filters, see
+    /// [Dialect::filters].
+    pub fn has_filter(self, name: &str) -> bool {
+        // Each dialect's filters are in a set of their own, built at compile
+        // time.
+        static DJANGO: NameSet = NameSet::new(Dialect::Django.filters());
+        static JINJA: NameSet = NameSet::new(Dialect::Jinja.filters());
+        static LIQUID: NameSet = NameSet::new(Dialect::Liquid.filters());
+        static NUNJUCKS: NameSet = NameSet::new(Dialect::Nunjucks.filters());
+        static TWIG: NameSet = NameSet::new(Dialect::Twig.filters());
+
+        let filters = match self {
+            Dialect::Django => &DJANGO,
+            Dialect::Jinja => &JINJA,
+            Dialect::Liquid => &LIQUID,
+            Dialect::Nunjucks => &NUNJUCKS,
+            Dialect::Twig => &TWIG,
+        };
+        filters.contains(name)
     }
 
     /// Whether a template loads libraries of tags and filters, as [Django]'s
@@ -1721,7 +1762,13 @@ mod test_super {
 
     #[test]
     fn test_tags() {
-        let has = |dialect: Dialect, tag| dialect.tags().binary_search(&tag).is_ok();
+        for &dialect in Dialect::ALL {
+            for tag in dialect.tags() {
+                assert!(dialect.has_tag(tag), "`{tag}` in {dialect}");
+            }
+        }
+
+        let has = Dialect::has_tag;
 
         assert!(has(Dialect::Django, "csrf_token"));
         assert!(has(Dialect::Jinja, "trans"));
@@ -1739,7 +1786,13 @@ mod test_super {
 
     #[test]
     fn test_filters() {
-        let has = |dialect: Dialect, filter| dialect.filters().binary_search(&filter).is_ok();
+        for &dialect in Dialect::ALL {
+            for filter in dialect.filters() {
+                assert!(dialect.has_filter(filter), "`{filter}` in {dialect}");
+            }
+        }
+
+        let has = Dialect::has_filter;
 
         assert!(has(Dialect::Django, "default_if_none"));
         assert!(has(Dialect::Jinja, "d"));
