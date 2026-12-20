@@ -1720,6 +1720,35 @@ pub struct Library {
     pub filters: &'static [&'static str],
 }
 
+/// A set of the libraries that ship with Django, the only dialect that has any,
+/// with a bit for each by its position in [Dialect::libraries].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LibrarySet(u16);
+
+const _: () = assert!(DJANGO_LIBRARIES.len() <= u16::BITS as usize);
+
+impl LibrarySet {
+    /// Add the library that is loaded by `name`, e.g. `humanize`. Returns
+    /// whether Django has such a library.
+    pub fn insert(&mut self, name: &str) -> bool {
+        let position = DJANGO_LIBRARIES.iter().position(|library| library.name == name);
+        self.0 |= position.map_or(0, |position| 1 << position);
+        position.is_some()
+    }
+
+    /// Iterate over the libraries in the set.
+    pub fn iter(self) -> impl Iterator<Item = &'static Library> {
+        let mut left = self.0;
+        std::iter::from_fn(move || {
+            // Take the lowest bit that is left, so that this ends right away
+            // for the many templates that load no library.
+            let position = (left != 0).then(|| left.trailing_zeros() as usize)?;
+            left &= left - 1;
+            Some(&DJANGO_LIBRARIES[position])
+        })
+    }
+}
+
 /// The libraries that ship with Django, see [Dialect::libraries].
 const DJANGO_LIBRARIES: &[Library] = &[
     Library {
@@ -1863,6 +1892,11 @@ mod test_super {
             assert!(sorted(library.filters), "the filters of `{}`", library.name);
         }
         assert_eq!(Dialect::Liquid.libraries(), None);
+
+        let mut loaded = LibrarySet::default();
+        assert!(loaded.insert("tz") && loaded.insert("humanize") && loaded.insert("tz"));
+        assert!(!loaded.insert("wagtailcore_tags"));
+        assert!(loaded.iter().map(|library| library.name).eq(["humanize", "tz"]));
     }
 
     #[test]
