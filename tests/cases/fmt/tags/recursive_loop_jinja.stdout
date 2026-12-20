@@ -1,0 +1,13 @@
+<ul>
+    {%- for item in menu if item.visible recursive -%}
+        <li>{{ item.title }}{% if item.children %}
+                <ul>
+                    {{ loop(item.children) }}
+                </ul>
+            {% endif %}
+        </li>
+    {%- endfor %}
+</ul>
+{% for item in menu recursive %}
+    {{ item }}{% endfor %}
+

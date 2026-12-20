@@ -1,0 +1,7 @@
+error: unexpectedly encountered an identifier
+ --> $DIR/recursive_loop_nunjucks.njk:1:21
+  |
+1 | {% for item in menu recursive %}{{ item }}{% endfor %}
+  |                     ---------
+  |
+  = note: this file is parsed as Nunjucks, from its `.njk` extension

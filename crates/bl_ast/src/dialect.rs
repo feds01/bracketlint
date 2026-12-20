@@ -365,6 +365,24 @@ impl Dialect {
         matches!(self, Dialect::Twig)
     }
 
+    /// Whether `keyword` can name an argument of a call, e.g. the `for` in
+    /// `label(for="name")`. In [Jinja], any name before a `=` does. [Nunjucks]
+    /// and [Twig] read an expression before it, which any keyword other than
+    /// their operators is a name in.
+    ///
+    /// [Jinja]: https://github.com/pallets/jinja/blob/3.1.6/src/jinja2/parser.py#L908-L917
+    /// [Nunjucks]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/parser.js#L1238-L1246
+    /// [Twig]: https://github.com/twigphp/Twig/blob/v3.30.0/src/ExpressionParser/Infix/ArgumentsTrait.php#L55-L72
+    pub fn keyword_names_call_arg(self, keyword: Keyword) -> bool {
+        use Keyword::*;
+        match self {
+            Dialect::Jinja => true,
+            Dialect::Nunjucks => !matches!(keyword, Not),
+            Dialect::Twig => !matches!(keyword, And | Or | Not | In | Is),
+            Dialect::Django | Dialect::Liquid => false,
+        }
+    }
+
     /// Whether an argument of a call can be unpacked into several, as in
     /// [Jinja]: the items of `*args` into positional arguments, and the pairs of
     /// `**kwargs` into named ones, e.g. `url_for('.export', **request.args)`.
@@ -694,6 +712,17 @@ impl Dialect {
     ///
     /// [Jinja]: https://github.com/pallets/jinja/blob/3.1.6/src/jinja2/parser.py#L245-L246
     pub fn loop_filter_takes_operators(self) -> bool {
+        matches!(self, Dialect::Jinja)
+    }
+
+    /// Whether a `for` loop can be `recursive`, as in [Jinja], whose body then
+    /// calls `loop` to loop over the children of an item, e.g.
+    /// `{% for item in menu recursive %}`. The word comes after the loop's
+    /// [filter], if it has one.
+    ///
+    /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#for
+    /// [filter]: https://github.com/pallets/jinja/blob/3.1.6/src/jinja2/parser.py#L245-L247
+    pub fn has_recursive_loops(self) -> bool {
         matches!(self, Dialect::Jinja)
     }
 

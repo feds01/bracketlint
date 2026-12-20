@@ -1,0 +1,5 @@
+// run=pass, stage=check, dialect=jinja
+
+{% for item in menu recursive %}{{ loop(item.children) }}{% endfor %}
+{% for item in menu + extra if item.visible recursive %}{{ item }}{% else %}None{% endfor %}
+{% for recursive in recursive %}{{ recursive }}{% endfor %}

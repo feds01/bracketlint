@@ -1209,6 +1209,7 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
             iterator,
             guard,
             reverse_modifier,
+            recursive,
             params,
             loop_body,
             loop_empty,
@@ -1252,6 +1253,10 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
             if let Some(guard) = guard {
                 this.push_hunk(" if ");
                 this.visit_tag_expr(guard.ast_ref())?;
+            }
+
+            if *recursive {
+                this.push_hunk(" recursive");
             }
 
             Ok(())

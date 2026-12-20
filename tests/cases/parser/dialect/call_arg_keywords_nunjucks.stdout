@@ -1,0 +1,17 @@
+info: parsed module '$DIR/call_arg_keywords_nunjucks.njk' as nunjucks:
+body
+└─inline
+  └─call_expr
+    ├─subject
+    │ └─var_expr
+    │   └─name "label"
+    └─args
+      ├─arg
+      │ ├─name "for"
+      │ └─lit_expr
+      │   └─str_lit "username"
+      └─arg
+        ├─name "if"
+        └─lit_expr
+          └─int_lit 1
+
