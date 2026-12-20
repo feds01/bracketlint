@@ -4,5 +4,6 @@ warning: `{% get_admin_log %}` isn't a tag in Django
 1 | {% get_admin_log 10 as admin_log for_user user %}
   |    -------------
   |
+  = help: `{% get_admin_log %}` is in Django's `log` library, load it with `{% load log %}`
   = help: if the project or its engine registers it, add `get_admin_log` to `tags` under `[django]` in `bracketlint.toml`
   = note: this file is parsed as Django, from `--dialect django`

@@ -58,6 +58,11 @@ impl<'a, T> ArenaVec<'a, T> {
         self.vec.is_empty()
     }
 
+    /// Iterate over the items of the list.
+    pub fn iter(&self) -> std::slice::Iter<'_, T> {
+        self.vec.iter()
+    }
+
     /// The items of the list, as a slice in the arena.
     pub fn into_slice(self) -> &'a [T] {
         self.vec.into_bump_slice()
