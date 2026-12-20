@@ -628,6 +628,16 @@ define_tree! {
         pub index: Child!(Expr),
     }
 
+    /// A lookup of the variable that a value names, i.e. `["product"]` in
+    /// [Liquid], see [crate::Dialect::has_bare_lookups].
+    ///
+    /// [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/parser.rb#L56-L63
+    #[derive(Clone, Debug, PartialEq)]
+    #[node]
+    pub struct LookupExpr {
+        pub name: Child!(Expr),
+    }
+
     /// A range of integers, i.e. `(1..n)` in [Liquid].
     ///
     /// [Liquid]: https://shopify.github.io/liquid/tags/iteration/#range
@@ -688,6 +698,7 @@ define_tree! {
         MacroCall(Child!(MacroCallExpr)),
         Access(AccessExpr),
         Index(IndexExpr),
+        Lookup(LookupExpr),
         FilteredExpr(FilteredExpr),
         Path(PathExpr),
         Unparsed(UnparsedExpr)
@@ -1032,6 +1043,9 @@ define_tree! {
         /// The else clause.
         pub otherwise: OptionalChild!(Body),
 
+        /// The clauses after the else clause, see [LateClause].
+        pub late: Children!(LateClause),
+
         /// The whitespace control of the `{% else %}` and `{% endif %}` tags.
         pub else_trim: TrimMarker,
         pub end_trim: TrimMarker,
@@ -1118,6 +1132,9 @@ define_tree! {
         pub branches: Children!(When),
         pub otherwise: OptionalChild!(Body),
 
+        /// The clauses after the else clause, see [LateClause].
+        pub late: Children!(LateClause),
+
         /// The whitespace control of the `{% case %}`, `{% else %}` and
         /// `{% endcase %}` tags.
         pub trim: TrimTag,
@@ -1139,6 +1156,25 @@ define_tree! {
     pub struct When {
         pub values: Children!(Expr),
         pub clause_body: Child!(Body),
+        pub trim: TrimMarker,
+    }
+
+    /// A clause after the `{% else %}` of an `if`, `unless` or `case` block,
+    /// which only Liquid can have, and which is likely a mistake, see
+    /// [crate::Dialect::clauses_can_follow_else].
+    #[derive(Clone, Debug, PartialEq)]
+    #[node]
+    pub struct LateClause {
+        /// The name of the clause's tag, which is [Keyword::Elif],
+        /// [Keyword::When] or [Keyword::Else].
+        pub name: Keyword,
+
+        /// The condition of an `elsif`, or the values of a `when`.
+        pub values: Children!(Expr),
+        pub clause_body: Child!(Body),
+
+        /// The text after the name of the tag, unless there is none.
+        pub markup: Option<ByteRange>,
         pub trim: TrimMarker,
     }
 

@@ -1,0 +1,7 @@
+// run=pass, stage=check, dialect=liquid
+
+{{ ["product"].title }}
+{{ [name][0] | upcase }}
+{% assign title = ["product"].title %}
+{% for item in [nil] %}{{ item }}{% else %}none{% endfor %}
+{% if [name] == "a" %}{{ [["nested"]] }}{% endif %}
