@@ -15,7 +15,7 @@ ok            src/oscar/templates/oscar/basket/partials/basket_quick.html
 ok            src/oscar/templates/oscar/basket/partials/basket_totals.html
 ok            src/oscar/templates/oscar/catalogue/browse.html
 ok            src/oscar/templates/oscar/catalogue/category.html
-unstable      src/oscar/templates/oscar/catalogue/detail.html
+ok            src/oscar/templates/oscar/catalogue/detail.html
 ok            src/oscar/templates/oscar/catalogue/partials/add_to_basket_form.html
 ok            src/oscar/templates/oscar/catalogue/partials/add_to_basket_form_compact.html
 ok            src/oscar/templates/oscar/catalogue/partials/add_to_wishlist.html
