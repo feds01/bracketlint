@@ -5,6 +5,7 @@ pub mod ast;
 mod dialect;
 mod keywords;
 mod location;
+mod names;
 mod source;
 
 pub use ast::*;
