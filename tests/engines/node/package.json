@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "liquidjs": "10.31.0",
+    "nunjucks": "3.2.4"
+  }
+}

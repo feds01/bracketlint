@@ -1,0 +1,5 @@
+[
+  {},
+  {"scopeLabel": "docs", "blueprint": {"name": "B", "description": "D", "agentBriefing": "Brief."}, "variantHint": "v1", "items": [{"name": "a", "use": "b"}, {"name": "c"}]},
+  {"fallback": true, "blueprint": {"name": "B"}, "done": true}
+]

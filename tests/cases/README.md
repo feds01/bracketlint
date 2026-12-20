@@ -18,6 +18,16 @@ A `stage=fmt` case that passes is also formatted a second time, which has to
 give the same output, as the corpus in `tests/corpus` checks of real-world
 templates.
 
+## Data to render a case with
+
+Formatting a `markup=text` template doesn't change what it outputs. To check
+that of a `stage=fmt` case, put a `.json` file next to it with a list of the
+variables to render it with, e.g. `[{ "media": true }, { "media": false }]`. The
+tests in `tests/engines` then render the case with each item of the list, before
+and after it is formatted, in the engine of its dialect: LiquidJS, Nunjucks,
+Jinja, Django or Twig. Give a case enough items to render each branch of its
+blocks.
+
 ## `unsupported/` directories
 
 An `unsupported/` directory holds **valid** templates that bracketlint doesn't

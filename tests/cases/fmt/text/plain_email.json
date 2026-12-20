@@ -1,0 +1,4 @@
+[
+  {"user": {"name": "ada"}},
+  {"user": {"name": "ada"}, "orders": [{"id": 1, "total": "2.00"}, {"id": 2, "total": "3.50"}]}
+]
