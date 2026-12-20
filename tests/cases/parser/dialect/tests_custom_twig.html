@@ -1,0 +1,9 @@
+// run=pass, stage=check, dialect=twig
+
+{% if element is instance of('craft\\base\\Element') %}{% endif %}
+{{ (element ?? null) is not instance of('Element') ? a : b }}
+{% if element is instance of class and other %}{% endif %}
+{% if element is fully loaded and other is fully loaded %}{% endif %}
+{{ element is fully loaded ? a : b }}
+{% if a is defined matches b %}{% endif %}
+{% if a is defined and b is empty or c is defined xor d %}{% endif %}

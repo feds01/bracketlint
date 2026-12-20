@@ -4,7 +4,7 @@ ok            src/templates/_components/auth/methods/TOTP/form.twig
 ok            src/templates/_components/auth/methods/TOTP/setup.twig
 ok            src/templates/_components/elementactions/SetStatus/trigger.twig
 ok            src/templates/_components/fieldtypes/Addresses/settings.twig
-parse-error   src/templates/_components/fieldtypes/Assets/input.twig
+ok            src/templates/_components/fieldtypes/Assets/input.twig
 ok            src/templates/_components/fieldtypes/Assets/settings.twig
 ok            src/templates/_components/fieldtypes/ContentBlock/settings.twig
 ok            src/templates/_components/fieldtypes/Date/settings.twig
