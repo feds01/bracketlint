@@ -14,7 +14,9 @@ use bl_utils::{
     pool::{self, map_in_parallel},
     stream_write, stream_writeln, timed,
 };
-use bl_workspace::{Member, Workspace, config::DialectConfig, resolver::find_files_in_paths};
+use bl_workspace::{
+    Member, Workspace, config::DialectConfig, resolver::find_files_in_paths, settings::Settings,
+};
 use log::{Level, debug, warn};
 
 use super::{FileError, read_members, sort_files};
@@ -79,8 +81,8 @@ pub fn fmt(files: &[PathBuf], workspace: &mut Workspace) -> Result<FormatResults
 
     debug!("found {} files", files.len());
 
-    let options =
-        FormatterOptions { markup: workspace.settings.markup, ..FormatterOptions::default() };
+    let Settings { markup, layout, .. } = workspace.settings;
+    let options = FormatterOptions { markup, layout, ..FormatterOptions::default() };
     let fix_mode = workspace.settings.linter_settings.fix_mode;
     let mut counts = FormatCounts::default();
     let mut parse_diagnostics = Reports::default();

@@ -29,8 +29,9 @@
 //! A case can also set the template dialect to parse it in, e.g.
 //! `dialect=liquid`, as `--dialect` does. Otherwise it is parsed in the
 //! dialect that its extension names, e.g. `.liquid`, or as Django, like any
-//! `.html` file. It can set what it outputs, e.g. `markup=text`, and the tags
-//! and filters that it has besides its dialect's own, e.g. `tags=schema` and
+//! `.html` file. It can set what it outputs, e.g. `markup=text`, where the tags
+//! of its blocks go in text, e.g. `layout=blocks`, and the tags and filters
+//! that it has besides its dialect's own, e.g. `tags=schema` and
 //! `filters=json slugify`, as a project's `bracketlint.toml` does.
 #![cfg(test)]
 
@@ -41,11 +42,12 @@ use std::{
 };
 
 use bl_ast::Dialect;
+use bl_fmt::FormatterOptions;
 use bl_lints::settings::FixMode;
 use bl_reporting::{Report, Reporter};
 use bl_testing_internal::{
     TestingInput,
-    metadata::{HandleWarnings, StageKind, TestResult, strip_config_line},
+    metadata::{HandleWarnings, StageKind, TestMetadata, TestResult, strip_config_line},
 };
 use bl_testing_macros::generate_tests;
 use bl_utils::{
@@ -261,6 +263,7 @@ fn handle_test(test: TestingInput) {
     let files = vec![case.path.clone()];
     let mut settings = Settings::new(true, FixMode::Generate, false, test.metadata.dialect);
     settings.markup = test.metadata.markup;
+    settings.layout = test.metadata.layout;
     for config in &mut settings.parser_settings.dialect_configs {
         let (tags, filters) = (&test.metadata.tags.items, &test.metadata.filters.items);
         *config = DialectConfig { tags: tags.clone(), filters: filters.clone() }.sorted();
@@ -305,8 +308,9 @@ fn assert_formats_stably(test: &TestingInput, case: &CaseCopy) {
     let dialect =
         test.metadata.dialect.or_else(|| Dialect::from_path(&case.path)).unwrap_or_default();
 
-    let markup = test.metadata.markup;
-    let format = |contents: &str| match corpus::check::format(dialect, markup, contents) {
+    let TestMetadata { markup, layout, .. } = test.metadata;
+    let options = FormatterOptions { markup, layout, ..Default::default() };
+    let format = |contents: &str| match corpus::check::format(dialect, options, contents) {
         Ok(formatted) => formatted,
         Err(outcome) => panic!("`{}` failed to format: {:?}", test.path.display(), outcome.error),
     };

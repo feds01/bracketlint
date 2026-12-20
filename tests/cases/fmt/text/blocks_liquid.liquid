@@ -1,0 +1,17 @@
+// run=pass, stage=fmt, markup=text, layout=blocks
+
+- Org logo: url "x", target "org"
+{% if media %}- Customer logo: from your search, target "target"{% else %}- Customer logo: from the list below, target "target"{% endif %}
+- Static URL: that URL, target "static"
+- Use the exact keys.{% if media %}
+- An entry names its asset.
+
+## MEDIA
+
+Search with `searchMedia`.{% endif %}
+
+{% for item in items %}{% unless item.hidden %}* {{item.name}}{% endunless %}{% else %}None.{% endfor %}
+Tone: {% case tone %}{% when "warm", "kind" %}friendly{% when "dry" %}plain{% else %}neutral{% endcase %}.
+{% capture 'greeting' %}Hi {% if name %}{{name}}{% elsif media %}all{% endif %}!{% endcapture %}{{ greeting }}
+{% assign total = items | size %}{% if total > 1 %}{% assign last = items | last %}Last: {{ last.name }}{% endif %}
+{% raw %}{% if kept %}as written{% endif %}{% endraw %}{% if media %}a{% endif %}{% comment %}{% if b %}c{% endif %}{% endcomment %}

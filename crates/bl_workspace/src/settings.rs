@@ -11,7 +11,7 @@ use bl_ast::Dialect;
 use bl_lints::settings::FixMode;
 use globset::{Glob, GlobSet, GlobSetBuilder};
 
-use crate::config::{DialectConfig, Markup, ProjectConfig};
+use crate::config::{DialectConfig, Layout, Markup, ProjectConfig};
 
 #[derive(Debug, Clone, PartialEq, PartialOrd, Eq, Ord)]
 pub enum FilePattern {
@@ -219,6 +219,10 @@ pub struct Settings {
     /// What the templates output, which decides what the formatter can change
     /// between their tags.
     pub markup: Markup,
+
+    /// Where the formatter puts the tags of the blocks in templates that output
+    /// text.
+    pub layout: Layout,
 }
 
 impl Settings {
@@ -239,16 +243,19 @@ impl Settings {
             file_resolver: FileResolverSettings::new(),
             linter_settings: LinterSettings { fix_mode },
             markup: Markup::default(),
+            layout: Layout::default(),
         }
     }
 
     /// The settings, with those that the project's `bracketlint.toml` sets.
     pub fn with_project(mut self, project: ProjectConfig) -> Self {
-        let ProjectConfig { dialect, markup, django, jinja, liquid, nunjucks, twig } = project;
+        let ProjectConfig { dialect, markup, layout, django, jinja, liquid, nunjucks, twig } =
+            project;
         self.parser_settings.project_dialect = dialect;
         let configs = [django, jinja, liquid, nunjucks, twig];
         self.parser_settings.dialect_configs = configs.map(DialectConfig::sorted);
         self.markup = markup;
+        self.layout = layout;
         self
     }
 
