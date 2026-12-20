@@ -9,7 +9,7 @@ use std::{
 };
 
 use bl_ast::Dialect;
-use bl_workspace::config::Markup;
+use bl_workspace::config::{Layout, Markup};
 use itertools::{Itertools, peek_nth};
 use quote::{ToTokens, quote};
 
@@ -157,6 +157,10 @@ pub struct TestMetadata {
     /// What the test case outputs, as a project's `bracketlint.toml` sets it.
     pub markup: Markup,
 
+    /// Where the tags of the blocks go in a test case that outputs text, as a
+    /// project's `bracketlint.toml` sets it.
+    pub layout: Layout,
+
     /// The tags that the test case has besides its dialect's own, as a
     /// project's `bracketlint.toml` declares them.
     pub tags: TestArgs,
@@ -176,6 +180,7 @@ impl ToTokens for TestMetadata {
             skip,
             dialect,
             markup,
+            layout,
             tags,
             filters,
         } = &self;
@@ -192,6 +197,8 @@ impl ToTokens for TestMetadata {
         };
         let markup: quote::__private::TokenStream =
             format!("::bl_workspace::config::Markup::{markup:?}").parse().unwrap();
+        let layout: quote::__private::TokenStream =
+            format!("::bl_workspace::config::Layout::{layout:?}").parse().unwrap();
 
         tokens.extend(quote! ( TestMetadata {
             completion: #completion,
@@ -201,6 +208,7 @@ impl ToTokens for TestMetadata {
             skip: #skip,
             dialect: #dialect,
             markup: #markup,
+            layout: #layout,
             tags: #tags,
             filters: #filters
         }))
@@ -231,6 +239,9 @@ pub struct TestMetadataBuilder {
     /// What the test case outputs.
     markup: Markup,
 
+    /// Where the tags of the blocks go in a test case that outputs text.
+    layout: Layout,
+
     /// The tags that the test case has besides its dialect's own.
     tags: TestArgs,
 
@@ -249,6 +260,7 @@ impl TestMetadataBuilder {
             args: TestArgs::new(),
             dialect: None,
             markup: Markup::default(),
+            layout: Layout::default(),
             tags: TestArgs::new(),
             filters: TestArgs::new(),
         }
@@ -296,6 +308,12 @@ impl TestMetadataBuilder {
         self
     }
 
+    /// Set where the tags of the blocks go in the test case.
+    pub fn with_layout(&mut self, layout: Layout) -> &mut Self {
+        self.layout = layout;
+        self
+    }
+
     /// Specify the tags that the test case has besides its dialect's own.
     pub fn with_tags(&mut self, tags: TestArgs) -> &mut Self {
         self.tags = tags;
@@ -321,6 +339,7 @@ impl TestMetadataBuilder {
             skip: self.skip,
             dialect: self.dialect,
             markup: self.markup,
+            layout: self.layout,
             tags: self.tags,
             filters: self.filters,
         }
@@ -476,6 +495,15 @@ pub fn parse_test_case_metadata(path: &PathBuf) -> Result<ParsedMetadata, io::Er
                     }
                     "text" => {
                         builder.with_markup(Markup::Text);
+                    }
+                    _ => warnings.push(ParseWarning::unrecognised_value(key, value)),
+                },
+                "layout" => match value.as_str() {
+                    "source" => {
+                        builder.with_layout(Layout::Source);
+                    }
+                    "blocks" => {
+                        builder.with_layout(Layout::Blocks);
                     }
                     _ => warnings.push(ParseWarning::unrecognised_value(key, value)),
                 },

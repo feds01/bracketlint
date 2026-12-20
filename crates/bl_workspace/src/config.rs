@@ -3,6 +3,7 @@
 //! ```toml
 //! dialect = "jinja"
 //! markup = "text"
+//! layout = "blocks"
 //!
 //! [jinja]
 //! tags = ["cache"]
@@ -37,6 +38,21 @@ pub enum Markup {
     Text,
 }
 
+/// Where the formatter puts the tags of the blocks, e.g. an `if`, in templates
+/// that output [Markup::Text]. It lays out the blocks of [Markup::Html] itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Layout {
+    /// Where the source has them.
+    #[default]
+    Source,
+
+    /// Each on a line of its own, and that of an `extends`. A `-` next to its
+    /// delimiters, as in `{%- if x -%}`, trims the line breaks that this adds,
+    /// so that the template outputs the same.
+    Blocks,
+}
+
 /// The settings in a project's `bracketlint.toml`. Any that it leaves out
 /// keeps its default.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
@@ -50,6 +66,10 @@ pub struct ProjectConfig {
     /// What the templates output.
     #[serde(default)]
     pub markup: Markup,
+
+    /// Where the tags of the blocks go in templates that output text.
+    #[serde(default)]
+    pub layout: Layout,
 
     /// The settings of the Django templates, under `[django]`.
     #[serde(default)]
@@ -138,10 +158,12 @@ mod tests {
     fn settings_default_when_left_out() {
         assert_eq!(ProjectConfig::parse("").unwrap(), ProjectConfig::default());
 
-        let config = ProjectConfig::parse("dialect = \"jinja\"\nmarkup = \"text\"\n").unwrap();
+        let config = "dialect = \"jinja\"\nmarkup = \"text\"\nlayout = \"blocks\"\n";
+        let config = ProjectConfig::parse(config).unwrap();
         let expected = ProjectConfig {
             dialect: Some(Dialect::Jinja),
             markup: Markup::Text,
+            layout: Layout::Blocks,
             ..Default::default()
         };
         assert_eq!(config, expected);
@@ -171,6 +193,9 @@ mod tests {
     fn unknown_settings_and_values_are_errors() {
         let error = ProjectConfig::parse("markup = \"markdown\"").unwrap_err().to_string();
         assert!(error.contains("unknown variant `markdown`"), "{error}");
+
+        let error = ProjectConfig::parse("layout = \"lines\"").unwrap_err().to_string();
+        assert!(error.contains("unknown variant `lines`"), "{error}");
 
         let error = ProjectConfig::parse("dialects = \"jinja\"").unwrap_err().to_string();
         assert!(error.contains("unknown field `dialects`"), "{error}");

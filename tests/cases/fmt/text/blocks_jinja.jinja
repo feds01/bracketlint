@@ -1,0 +1,10 @@
+// run=pass, stage=fmt, markup=text, layout=blocks
+
+{% for message in messages %}{% if message.role == "user" %}User: {{message.content}}{% elif message.role == "tool" %}Tool: {{ message.content }}{% else %}Other.{% endif %}
+{% else %}No messages.{% endfor %}
+{% block rules %}Rules:{% for rule in rules if rule %}
+- {{ rule }}{% endfor %}{% endblock %}
+{% set n = rules|length %}{% if n %}{% set s = "s" %}{{ n }} rule{{ s }}{% endif %}
+a{%+ if n +%}b{%+ endif +%}c
+{% with x = 1 %}{{ x }}{% endwith %}{# note #}{% if n %}d{% endif %}{# note #}
+{% macro kept(a) %}{% if a %}a{% endif %}{% endmacro %}{{ kept(1) }}
