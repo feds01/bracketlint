@@ -1,0 +1,8 @@
+warning: `intcomma` isn't a filter in Django
+ --> $DIR/filter_django.html:1:53
+  |
+1 | {{ value|default_if_none:""|force_escape }}{{ value|intcomma }}
+  |                                                     --------
+  |
+  = help: if the project or its engine registers it, add `intcomma` to `filters` under `[django]` in `bracketlint.toml`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect

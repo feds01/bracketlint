@@ -22,6 +22,7 @@ use bl_reporting::{
     HasDiagnosticsMut,
     inline::{InlineSnippet, note_on_span},
 };
+use bl_utils::suggest::closest;
 use derive_more::Deref;
 use strum::EnumCount;
 
@@ -593,7 +594,8 @@ impl<'s, 'a> Parser<'s, 'a> {
     #[cold]
     #[inline(never)]
     fn add_unknown_tag(&mut self, name: &str, token: Token) {
-        let unknown = UnknownName { dialect: self.options.dialect, name: name.into() };
+        let unknown =
+            UnknownName { dialect: self.options.dialect, name: name.into(), suggestion: None };
         let warning =
             ParseWarning::new(ParseWarningKind::UnknownTag(unknown), self.make_span(token.span));
         self.add_warning(warning);
@@ -640,6 +642,54 @@ impl<'s, 'a> Parser<'s, 'a> {
             None => self.verbatim = Some(contents),
             Some(_) => {}
         }
+    }
+
+    /// Warn about a filter at `range` that the template doesn't have, which its
+    /// engine rejects, unless the project or the engine registers it. The
+    /// template has the dialect's own filters: [Django]'s built-in filters,
+    /// [Jinja]'s, [Liquid]'s standard filters, [Nunjucks]' and [Twig]'s, with
+    /// their aliases, such as Twig's [`e`]. It also has those that the project
+    /// declares in `bracketlint.toml`. A Django template that loads a library
+    /// with [`load`] could have any filter after it, as bracketlint doesn't
+    /// know the library's filters. The filters in a `{% verbatim %}` block are
+    /// text, see [Parser::track_verbatim].
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#built-in-filter-reference
+    /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#list-of-builtin-filters
+    /// [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/standardfilters.rb#L63-L1000
+    /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#builtin-filters
+    /// [Twig]: https://twig.symfony.com/doc/3.x/filters/index.html
+    /// [`e`]: https://twig.symfony.com/doc/3.x/filters/escape.html
+    /// [`load`]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
+    fn warn_unknown_filter(&mut self, range: ByteRange) {
+        let (dialect, declared) = (self.options.dialect, &self.options.dialect_config.filters);
+        let name = self._source.hunk(range);
+        if self.flags.contains(ParserFlags::LoadsLibrary)
+            || self.verbatim.is_some()
+            || has(dialect.filters(), name)
+            || has(declared, name)
+        {
+            return;
+        }
+
+        self.add_unknown_filter(name, range);
+    }
+
+    /// Add the warning about the filter at `range`, named `name`, which the
+    /// template doesn't have, see [Parser::warn_unknown_filter]. Few filters
+    /// are unknown, so the warning is built out of line, away from the check.
+    #[cold]
+    #[inline(never)]
+    fn add_unknown_filter(&mut self, name: &str, range: ByteRange) {
+        let (dialect, declared) = (self.options.dialect, &self.options.dialect_config.filters);
+
+        let filters = dialect.filters().iter().copied().chain(declared.iter().map(String::as_str));
+        let suggestion = closest(name, filters).map(Into::into);
+
+        let unknown = UnknownName { dialect, name: name.into(), suggestion };
+        let warning =
+            ParseWarning::new(ParseWarningKind::UnknownFilter(unknown), self.make_span(range));
+        self.add_warning(warning);
     }
 
     /// Warn about a read of the attribute at `attribute` of the name at
@@ -2252,6 +2302,7 @@ impl<'s, 'a> Parser<'s, 'a> {
         subject_span: ByteRange,
     ) -> ParseResult<AstNode<'a, ast::Filter<'a>>> {
         let name = self.parse_name()?;
+        let mut foreign = false;
 
         // A filter takes its arguments in parentheses in [Jinja], [Nunjucks]
         // and [Twig], e.g. `join(', ')`, as a call does.
@@ -2279,12 +2330,20 @@ impl<'s, 'a> Parser<'s, 'a> {
                 }
             } else if let Some(TokenKind::Comma | TokenKind::Colon) = self.peek_kind() {
                 self.stop_at_foreign(Syntax::FilterArgLists);
+                foreign = true;
             }
 
             self.nodes_with_joined_span(args, start)
         } else {
             AstNodes::empty(subject_span)
         };
+
+        // A filter whose arguments are another dialect's list of them is
+        // reported as that instead, as is a tag that is named as another
+        // dialect names one of its tags.
+        if !foreign {
+            self.warn_unknown_filter(name.range());
+        }
 
         Ok(self.node_with_joined_span(ast::Filter { name, args }, subject_span))
     }

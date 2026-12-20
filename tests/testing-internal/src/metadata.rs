@@ -160,11 +160,25 @@ pub struct TestMetadata {
     /// The tags that the test case has besides its dialect's own, as a
     /// project's `bracketlint.toml` declares them.
     pub tags: TestArgs,
+
+    /// The filters that the test case has besides its dialect's own, as a
+    /// project's `bracketlint.toml` declares them.
+    pub filters: TestArgs,
 }
 
 impl ToTokens for TestMetadata {
     fn to_tokens(&self, tokens: &mut quote::__private::TokenStream) {
-        let TestMetadata { stage, completion, warnings, args, skip, dialect, markup, tags } = &self;
+        let TestMetadata {
+            stage,
+            completion,
+            warnings,
+            args,
+            skip,
+            dialect,
+            markup,
+            tags,
+            filters,
+        } = &self;
         let args = args.clone();
 
         let stage: quote::__private::TokenStream = format!("StageKind::{stage:?}").parse().unwrap();
@@ -187,7 +201,8 @@ impl ToTokens for TestMetadata {
             skip: #skip,
             dialect: #dialect,
             markup: #markup,
-            tags: #tags
+            tags: #tags,
+            filters: #filters
         }))
     }
 }
@@ -218,6 +233,9 @@ pub struct TestMetadataBuilder {
 
     /// The tags that the test case has besides its dialect's own.
     tags: TestArgs,
+
+    /// The filters that the test case has besides its dialect's own.
+    filters: TestArgs,
 }
 
 impl TestMetadataBuilder {
@@ -232,6 +250,7 @@ impl TestMetadataBuilder {
             dialect: None,
             markup: Markup::default(),
             tags: TestArgs::new(),
+            filters: TestArgs::new(),
         }
     }
 
@@ -283,6 +302,12 @@ impl TestMetadataBuilder {
         self
     }
 
+    /// Specify the filters that the test case has besides its dialect's own.
+    pub fn with_filters(&mut self, filters: TestArgs) -> &mut Self {
+        self.filters = filters;
+        self
+    }
+
     /// Build the [TestMetadata], defaulting to the specified defaults
     /// for any missing property.
     pub fn build(self) -> TestMetadata {
@@ -297,6 +322,7 @@ impl TestMetadataBuilder {
             dialect: self.dialect,
             markup: self.markup,
             tags: self.tags,
+            filters: self.filters,
         }
     }
 }
@@ -456,6 +482,9 @@ pub fn parse_test_case_metadata(path: &PathBuf) -> Result<ParsedMetadata, io::Er
                 // The names are separated by spaces, as in `args`.
                 "tags" => {
                     builder.with_tags(value.split(' ').map(|s| s.to_string()).collect());
+                }
+                "filters" => {
+                    builder.with_filters(value.split(' ').map(|s| s.to_string()).collect());
                 }
                 _ => {
                     warnings.push(ParseWarning::unrecognised_key(key));

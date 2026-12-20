@@ -31,6 +31,10 @@ pub enum ParseWarningKind {
     /// the project registers it, see [Dialect::tags].
     UnknownTag(UnknownName),
 
+    /// A filter that the template doesn't have, which is likely a typo, unless
+    /// the project registers it, see [Dialect::filters].
+    UnknownFilter(UnknownName),
+
     /// A `{# #}` in a dialect without such comments, where it is text, see
     /// [Syntax::HashComments](bl_ast::Syntax::HashComments).
     HashComment(ForeignSyntax),
@@ -66,38 +70,54 @@ pub enum ParseWarningKind {
     },
 }
 
-/// A tag that a template doesn't have.
+/// The name of a tag or a filter that a template doesn't have.
 #[derive(Debug, Clone)]
 pub struct UnknownName {
     /// The dialect that the template is parsed in.
     pub dialect: Dialect,
 
-    /// The name, as it is written, e.g. `frobnicate`.
+    /// The name, as it is written, e.g. `upcse`.
     pub name: Box<str>,
+
+    /// The filter that the template has whose name is closest to it, if it is
+    /// close enough to be what was meant, e.g. `upcase`. A tag has none.
+    pub suggestion: Option<Box<str>>,
 }
 
 impl UnknownName {
-    /// The report of the warning about the tag at `span`. Its help says how
-    /// the project declares the tag. A template can have many of these
-    /// warnings, so the report is built by joining its strings, which is
-    /// quicker than formatting them, with room for its note, see
-    /// [note_dialect](crate::diagnostics::note_dialect).
-    fn report(&self, span: Span) -> Report {
-        let UnknownName { dialect, name } = self;
+    /// The report of the warning about the name at `span`, which its title
+    /// shows between `quotes`, and which is a `kind` of name, e.g. `tag`, that
+    /// a project declares as one of its `names`, e.g. `tags`. Its help says
+    /// the name that was likely meant, and how the project declares the name.
+    /// A template can have many of these warnings, so the report is built by
+    /// joining its strings, which is quicker than formatting them, with room
+    /// for its note, see [note_dialect](crate::diagnostics::note_dialect).
+    fn report(&self, span: Span, quotes: [&str; 2], kind: &str, names: &str) -> Report {
+        let UnknownName { dialect, name, suggestion } = self;
+        let [open, close] = quotes;
+        let help =
+            |message| ReportElement::Note(ReportNote { label: ReportNoteKind::Help, message });
 
-        let mut contents = Vec::with_capacity(3);
+        let mut contents = Vec::with_capacity(4);
         contents.push(ReportElement::CodeBlock(ReportCodeBlock::new(span, "")));
-        let message = [
-            "if the project or its engine registers it, add `",
-            name,
-            "` to `tags` under `[",
-            dialect.name(),
-            "]` in `bracketlint.toml`",
-        ]
-        .concat();
-        contents.push(ReportElement::Note(ReportNote { label: ReportNoteKind::Help, message }));
+        if let Some(suggestion) = suggestion {
+            let similar = ["a ", kind, " with a similar name exists: `", suggestion, "`"];
+            contents.push(help(similar.concat()));
+        }
+        contents.push(help(
+            [
+                "if the project or its engine registers it, add `",
+                name,
+                "` to `",
+                names,
+                "` under `[",
+                dialect.name(),
+                "]` in `bracketlint.toml`",
+            ]
+            .concat(),
+        ));
 
-        let title = ["`{% ", name, " %}` isn't a tag in ", dialect.title()].concat();
+        let title = [open, name, close, " isn't a ", kind, " in ", dialect.title()].concat();
         Report { kind: ReportKind::Warning, title, error_code: None, contents }
     }
 }
@@ -112,10 +132,15 @@ impl From<ParseWarning> for Reports {
     fn from(warning: ParseWarning) -> Self {
         let ParseWarning { kind, span } = warning;
 
-        // A template can have many tags that it doesn't have, so the reports
+        // A template can have many names that it doesn't have, so the reports
         // about them are built on their own, see [UnknownName::report].
         let kind = match kind {
-            ParseWarningKind::UnknownTag(unknown) => return vec![unknown.report(span)],
+            ParseWarningKind::UnknownTag(unknown) => {
+                return vec![unknown.report(span, ["`{% ", " %}`"], "tag", "tags")];
+            }
+            ParseWarningKind::UnknownFilter(unknown) => {
+                return vec![unknown.report(span, ["`", "`"], "filter", "filters")];
+            }
             kind => kind,
         };
 
@@ -135,7 +160,9 @@ impl From<ParseWarning> for Reports {
                     .add_span(span)
                     .add_help(foreign.help());
             }
-            ParseWarningKind::UnknownTag(_) => unreachable!("an unknown tag is reported above"),
+            ParseWarningKind::UnknownTag(_) | ParseWarningKind::UnknownFilter(_) => {
+                unreachable!("an unknown name is reported above")
+            }
             ParseWarningKind::HashComment(foreign) => {
                 report
                     .title(format!("`{{# #}}` isn't a comment in {}", foreign.dialect.title()))

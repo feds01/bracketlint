@@ -30,8 +30,8 @@
 //! `dialect=liquid`, as `--dialect` does. Otherwise it is parsed in the
 //! dialect that its extension names, e.g. `.liquid`, or as Django, like any
 //! `.html` file. It can set what it outputs, e.g. `markup=text`, and the tags
-//! that it has besides its dialect's own, e.g. `tags=schema section`, as a
-//! project's `bracketlint.toml` does.
+//! and filters that it has besides its dialect's own, e.g. `tags=schema` and
+//! `filters=json slugify`, as a project's `bracketlint.toml` does.
 #![cfg(test)]
 
 use std::{
@@ -262,8 +262,8 @@ fn handle_test(test: TestingInput) {
     let mut settings = Settings::new(true, FixMode::Generate, false, test.metadata.dialect);
     settings.markup = test.metadata.markup;
     for config in &mut settings.parser_settings.dialect_configs {
-        let tags = test.metadata.tags.items.clone();
-        *config = DialectConfig { tags }.sorted();
+        let (tags, filters) = (&test.metadata.tags.items, &test.metadata.filters.items);
+        *config = DialectConfig { tags: tags.clone(), filters: filters.clone() }.sorted();
     }
     let builder = WorkspaceBuilder::new()
         .with_settings(settings)
