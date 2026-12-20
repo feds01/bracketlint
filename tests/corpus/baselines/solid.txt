@@ -6,8 +6,8 @@ ok            test/solid/integration/scenarios/blank-block-if/input.liquid
 ok            test/solid/integration/scenarios/blank-block-tablerow/input.liquid
 ok            test/solid/integration/scenarios/blank-whitespace/input.liquid
 ok            test/solid/integration/scenarios/break/input.liquid
-parse-error   test/solid/integration/scenarios/capture/input.liquid
-parse-error   test/solid/integration/scenarios/case/input.liquid
+ok            test/solid/integration/scenarios/capture/input.liquid
+ok            test/solid/integration/scenarios/case/input.liquid
 parse-error   test/solid/integration/scenarios/comment/input.liquid
 ok            test/solid/integration/scenarios/continue/input.liquid
 ok            test/solid/integration/scenarios/cycle/input.liquid
@@ -24,7 +24,7 @@ ok            test/solid/integration/scenarios/for/067/input.liquid
 ok            test/solid/integration/scenarios/for/input.liquid
 ok            test/solid/integration/scenarios/hash-pairs/input.liquid
 ok            test/solid/integration/scenarios/if-assign/input.liquid
-parse-error   test/solid/integration/scenarios/if/input.liquid
+ok            test/solid/integration/scenarios/if/input.liquid
 ok            test/solid/integration/scenarios/ifchanged/_inner.liquid
 ok            test/solid/integration/scenarios/ifchanged/input.liquid
 ok            test/solid/integration/scenarios/increment/input.liquid
@@ -49,5 +49,5 @@ ok            test/solid/integration/scenarios/size-first-last/_show.liquid
 ok            test/solid/integration/scenarios/size-first-last/input.liquid
 ok            test/solid/integration/scenarios/tablerow/input.liquid
 ok            test/solid/integration/scenarios/value-to-text/input.liquid
-parse-error   test/solid/integration/scenarios/variable-access/input.liquid
+ok            test/solid/integration/scenarios/variable-access/input.liquid
 ok            test/solid/integration/scenarios/whitespace-control/input.liquid

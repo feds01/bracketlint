@@ -1,7 +1,50 @@
 info: parsed module '$DIR/case_misplaced_clauses.html' as liquid:
 body
-├─text
-├─unprocessable_tag
-├─text
-└─unprocessable_tag
+├─case
+│ ├─subject
+│ │ └─var_expr
+│ │   └─name "size"
+│ ├─leading
+│ │ └─body
+│ ├─branches
+│ │ └─when
+│ │   ├─values
+│ │   │ └─lit_expr
+│ │   │   └─str_lit "s"
+│ │   └─clause_body
+│ │     └─body
+│ │       └─text
+│ ├─otherwise
+│ │ └─body
+│ │   └─text
+│ └─late
+│   └─late_else
+│     └─clause_body
+│       └─body
+│         └─text
+└─case
+  ├─subject
+  │ └─var_expr
+  │   └─name "size"
+  ├─leading
+  │ └─body
+  ├─branches
+  │ └─when
+  │   ├─values
+  │   │ └─lit_expr
+  │   │   └─str_lit "s"
+  │   └─clause_body
+  │     └─body
+  │       └─text
+  ├─otherwise
+  │ └─body
+  │   └─text
+  └─late
+    └─late_when
+      ├─values
+      │ └─lit_expr
+      │   └─str_lit "m"
+      └─clause_body
+        └─body
+          └─text
 

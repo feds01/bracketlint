@@ -1,0 +1,40 @@
+warning: `elsif` after `else` never renders
+ --> $DIR/late_clauses.html:2:39
+  |
+2 | {% if a %}<p>A</p>{%else%}<p>B</p>{%- elsif   c == "d"   -%}<p>C</p>{% else if d %}<p>D</p>{% endif %}
+  |                                       -----
+  |
+  = help: move it before the `else`
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+warning: `else` after `else` never renders
+ --> $DIR/late_clauses.html:2:72
+  |
+2 | {% if a %}<p>A</p>{%else%}<p>B</p>{%- elsif   c == "d"   -%}<p>C</p>{% else if d %}<p>D</p>{% endif %}
+  |                                                                        ----
+  |
+  = help: only the first `else` of a block renders
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+warning: Liquid ignores `if d` after `else`
+ --> $DIR/late_clauses.html:2:77
+  |
+2 | {% if a %}<p>A</p>{%else%}<p>B</p>{%- elsif   c == "d"   -%}<p>C</p>{% else if d %}<p>D</p>{% endif %}
+  |                                                                             ----
+  |
+  = help: `{% elsif d %}` starts a branch with a condition
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+warning: `when` after `else`
+ --> $DIR/late_clauses.html:4:67
+  |
+4 | {% case size %}{% when "s" %}<p>Small</p>{% else %}<p>Other</p>{% when   "m","l"   %}<p>Medium</p>{%else%}<p>Again</p>{% endcase %}
+  |                                                                   ----
+  |
+  = help: the `else` renders too when it matches, so move it before the `else`
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+warning: `else` after another `else`
+ --> $DIR/late_clauses.html:4:101
+  |
+4 | {% case size %}{% when "s" %}<p>Small</p>{% else %}<p>Other</p>{% when   "m","l"   %}<p>Medium</p>{%else%}<p>Again</p>{% endcase %}
+  |                                                                                                     ----
+  |
+  = help: each `else` renders when no `when` before it matches
+  = note: this file is parsed as Liquid, from `--dialect liquid`
