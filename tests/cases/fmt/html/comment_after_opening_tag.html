@@ -1,0 +1,15 @@
+// run=pass, stage=fmt
+
+<div><!-- before an element -->
+<p>a</p>
+</div>
+<div> <!-- before text -->
+text
+</div>
+<div><!-- before a tag -->
+{% if a %}<p>b</p>{% endif %}
+</div>
+<div><!-- before another comment -->
+<!-- another comment -->
+</div>
+<div><!-- alone --></div>
