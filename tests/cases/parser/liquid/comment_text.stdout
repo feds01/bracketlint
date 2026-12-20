@@ -1,0 +1,20 @@
+info: parsed module '$DIR/comment_text.html' as liquid:
+body
+├─comment
+├─inline
+│ └─var_expr
+│   └─name "a"
+├─comment
+├─inline
+│ └─var_expr
+│   └─name "b"
+└─liquid
+  └─body
+    ├─comment
+    └─generic_tag
+      ├─name "echo"
+      └─args
+        └─arg
+          └─var_expr
+            └─name "c"
+

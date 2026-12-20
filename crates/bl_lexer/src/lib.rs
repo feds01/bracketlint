@@ -617,15 +617,23 @@ impl<'lex> Lexer<'lex> {
 
         // The contents of a `{% doc %}` block, as in [Liquid], are
         // documentation that needn't be valid Liquid, so they are text too.
-        // One without its `{% enddoc %}` is lexed as usual, since it may be
-        // in a `{% comment %}`, or else the parser reports it.
         //
         // [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/doc.rb#L38-L55
         if self.dialect.has_doc_blocks()
             && matches!(self.tokens[tree..], tree!(Percent, [kw!(Doc)]))
-            && self.has_end_tag("enddoc")
         {
             self.hunk("enddoc");
+        }
+
+        // And so are the contents of a `{% comment %}` block in [Liquid], or
+        // of one in the lines of a `{% liquid %}` tag.
+        //
+        // [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/comment.rb#L31-L86
+        if self.dialect.comment_blocks_hold_text()
+            && delimiter.is_tag()
+            && matches!(self.tokens.get(tree + 1), Some(kw!(Comment)))
+        {
+            self.hunk_comment(delimiter);
         }
 
         true
@@ -1146,12 +1154,6 @@ impl<'lex> Lexer<'lex> {
                 .is_some_and(|token| token.kind.is_ident_like() || token.kind.is_lit())
     }
 
-    /// Whether the source ahead has an `end` tag, e.g. `{% enddoc %}`.
-    fn has_end_tag(&self, end: &str) -> bool {
-        let slice = unsafe { self.as_slice() };
-        find_end_tag(slice, end, self.dialect).is_some()
-    }
-
     /// Lex the contents of the `{% verbatim %}` block that the tag `tree` opens
     /// as text, if it opens one, see [Lexer::verbatim_end]. Few tags are
     /// `verbatim`, so this is out of line, away from the check in
@@ -1193,12 +1195,33 @@ impl<'lex> Lexer<'lex> {
         contents.starts_with("verbatim ").then(|| format!("end{contents}"))
     }
 
+    /// Lex the contents of a Liquid `{% comment %}` block as text, up to the
+    /// tag that ends it, or the end of the source if it has none. One that
+    /// a line of a `{% liquid %}` tag opens ends at another of its lines,
+    /// or at the end of the tag.
+    fn hunk_comment(&mut self, delimiter: Delimiter) {
+        let slice = unsafe { self.as_slice() };
+        let len = if delimiter == Delimiter::Line {
+            let lines = &slice[..slice.find("%}").unwrap_or(slice.len())];
+            let lines = lines.strip_suffix(self.dialect.trim_markers()).unwrap_or(lines);
+            find_comment_end_line(lines).unwrap_or(lines.len())
+        } else {
+            find_comment_end(slice, self.dialect).unwrap_or(slice.len())
+        };
+
+        self.eat_text(len);
+    }
+
     /// Lex the contents of a block as text, up to its `end` tag, e.g. `endraw`,
     /// or the end of the source if it has none.
     fn hunk(&mut self, end: &str) {
-        let start = self.offset;
         let slice = unsafe { self.as_slice() };
-        let len = find_end_tag(slice, end, self.dialect).unwrap_or(slice.len());
+        self.eat_text(find_end_tag(slice, end, self.dialect).unwrap_or(slice.len()));
+    }
+
+    /// Lex the next `len` bytes as text, if there are any.
+    fn eat_text(&mut self, len: usize) {
+        let start = self.offset;
 
         if len > 0 {
             self.offset += len;
@@ -1290,6 +1313,84 @@ fn find_end_tag(source: &str, end: &str, dialect: Dialect) -> Option<usize> {
         let rest = rest.trim_start();
         rest.strip_prefix(markers).unwrap_or(rest).starts_with("%}").then_some(index)
     })
+}
+
+/// The offset of the `{% endcomment %}` in `source` that ends the [comment]
+/// whose contents it starts with, if there is one. Liquid splits the contents
+/// into [tags and variables], without reading what is in them: a tag ends at
+/// the next `%}`, whatever is before it, and a `{{` at the next `}`, or at the
+/// end of a tag that opens before that. Each `{% comment %}` in them has its
+/// own end tag, and a `{% raw %}` hides the tags up to its `{% endraw %}`.
+///
+/// [comment]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/comment.rb#L31-L86
+/// [tags and variables]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tokenizer.rb#L72-L159
+fn find_comment_end(source: &str, dialect: Dialect) -> Option<usize> {
+    let tag_end = |from: usize| source[from..].find("%}").map(|len| from + len + "%}".len());
+    let mut depth = 1usize;
+    let mut offset = 0;
+
+    loop {
+        let opening = |pair: &[u8]| matches!(pair, b"{{" | b"{%");
+        let start = offset + source.as_bytes()[offset..].windows(2).position(opening)?;
+        offset = start + "{%".len();
+
+        if source[start..].starts_with("{{") {
+            let close = offset + source[offset..].find('}')?;
+            offset = match source[offset..close].find("{%") {
+                Some(tag) => tag_end(offset + tag + "{%".len())?,
+                None => close + 1,
+            };
+            continue;
+        }
+
+        let end = tag_end(offset)?;
+        let tag = &source[offset..end];
+        match liquid_tag_name(tag.strip_prefix(dialect.trim_markers()).unwrap_or(tag)) {
+            "raw" => {
+                offset = end + find_end_tag(&source[end..], "endraw", dialect)?;
+                continue;
+            }
+            "comment" => depth += 1,
+            "endcomment" => depth -= 1,
+            _ => {}
+        }
+
+        if depth == 0 {
+            return Some(start);
+        }
+        offset = end;
+    }
+}
+
+/// The offset of the line in `lines`, of a `{% liquid %}` tag, that ends the
+/// [comment] whose contents they start with, if there is one, as in
+/// [find_comment_end].
+///
+/// [comment]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/comment.rb#L44-L51
+fn find_comment_end_line(lines: &str) -> Option<usize> {
+    let mut depth = 1usize;
+    let mut offset = 0;
+
+    lines.split_inclusive('\n').find_map(|line| {
+        let start = offset + (line.len() - line.trim_start().len());
+        offset += line.len();
+
+        match liquid_tag_name(line) {
+            "comment" => depth += 1,
+            "endcomment" => depth -= 1,
+            _ => {}
+        }
+        (depth == 0).then_some(start)
+    })
+}
+
+/// The name of the Liquid tag whose contents `tag` starts with, after any
+/// whitespace, which is only word characters, see
+/// [Dialect::tag_names_are_word_characters].
+fn liquid_tag_name(tag: &str) -> &str {
+    let tag = tag.trim_start();
+    let len = tag.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).unwrap_or(tag.len());
+    &tag[..len]
 }
 
 fn is_ident_start(c: char) -> bool {
@@ -1720,6 +1821,101 @@ mod tests {
         assert!(matches!(
             lex(source, Dialect::Liquid)[..],
             [tok!(Text), tok!(Tree(crate::token::Delimiter::Percent, _)), .., tok!(Text)]
+        ));
+    }
+
+    #[test]
+    fn a_comment_block_ends_where_liquid_ends_it() {
+        use crate::{kw, token::Delimiter::Percent};
+
+        // The contents of a comment are one piece of text, and what is after
+        // its end tag is text too.
+        for contents in [
+            "{{ x }",
+            "{{ 'x }}",
+            "{% if a %}",
+            "don't",
+            "{{ x {% endcomment %}",
+            "{% x {% endcomment %}",
+            "{{{%}{% endcomment %}",
+            "{% x 'a %}",
+            "{% endcommentx %}",
+            "{% comment %}{%- endcomment -%}",
+            "{%- comment %}{% comment %}{% endcomment %}{% endcomment x %}",
+            "{% raw %}{% endcomment %}{{ {%- endraw %}",
+        ] {
+            let source = format!("{{% comment %}}{contents}{{% endcomment %}}b");
+            assert!(
+                matches!(
+                    lex(&source, Dialect::Liquid)[..],
+                    [
+                        tok!(Tree(Percent, 1)),
+                        kw!(Comment),
+                        tok!(Text),
+                        tok!(Tree(Percent, 1)),
+                        kw!(EndComment),
+                        tok!(Text),
+                    ]
+                ),
+                "{contents}"
+            );
+        }
+
+        // One that nothing ends holds the rest of the source.
+        for contents in ["", "{% comment %}{% endcomment %}", "{% raw %}{% endcomment %}", "{%"] {
+            let source = format!("{{% comment %}}{contents} b");
+            assert!(
+                matches!(
+                    lex(&source, Dialect::Liquid)[..],
+                    [tok!(Tree(Percent, 1)), kw!(Comment), tok!(Text)]
+                ),
+                "{contents}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_comment_in_a_liquid_tag_ends_at_a_line() {
+        use crate::{
+            kw,
+            token::Delimiter::{Line, Percent},
+        };
+
+        for contents in ["don't", "a endcomment", "endcommentx", "comment\n  endcomment", "{{ x"] {
+            let source =
+                format!("{{% liquid\n  comment x\n  {contents}\n  endcomment y\n  break -%}}");
+            assert!(
+                matches!(
+                    lex(&source, Dialect::Liquid)[..],
+                    [
+                        tok!(Tree(Percent, _)),
+                        kw!(Liquid),
+                        tok!(Tree(Line, 2)),
+                        kw!(Comment),
+                        tok!(Ident),
+                        tok!(Text),
+                        tok!(Tree(Line, 2)),
+                        kw!(EndComment),
+                        tok!(Ident),
+                        tok!(Tree(Line, 1)),
+                        kw!(Break),
+                    ]
+                ),
+                "{contents}"
+            );
+        }
+
+        // One that no line ends holds the rest of the tag.
+        assert!(matches!(
+            lex("{% liquid\ncomment\n{% endcomment -%}b", Dialect::Liquid)[..],
+            [
+                tok!(Tree(Percent, 4)),
+                kw!(Liquid),
+                tok!(Tree(Line, 1)),
+                kw!(Comment),
+                tok!(Text),
+                tok!(Text),
+            ]
         ));
     }
 

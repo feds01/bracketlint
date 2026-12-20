@@ -1,0 +1,11 @@
+<div>
+    {% comment %}  {{ x }   don't   {% comment %}{%endcomment%}  {% endcomment %}
+    <p>{{ product.title }}</p>
+{% liquid
+  comment
+    don't   (
+  endcomment
+  echo c
+%}
+</div>
+
