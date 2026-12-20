@@ -69,6 +69,13 @@ pub enum ParseErrorKind {
     /// line of a `{% liquid %}` tag.
     UnclosedTag { opening: Keyword, end: Keyword, line: bool },
 
+    /// A named block that is never closed by the end tag that names it too,
+    /// e.g. a Django `{% verbatim a %}` without `{% endverbatim a %}`, see
+    /// [bl_ast::Dialect::has_named_verbatim_blocks]. It is at the tag that
+    /// opens the block, whose contents follow `end` in the end tag, so the
+    /// report reads them from the source rather than the error holding them.
+    UnclosedNamedTag,
+
     /// An end tag that closes no open block, e.g. the second `{% endif %}` in
     /// ```django
     /// {% if a %}1{% endif %}{% endif %}
@@ -94,8 +101,9 @@ pub enum ParseErrorKind {
 }
 
 impl ParseError {
-    /// The reports of the error, which is in the source `id`.
-    pub fn into_reports(self, id: SourceId) -> Reports {
+    /// The reports of the error, which is in the source `id`, whose contents
+    /// are `source`.
+    pub fn into_reports(self, id: SourceId, source: &str) -> Reports {
         let expected = self.expected;
 
         // Default label used when marking where the error occurred
@@ -115,6 +123,19 @@ impl ParseError {
                 span_label = "opened here".to_string();
                 help_notes.push(help!("add {}", tag(*end, *line)));
                 format!("{} is never closed", tag(*opening, *line))
+            }
+            // A named [Django] block ends at the tag whose contents are `end`
+            // and those of the tag that opens it, which are all that is between
+            // its delimiters, as Django has no whitespace control markers.
+            //
+            // [Django]: https://github.com/django/django/blob/6.1.2/django/template/base.py#L445-L456
+            ParseErrorKind::UnclosedNamedTag => {
+                let opening = &source[self.range.start()..=self.range.end()];
+                let contents = opening.get(2..opening.len().saturating_sub(2)).unwrap_or_default();
+                let contents = contents.trim();
+                span_label = "opened here".to_string();
+                help_notes.push(help!("add `{{% end{contents} %}}`"));
+                format!("`{{% {contents} %}}` is never closed")
             }
             ParseErrorKind::UnopenedTag { end, opening, line } => {
                 format!("{} has no {} to close", tag(*end, *line), tag(*opening, *line))

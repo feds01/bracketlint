@@ -1,0 +1,8 @@
+error: `{% verbatim %}` is never closed
+ --> $DIR/verbatim_unclosed.twig:1:1
+  |
+1 | {% verbatim %}<p>{{ user.name }}</p>
+  | -------------- opened here
+  |
+  = help: add `{% endverbatim %}`
+  = note: this file is parsed as Twig, from its `.twig` extension

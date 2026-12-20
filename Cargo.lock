@@ -690,6 +690,7 @@ dependencies = [
 name = "bl_lexer"
 version = "0.1.0"
 dependencies = [
+ "bitflags",
  "bl_ast",
  "bl_reporting",
  "derive_more",

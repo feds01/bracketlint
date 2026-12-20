@@ -1,47 +1,13 @@
 info: parsed module '$DIR/verbatim_django.html' as django:
 body
-├─generic_tag
-│ ├─name "verbatim"
-│ └─args
-├─generic_tag
-│ ├─name "frob"
-│ └─args
-├─text
-├─inline
-│ └─filtered_expr
-│   ├─subject
-│   │ └─var_expr
-│   │   └─name "price"
-│   └─filter
-│     ├─name "currency"
-│     └─args
-├─text
-├─generic_tag
-│ ├─name "endverbatim"
-│ └─args
-├─generic_tag
-│ ├─name "verbatim"
-│ └─args
-│   └─arg
-│     └─var_expr
-│       └─name "myblock"
-├─generic_tag
-│ ├─name "endverbatim"
-│ └─args
-├─inline
-│ └─filtered_expr
-│   ├─subject
-│   │ └─var_expr
-│   │   └─name "total"
-│   └─filter
-│     ├─name "currency"
-│     └─args
-├─generic_tag
-│ ├─name "endverbatim"
-│ └─args
-│   └─arg
-│     └─var_expr
-│       └─name "myblock"
+├─verbatim
+│ └─body
+│   └─text
+├─verbatim
+│ ├─markup "myblock"
+│ ├─body
+│ │ └─text
+│ └─end_markup "myblock"
 ├─generic_tag
 │ ├─name "frobnicate"
 │ └─args

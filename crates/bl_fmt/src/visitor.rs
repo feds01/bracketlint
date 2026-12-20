@@ -1559,16 +1559,30 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
 
     type RawRet = ();
 
-    /// A `{% raw %}` block, whose contents are kept as they are written,
-    /// between its tags.
+    /// A `{% raw %}` or `{% verbatim %}` block, whose contents are kept as
+    /// they are written, between its tags, which keep their names.
     fn visit_raw(
         &mut self,
         node: bl_ast::AstNodeRef<bl_ast::Raw>,
     ) -> Result<Self::RawRet, Self::Error> {
-        let bl_ast::Raw { contents, trim, end_markup, .. } = node.body();
+        let bl_ast::Raw { name, markup, contents, trim, end_markup, .. } = node.body();
+        let end = format!("end{name}");
 
-        let close = self.with_markup("endraw", *end_markup);
-        self.push_kept_block(node.range(), "raw", *contents, &close, *trim);
+        // The name of a [Django] `verbatim` block keeps the whitespace before
+        // it, since the end tag has to repeat the opening one as it is
+        // written, e.g. `{% endverbatim  a %}` after `{% verbatim  a %}`.
+        //
+        // [Django]: https://github.com/django/django/blob/6.1.2/django/template/base.py#L445-L456
+        let tag = |tag: &str, markup: Option<ByteRange>| match markup {
+            Some(markup) if *name == bl_ast::Keyword::Verbatim => {
+                let space = self.ctx.source.whitespace_before(markup.start());
+                format!("{tag}{space}{}", self.ctx.source.hunk(markup))
+            }
+            _ => self.with_markup(tag, markup).into_owned(),
+        };
+
+        let (open, close) = (tag(name.as_ref(), *markup), tag(&end, *end_markup));
+        self.push_kept_block(node.range(), &open, *contents, &close, *trim);
 
         Ok(())
     }

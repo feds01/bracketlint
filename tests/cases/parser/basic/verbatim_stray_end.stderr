@@ -1,0 +1,7 @@
+error: `{% endverbatim %}` has no `{% verbatim %}` to close
+ --> $DIR/verbatim_stray_end.html:1:23
+  |
+1 | <p>{{ user.name }}</p>{% endverbatim %}
+  |                       -----------------
+  |
+  = note: this file is parsed as Django, from `--dialect django`

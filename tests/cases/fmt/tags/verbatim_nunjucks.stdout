@@ -1,0 +1,10 @@
+<div>
+{% verbatim %}
+  <p>{{ x | currency }}</p>
+  {% if user %}
+  <span>{{ a ? b : c }}</span>
+{% endverbatim %}
+    {% raw %}{{ y }}{% endraw %}
+    {% raw %}{%raw%}{{ y }}{%endraw%}{%- endraw %}{% endraw %}
+</div>
+

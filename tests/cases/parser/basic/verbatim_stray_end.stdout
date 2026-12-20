@@ -1,0 +1,13 @@
+info: parsed module '$DIR/verbatim_stray_end.html' as django:
+body
+├─text
+├─inline
+│ └─access_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "user"
+│   └─field
+│     └─name "name"
+├─text
+└─unprocessable_tag
+

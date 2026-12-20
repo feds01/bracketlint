@@ -5,6 +5,7 @@
 pub mod diagnostics;
 pub mod token;
 
+use bitflags::bitflags;
 use bl_ast::{BinOp, ByteRange, Dialect, Keyword, SourceId, Span, SpannedSource};
 use bl_reporting::DiagnosticsMut;
 use diagnostics::{LexerDiagnostics, LexerError, LexerErrorKind};
@@ -94,17 +95,34 @@ pub struct Lexer<'lex> {
     /// Diagnostics that the lexer has produced.
     pub diagnostics: LexerDiagnostics,
 
-    pub has_fatal_error: bool,
-
     tree: Option<TreeInfo>,
 
-    /// Whether the next token is the file that an `include` names, which can
-    /// be a path, since the token before it is the tag's name, see
-    /// [Lexer::at_include_path].
-    path_next: bool,
+    /// What the lexer has seen that changes how it lexes what comes next.
+    flags: LexerFlags,
 
     /// The tokens that the lexer has produced.
     pub tokens: Vec<Token>,
+}
+
+bitflags! {
+    /// What a [Lexer] has seen that changes how it lexes what comes next.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    struct LexerFlags: u8 {
+        /// The lexer found an error that it stops at, see
+        /// [Lexer::emit_fatal_error].
+        const FatalError = 1 << 0;
+
+        /// The next token is the file that an `include` names, which can be a
+        /// path, since the token before it is the tag's name, see
+        /// [Lexer::at_include_path].
+        const PathNext = 1 << 1;
+
+        /// The `{% %}` tag that is being lexed is named `verbatim`, so that the
+        /// contents of the block that it opens are text, see
+        /// [Lexer::hunk_verbatim]. The tag's own tree takes it when it closes,
+        /// rather than a tree in it, e.g. `(a)`.
+        const VerbatimTag = 1 << 2;
+    }
 }
 
 impl<'lex> Lexer<'lex> {
@@ -129,20 +147,31 @@ impl<'lex> Lexer<'lex> {
             spanned,
             diagnostics: LexerDiagnostics::default(),
             tokens: buffer,
-            has_fatal_error: false,
             tree: None,
             offset: 0,
             end: spanned.source.len(),
-            path_next: false,
+            flags: LexerFlags::empty(),
         }
     }
 
+    /// Whether `flag` is set, which unsets it. This is checked for each token
+    /// and few set a flag, so the flags are only written when one is set.
+    #[inline]
+    fn take_flag(&mut self, flag: LexerFlags) -> bool {
+        let is_set = self.flags.contains(flag);
+        if is_set {
+            self.flags.remove(flag);
+        }
+
+        is_set
+    }
+
     /// Emit an error into [LexerDiagnostics] and also
-    /// set `has_fatal_error` flag to true so that the
+    /// set [LexerFlags::FatalError] so that the
     /// lexer terminates on the next advancement.
     #[inline]
     fn emit_fatal_error(&mut self, kind: LexerErrorKind, span: ByteRange) -> TokenKind {
-        self.has_fatal_error = true;
+        self.flags.insert(LexerFlags::FatalError);
         self.emit_error(kind, span)
     }
 
@@ -375,7 +404,7 @@ impl<'lex> Lexer<'lex> {
                 return true;
             }
 
-            let kind = if std::mem::take(&mut self.path_next) && self.at_include_path() {
+            let kind = if self.take_flag(LexerFlags::PathNext) && self.at_include_path() {
                 self.include_path()
             } else {
                 let (Some(mut info), Some(c)) = (self.tree, self.next()) else {
@@ -558,7 +587,7 @@ impl<'lex> Lexer<'lex> {
         self.tokens.push(Token::new(TokenKind::Tree(delimiter, 0), ByteRange::singleton(offset)));
         self.eat_token_tree(delimiter);
 
-        if self.has_fatal_error {
+        if self.flags.contains(LexerFlags::FatalError) {
             return false;
         }
 
@@ -573,6 +602,17 @@ impl<'lex> Lexer<'lex> {
             && matches!(self.tokens[tree..], tree!(Percent, [kw!(Raw)]))
         {
             self.hunk("endraw");
+        }
+
+        // The contents of a `{% verbatim %}` block, as in [Django], [Nunjucks]
+        // and [Twig], are text too. The tag's name is noted as it is lexed,
+        // see [Lexer::name_kind], so that each tree needn't be checked for it.
+        //
+        // [Django]: https://github.com/django/django/blob/6.1.2/django/template/base.py#L445-L456
+        // [Nunjucks]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/parser.js#L611-L612
+        // [Twig]: https://github.com/twigphp/Twig/blob/v3.30.0/src/Lexer.php#L319-L323
+        if delimiter == Delimiter::Percent && self.take_flag(LexerFlags::VerbatimTag) {
+            self.hunk_verbatim(tree);
         }
 
         // The contents of a `{% doc %}` block, as in [Liquid], are
@@ -654,7 +694,7 @@ impl<'lex> Lexer<'lex> {
         self.end = end;
 
         // If there is a fatal error, then we need to abort
-        if self.has_fatal_error {
+        if self.flags.contains(LexerFlags::FatalError) {
             return TokenKind::Err;
         }
 
@@ -882,28 +922,43 @@ impl<'lex> Lexer<'lex> {
             && matches!(kind, TokenKind::Keyword(Keyword::Include | Keyword::IncludeRelative))
             && self.at_tag_name()
         {
-            self.path_next = true;
+            self.flags.insert(LexerFlags::PathNext);
         }
 
         kind
     }
 
-    /// What the name `name` is: a keyword that is only one as the name of a
-    /// tag, one of the dialect's other keywords, or a name.
-    fn name_kind(&self, name: &str) -> TokenKind {
+    /// What the name `name` is: one of the dialect's keywords, a keyword that
+    /// is only one as the name of a tag, or a name. A tag named `verbatim` is
+    /// noted, see [LexerFlags::VerbatimTag].
+    fn name_kind(&mut self, name: &str) -> TokenKind {
+        if let Some(keyword) = self.dialect.keyword(name) {
+            return TokenKind::Keyword(keyword);
+        }
+
         // Some keywords are only keywords as the name of a tag, so that they are
         // still names elsewhere, e.g. in `{{ liquid }}`: Liquid's [`liquid`]
-        // tag, the tags of Twig's [`guard`] blocks, and Jekyll's
-        // [`include_relative`].
+        // tag, the tags of Twig's [`guard`] blocks, those of the `verbatim`
+        // blocks of [Django], [Nunjucks] and [Twig], and Jekyll's
+        // [`include_relative`]. None of them is one of the dialect's other
+        // keywords, which most tags are named by, so they are looked for after.
         //
         // [`liquid`]: https://shopify.github.io/liquid/tags/template/#liquid
         // [`guard`]: https://twig.symfony.com/doc/3.x/tags/guard.html
+        // [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#verbatim
+        // [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#verbatim
+        // [Twig]: https://twig.symfony.com/doc/3.x/tags/verbatim.html
         // [`include_relative`]: https://jekyllrb.com/docs/includes/#including-files-relative-to-another-file
         if self.at_tag_name() {
             let tag_keyword = match name {
                 "liquid" if self.dialect.has_liquid_tag() => Some(Keyword::Liquid),
                 "guard" if self.dialect.has_guard_blocks() => Some(Keyword::Guard),
                 "endguard" if self.dialect.has_guard_blocks() => Some(Keyword::EndGuard),
+                "verbatim" if self.dialect.has_verbatim_blocks() => {
+                    self.flags.insert(LexerFlags::VerbatimTag);
+                    Some(Keyword::Verbatim)
+                }
+                "endverbatim" if self.dialect.has_verbatim_blocks() => Some(Keyword::EndVerbatim),
                 "include_relative" if self.dialect.include_takes_paths() => {
                     Some(Keyword::IncludeRelative)
                 }
@@ -915,10 +970,7 @@ impl<'lex> Lexer<'lex> {
             }
         }
 
-        match self.dialect.keyword(name) {
-            Some(keyword) => TokenKind::Keyword(keyword),
-            None => TokenKind::Ident,
-        }
+        TokenKind::Ident
     }
 
     /// The contents of the `{% %}` tag that starts at the next `%`, after its
@@ -1100,6 +1152,47 @@ impl<'lex> Lexer<'lex> {
         find_end_tag(slice, end, self.dialect).is_some()
     }
 
+    /// Lex the contents of the `{% verbatim %}` block that the tag `tree` opens
+    /// as text, if it opens one, see [Lexer::verbatim_end]. Few tags are
+    /// `verbatim`, so this is out of line, away from the check in
+    /// [Lexer::open_tree].
+    #[cold]
+    #[inline(never)]
+    fn hunk_verbatim(&mut self, tree: usize) {
+        let [opening, _, rest @ ..] = &self.tokens[tree..] else { return };
+        if let Some(end) = self.verbatim_end(opening.span, rest.is_empty()) {
+            self.hunk(&end);
+        }
+    }
+
+    /// The end tag of the `{% verbatim %}` block that the tag at `span` opens,
+    /// if it opens one, which is `endverbatim` when the tag is `bare`, with
+    /// nothing after its name. A [Django] block can be named, and ends at the
+    /// tag that repeats the opening tag after `end`, e.g. `{% endverbatim a %}`
+    /// after `{% verbatim a %}`, see [Dialect::has_named_verbatim_blocks]. Any
+    /// other tag that holds more than `verbatim` opens no block, as in
+    /// Django, which needs a space after the name, and in [Nunjucks] and
+    /// [Twig], where it is an error.
+    ///
+    /// [Django]: https://github.com/django/django/blob/6.1.2/django/template/base.py#L445-L456
+    /// [Nunjucks]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/parser.js#L666
+    /// [Twig]: https://github.com/twigphp/Twig/blob/v3.30.0/src/Lexer.php#L173-L183
+    fn verbatim_end(&self, span: ByteRange, bare: bool) -> Option<String> {
+        if bare {
+            return Some("endverbatim".to_string());
+        }
+
+        if !self.dialect.has_named_verbatim_blocks() {
+            return None;
+        }
+
+        // Django has no whitespace control markers, so the tag's contents are
+        // all that is between its delimiters.
+        let tag = &self.spanned.source[span.start()..=span.end()];
+        let contents = tag.strip_prefix("{%")?.strip_suffix("%}")?.trim();
+        contents.starts_with("verbatim ").then(|| format!("end{contents}"))
+    }
+
     /// Lex the contents of a block as text, up to its `end` tag, e.g. `endraw`,
     /// or the end of the source if it has none.
     fn hunk(&mut self, end: &str) {
@@ -1143,10 +1236,40 @@ impl<'lex> Lexer<'lex> {
     }
 }
 
-/// The offset of the first `{% end %}` tag in `source`, e.g. `{% endraw %}`, if
-/// there is one. The tag can have any of the whitespace control markers of
-/// `dialect`, e.g. `{%- endraw -%}`.
+/// The offset of the `{% end %}` tag in `source` that ends a block, e.g.
+/// `{% endraw %}`, if there is one: the first, which can have any of the
+/// whitespace control markers of `dialect`, e.g. `{%- endraw -%}`, or in
+/// Nunjucks the one that closes the block, see [Dialect::raw_blocks_nest].
 fn find_end_tag(source: &str, end: &str, dialect: Dialect) -> Option<usize> {
+    // A block in [Nunjucks] ends at the end tag that closes it, counting the
+    // tags in it that open and close another of its kind, none of which take
+    // whitespace control markers.
+    //
+    // [Nunjucks]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/parser.js#L659-L680
+    if dialect.raw_blocks_nest()
+        && let Some(name) = end.strip_prefix("end")
+    {
+        let mut depth = 0usize;
+        return source.match_indices("{%").find_map(|(index, _)| {
+            let tag = source[index + 2..].trim_start();
+            let (rest, closes) = match tag.strip_prefix(end) {
+                Some(rest) => (rest, true),
+                None => (tag.strip_prefix(name)?, false),
+            };
+
+            if !rest.trim_start().starts_with("%}") {
+                return None;
+            } else if !closes {
+                depth += 1;
+                return None;
+            }
+
+            let closed = depth == 0;
+            depth = depth.saturating_sub(1);
+            closed.then_some(index)
+        });
+    }
+
     let markers = dialect.trim_markers();
 
     source.match_indices("{%").find_map(|(index, _)| {
@@ -1374,6 +1497,79 @@ mod tests {
 
         // The other dialects have no `guard` blocks.
         assert!(matches!(lex("{% guard %}", Dialect::Jinja)[..], tree!(Percent, [tok!(Ident)])));
+    }
+
+    #[test]
+    fn verbatim_is_only_a_keyword_as_a_tag_name() {
+        use crate::{
+            kw,
+            token::Delimiter::{Paren, Percent},
+        };
+
+        for dialect in [Dialect::Django, Dialect::Nunjucks, Dialect::Twig] {
+            assert!(matches!(
+                lex("{% verbatim %}{{ x }}{% endverbatim %}", dialect)[..],
+                [
+                    tok!(Tree(Percent, 1)),
+                    kw!(Verbatim),
+                    tok!(Text),
+                    tok!(Tree(Percent, 1)),
+                    kw!(EndVerbatim),
+                ]
+            ));
+            assert!(matches!(lex("{{ verbatim }}", dialect)[..], tree!(Brace, [tok!(Ident)])));
+            assert!(matches!(
+                lex("{% set verbatim = 1 %}", dialect)[..],
+                [_, tok!(Ident), tok!(Ident), ..]
+            ));
+            assert!(matches!(
+                lex("{% for verbatim in xs %}", dialect)[..],
+                tree!(Percent, [kw!(For), tok!(Ident), kw!(In), tok!(Ident)])
+            ));
+            assert!(matches!(
+                lex("{% if verbatim %}", dialect)[..],
+                tree!(Percent, [kw!(If), tok!(Ident)])
+            ));
+        }
+
+        // A Django block can be named, and ends at the end tag that names it.
+        assert!(matches!(
+            lex("{% verbatim a %}{% endverbatim %}{% endverbatim a %}", Dialect::Django)[..],
+            [
+                tok!(Tree(Percent, 2)),
+                kw!(Verbatim),
+                tok!(Ident),
+                tok!(Text),
+                tok!(Tree(Percent, 2)),
+                kw!(EndVerbatim),
+                tok!(Ident),
+            ]
+        ));
+
+        // A tree in the tag, e.g. `(b)`, leaves the block to the tag's own.
+        assert!(matches!(
+            lex("{% verbatim a(b) %}{{ x }}{% endverbatim a(b) %}", Dialect::Django)[..],
+            [
+                tok!(Tree(Percent, _)),
+                kw!(Verbatim),
+                tok!(Ident),
+                tok!(Tree(Paren, 1)),
+                tok!(Ident),
+                tok!(Text),
+                tok!(Tree(Percent, _)),
+                kw!(EndVerbatim),
+                ..
+            ]
+        ));
+
+        // A Nunjucks block ends at the end tag that closes it.
+        assert!(matches!(
+            lex("{% raw %}{% raw %}{% endraw %}{%- endraw %}{% endraw %}", Dialect::Nunjucks)[..],
+            [tok!(Tree(Percent, 1)), kw!(Raw), tok!(Text), tok!(Tree(Percent, 1)), kw!(EndRaw)]
+        ));
+
+        // Jinja and Liquid have no `verbatim` blocks.
+        assert!(matches!(lex("{% verbatim %}", Dialect::Jinja)[..], tree!(Percent, [tok!(Ident)])));
     }
 
     #[test]
