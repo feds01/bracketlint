@@ -1897,38 +1897,59 @@ impl<'s, 'a> Parser<'s, 'a> {
             .node_with_joined_span(ast::Expr::Arrow(ast::ArrowExpr { params, expr }), token.span))
     }
 
-    /// Whether the next tokens are the name of a test that is two words, as
-    /// Twig's [`same as`] and [`divisible by`] are.
+    /// Whether the next tokens are the name of a test that is two words, which
+    /// any two names after an `is` are in [Twig], e.g. `same as`, or Craft's
+    /// `instance of`. An operator isn't a name, e.g. the `matches` in
+    /// `x is defined matches y`.
     ///
-    /// [`same as`]: https://twig.symfony.com/doc/3.x/tests/sameas.html
-    /// [`divisible by`]: https://twig.symfony.com/doc/3.x/tests/divisibleby.html
-    fn at_two_word_test(&self) -> bool {
-        let (Some(first), Some(second)) = (self.peek(), self.peek_second()) else {
-            return false;
+    /// [Twig]: https://github.com/twigphp/Twig/blob/v3.30.0/src/Parser.php#L541-L569
+    fn at_two_word_test(&mut self) -> bool {
+        let is_name = |token: Option<&Token>| match token.map(|token| token.kind) {
+            Some(TokenKind::Ident) => true,
+            Some(TokenKind::Keyword(keyword)) => self.keyword_is_name(keyword),
+            _ => false,
         };
+        if !self.options.dialect.has_two_word_tests()
+            || !is_name(self.peek())
+            || !is_name(self.peek_second())
+        {
+            return false;
+        }
 
-        self.options.dialect.has_two_word_tests()
-            && first.kind == TokenKind::Ident
-            && matches!(
-                (self._source.hunk(first.span), self._source.hunk(second.span)),
-                ("same", "as") | ("divisible", "by")
-            )
+        let position = self.position();
+        self.skip_token(); // `<name>` Skip the first word, to look at the second.
+        let (operator, _) = self.parse_bin_op();
+        self.set_pos(position);
+        operator.is_none()
     }
 
     /// Parse a test whose name is two words, see [Self::at_two_word_test],
     /// with its argument, which [Twig] takes in parentheses, e.g.
-    /// `same as(false)`, or else after it, e.g. `same as false`.
+    /// `same as(false)`, or else after it, e.g. `same as false`. Twig's own
+    /// tests need one, and whether another does is only known to the project,
+    /// so it takes the expression after it, if there is one.
     ///
     /// [Twig]: https://github.com/twigphp/Twig/blob/v3.30.0/src/ExpressionParser/Infix/IsExpressionParser.php#L43-L47
     fn parse_two_word_test(&mut self) -> ParseResult<AstNode<'a, ast::Expr<'a>>> {
         let start = self.current_pos();
-        self.skip_token(); // `same` | `divisible` Skip the first word.
-        self.skip_token(); // `as` | `by` Skip the second word.
+        let word = |token: Option<&Token>| token.map(|token| self._source.hunk(token.span));
+        let needs_arg = matches!(
+            (word(self.peek()), word(self.peek_second())),
+            (Some("same"), Some("as")) | (Some("divisible"), Some("by"))
+        );
+        self.skip_token(); // `same` | `divisible` | `<name>` Skip the first word.
+        self.skip_token(); // `as` | `by` | `<name>` Skip the second word.
 
         let name = ast::Name::new(ast::Identifier::from(0u32));
         let test = self.node_with_joined_span(ast::Expr::Var(ast::VarExpr { name }), start);
         if matches!(self.peek_kind(), Some(TokenKind::Tree(Delimiter::Paren, _))) {
             return self.parse_singular_expr(test, start.join(self.previous_pos()));
+        }
+
+        let at_operator = self.parse_bin_op().0.is_some();
+        let at_arg = !at_operator && self.peek_kind().is_some_and(|kind| self.starts_expr(kind));
+        if !needs_arg && !at_arg {
+            return Ok(test);
         }
 
         // A test binds as tightly as `is`, so its argument takes the operators
@@ -2070,7 +2091,12 @@ impl<'s, 'a> Parser<'s, 'a> {
                     g.parse_compound_expr(0)?
                 };
 
-                let value = if name && g.peek_kind() != Some(TokenKind::Colon) {
+                // A mapping can be unpacked into another in place of a pair in
+                // [Twig], e.g. `{...defaults, size: 2}`.
+                //
+                // [Twig]: https://github.com/twigphp/Twig/blob/v3.30.0/src/ExpressionParser/Prefix/LiteralExpressionParser.php#L193-L197
+                let spread = first.kind == TokenKind::DotDotDot;
+                let value = if spread || (name && g.peek_kind() != Some(TokenKind::Colon)) {
                     None
                 } else {
                     g.parse_token(TokenKind::Colon)?;
@@ -2256,6 +2282,7 @@ impl<'s, 'a> Parser<'s, 'a> {
             match token.kind {
                 TokenKind::Keyword(Keyword::Not) => ast::UnaryOp::Not,
                 TokenKind::Minus => ast::UnaryOp::Neg,
+                TokenKind::DotDotDot => ast::UnaryOp::Spread,
                 _ => unreachable!(),
             },
             token.span,

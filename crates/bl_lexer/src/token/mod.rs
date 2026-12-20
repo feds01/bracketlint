@@ -120,6 +120,9 @@ pub enum TokenKind {
     /// Two dots, `..`, as in a Liquid range like `(1..5)`
     DotDot,
 
+    /// Three dots, `...`, the spread operator in Twig, e.g. `{...defaults}`
+    DotDotDot,
+
     /// Assignment, `=`
     Eq,
 
@@ -274,7 +277,7 @@ impl TokenKind {
     }
 
     pub fn is_unary_op(&self) -> bool {
-        matches!(self, TokenKind::Keyword(Keyword::Not) | TokenKind::Minus)
+        matches!(self, TokenKind::Keyword(Keyword::Not) | TokenKind::Minus | TokenKind::DotDotDot)
     }
 
     /// Check if a token starts an expression.
@@ -321,6 +324,7 @@ impl fmt::Display for TokenKind {
             TokenKind::Exclamation => write!(f, "!"),
             TokenKind::Dot => write!(f, "."),
             TokenKind::DotDot => write!(f, ".."),
+            TokenKind::DotDotDot => write!(f, "..."),
             TokenKind::Colon => write!(f, ":"),
             TokenKind::Pound => write!(f, "#"),
             TokenKind::Comma => write!(f, ","),
