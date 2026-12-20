@@ -1,0 +1,6 @@
+// run=pass, stage=check, dialect=jinja
+
+{{ form.username.label(for="username") }}
+{{ field.label(for='field-' ~ field.id, class="wide") }}
+{{ f(x, in=1, not=2, if=a if b else c) }}
+{{ items|sort(is=true) }}

@@ -602,6 +602,10 @@ impl AstVisitor for AstTreePrinter<'_> {
             children.push(TreeNode::branch("guard", vec![guard]));
         }
 
+        if node.body().recursive {
+            children.push(TreeNode::leaf("recursive"));
+        }
+
         children.extend(self.markup_leaf("empty_markup", node.body().empty_markup));
         children.extend(self.markup_leaf("end_markup", node.body().end_markup));
 

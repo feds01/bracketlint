@@ -2113,10 +2113,26 @@ impl<'s, 'a> Parser<'s, 'a> {
                     _ => false,
                 };
 
-                let name = if named && token.kind.is_ident_like() {
-                    let name = g.parse_name()?;
+                // A keyword can name an argument too, e.g. the `for` in
+                // `label(for="name")`, as [Jinja], [Nunjucks] and [Twig] read
+                // it.
+                //
+                // [Jinja]: https://github.com/pallets/jinja/blob/3.1.6/src/jinja2/parser.py#L908-L917
+                // [Nunjucks]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/parser.js#L1238-L1246
+                // [Twig]: https://github.com/twigphp/Twig/blob/v3.30.0/src/ExpressionParser/Infix/ArgumentsTrait.php#L55-L72
+                let is_name = match token.kind {
+                    TokenKind::Ident => true,
+                    TokenKind::Keyword(keyword) => {
+                        g.options.dialect.keyword_names_call_arg(keyword)
+                    }
+                    _ => false,
+                };
+
+                let name = if named && is_name {
+                    g.skip_token(); // `<name>` Skip the name.
                     g.skip_token(); // `=` | `:` Skip the separator.
-                    Some(name)
+                    let name = ast::Name::new(ast::Identifier::from(0u32));
+                    Some(g.node_with_span(name, token.span))
                 } else {
                     None
                 };
@@ -2542,7 +2558,7 @@ impl<'s, 'a> Parser<'s, 'a> {
         };
 
         // Parse the header first, which is within the current token.
-        let ((target, iterator, reverse_modifier, params, guard), trim) =
+        let ((target, iterator, reverse_modifier, params, guard, recursive), trim) =
             self.in_tag(Delimiter::Percent, |g| {
                 g.parse_token(TokenKind::Keyword(opening))?;
                 let target = g.parse_for_target()?;
@@ -2578,7 +2594,18 @@ impl<'s, 'a> Parser<'s, 'a> {
                     Some(g.parse_condition(Self::parse_expr)?)
                 };
 
-                Ok((target, iterator, reverse_modifier, params, guard))
+                // A loop can be `recursive` in [Jinja], after its filter.
+                //
+                // [Jinja]: https://github.com/pallets/jinja/blob/3.1.6/src/jinja2/parser.py#L245-L247
+                let recursive = g.options.dialect.has_recursive_loops()
+                    && g.peek().is_some_and(|token| {
+                        token.kind == TokenKind::Ident && g._source.hunk(token.span) == "recursive"
+                    });
+                if recursive {
+                    g.skip_fast(TokenKind::Ident); // `recursive` Skip the modifier.
+                }
+
+                Ok((target, iterator, reverse_modifier, params, guard, recursive))
             })?;
 
         // Next, parse until we reach the end of the loop, or the body for an
@@ -2630,6 +2657,7 @@ impl<'s, 'a> Parser<'s, 'a> {
                 loop_body,
                 loop_empty,
                 reverse_modifier,
+                recursive,
                 params,
                 trim: ast::TrimTag { start: trim, end: end_trim },
                 empty_trim,
