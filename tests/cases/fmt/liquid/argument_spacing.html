@@ -1,0 +1,25 @@
+// run=pass, stage=fmt, dialect=liquid
+
+<ul>
+<li>{{ list | join:", " | upcase }}</li>
+<li>{{ x | default:"n/a" }}</li>
+<li>{{ title | replace : "a" ,"b" | default: "x", allow_false:true }}</li>
+<li>{{ name|upcase }}</li>
+<li>{{ a | f: 1 }}</li>
+</ul>
+{% render "card",title:"Hi",size:2 %}
+{% render "card" for products as product , size : 2 %}
+{% render "card" with featured title:"Hi" %}
+{% render "card",
+  title:"Hi",
+  size: 2
+%}
+{% include "card",title:"Hi" %}
+{% include card.html title="Hi" %}
+{% assign x = list | join:", " %}
+{% echo x | default:"n/a" %}
+{% liquid
+  assign y = list | join:", "
+  echo y | default:"n/a",allow_false:true
+  render "card",title:y
+%}
