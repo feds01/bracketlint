@@ -2795,7 +2795,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// same way apart from its opening and closing tags.
     fn parse_if_block(&mut self) -> ParseResult<AstNode<'a, ast::Statement<'a>>> {
         let mut clauses = self.arena.vec();
-        let mut late = self.arena.vec();
+        let mut late = self.nodes_with_span(self.arena.vec(), self.current_pos());
         let mut otherwise = None;
         let (mut else_trim, mut else_markup) = (ast::TrimMarker::default(), None);
         let mut closing = None;
@@ -2805,7 +2805,6 @@ impl<'s, 'a> Parser<'s, 'a> {
             Some(TokenKind::Keyword(Keyword::Unless)) => Keyword::EndUnless,
             _ => Keyword::EndIf,
         };
-        let is_clause = |kwd| kwd == end || matches!(kwd, Keyword::Elif | Keyword::Else);
 
         while let Some(token) = self.peek() {
             // Every clause body ends at the next tag of this block.
@@ -2817,15 +2816,11 @@ impl<'s, 'a> Parser<'s, 'a> {
             let token = self.peek_raw(1).copied().unwrap();
 
             // A clause can't come after `{% else %}`, and neither can a second
-            // `{% else %}`, except in [Liquid].
+            // `{% else %}`, except in [Liquid], whose are parsed with the
+            // `else`.
             //
             // [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/if.rb#L45-L65
             match token.kind {
-                TokenKind::Keyword(Keyword::Elif | Keyword::Else)
-                    if otherwise.is_some() && self.options.dialect.clauses_can_follow_else() =>
-                {
-                    late.push(self.parse_late_clause(end, is_clause)?);
-                }
                 TokenKind::Keyword(kwd @ (Keyword::If | Keyword::Unless | Keyword::Elif))
                     if otherwise.is_none() =>
                 {
@@ -2843,7 +2838,9 @@ impl<'s, 'a> Parser<'s, 'a> {
                         _ => bl_ast::ClauseKind::Elif,
                     };
                     let elseif = self._source.hunk(token.span) == "elseif";
-                    let clause_body = self.parse_body_until(is_clause)?;
+                    let clause_body = self.parse_body_until(|kwd| {
+                        kwd == end || matches!(kwd, Keyword::Elif | Keyword::Else)
+                    })?;
                     clauses.push(self.node_with_joined_span(
                         ast::IfClause { kind: clause_kind, condition, clause_body, trim, elseif },
                         start,
@@ -2855,9 +2852,12 @@ impl<'s, 'a> Parser<'s, 'a> {
                         Ok(g.parse_ignored_markup(Keyword::Else, true))
                     })?;
 
-                    let late = self.options.dialect.clauses_can_follow_else();
-                    otherwise =
-                        Some(self.parse_body_until(|kwd| kwd == end || (late && is_clause(kwd)))?);
+                    if self.options.dialect.clauses_can_follow_else() {
+                        let (body, clauses) = self.parse_else_and_late_clauses(end)?;
+                        (otherwise, late) = (Some(body), clauses);
+                    } else {
+                        otherwise = Some(self.parse_body_until(|kwd| kwd == end)?);
+                    }
                 }
                 TokenKind::Keyword(kwd) if kwd == end => {
                     let (markup, trim) = self.in_tag(Delimiter::Percent, |g| {
@@ -2885,7 +2885,6 @@ impl<'s, 'a> Parser<'s, 'a> {
         });
 
         let clauses = self.nodes_with_joined_span(clauses, start);
-        let late = self.nodes_with_joined_span(late, start);
         let if_block = self.node_with_joined_span(
             ast::If { clauses, otherwise, late, else_trim, end_trim, else_markup, end_markup },
             start,
@@ -2913,7 +2912,7 @@ impl<'s, 'a> Parser<'s, 'a> {
         let leading = self.parse_body_until(is_clause)?;
 
         let mut branches = self.arena.vec();
-        let mut late = self.arena.vec();
+        let mut late = self.nodes_with_span(self.arena.vec(), self.current_pos());
         let mut otherwise = None;
         let mut else_trim = ast::TrimMarker::default();
         let mut closing = None;
@@ -2929,14 +2928,6 @@ impl<'s, 'a> Parser<'s, 'a> {
             let token = self.peek_raw(1).copied().unwrap();
 
             match token.kind {
-                // More clauses can come after `{% else %}` in [Liquid].
-                //
-                // [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/case.rb#L54-L85
-                TokenKind::Keyword(Keyword::When | Keyword::Else)
-                    if otherwise.is_some() && self.options.dialect.clauses_can_follow_else() =>
-                {
-                    late.push(self.parse_late_clause(Keyword::EndCase, is_clause)?);
-                }
                 TokenKind::Keyword(Keyword::When) if otherwise.is_none() => {
                     let clause_start = self.current_pos();
                     let (values, trim) = self.in_tag(Delimiter::Percent, |g| {
@@ -2960,7 +2951,8 @@ impl<'s, 'a> Parser<'s, 'a> {
                         g.parse_token(TokenKind::Keyword(Keyword::Else))
                     })?;
 
-                    otherwise = Some(self.parse_body_until(is_clause)?);
+                    let (body, clauses) = self.parse_else_and_late_clauses(Keyword::EndCase)?;
+                    (otherwise, late) = (Some(body), clauses);
                 }
                 TokenKind::Keyword(Keyword::EndCase) => {
                     let (markup, trim) = self.in_tag(Delimiter::Percent, |g| {
@@ -2988,7 +2980,6 @@ impl<'s, 'a> Parser<'s, 'a> {
         });
 
         let branches = self.nodes_with_joined_span(branches, branches_start);
-        let late = self.nodes_with_joined_span(late, branches_start);
         let case = self.node_with_joined_span(
             ast::Case {
                 subject,
@@ -3028,23 +3019,54 @@ impl<'s, 'a> Parser<'s, 'a> {
         )
     }
 
-    /// Parse a clause after the `{% else %}` of the block that the `end` tag
-    /// closes, up to the next tag that `is_clause` accepts, and warn about it,
-    /// see [ast::LateClause].
-    fn parse_late_clause(
+    /// Parse the body of the `{% else %}` of a Liquid block that the `end` tag
+    /// closes, and the clauses after it, see [ast::LateClause]. Those of an
+    /// [`if`] or an `unless` are more `elsif`s and `else`s, and those of a
+    /// [`case`] more `when`s and `else`s.
+    ///
+    /// ##Note: This is out of line to keep the clauses out of the stack frame
+    /// of [Parser::parse_if_block], which each nested block adds one of.
+    ///
+    /// [`if`]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/if.rb#L45-L65
+    /// [`case`]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/case.rb#L54-L85
+    #[inline(never)]
+    fn parse_else_and_late_clauses(
         &mut self,
         end: Keyword,
-        is_clause: impl Fn(Keyword) -> bool,
+    ) -> ParseResult<(AstNode<'a, ast::Body<'a>>, AstNodes<'a, ast::LateClause<'a>>)> {
+        let branch = if end == Keyword::EndCase { Keyword::When } else { Keyword::Elif };
+        let is_clause = |kwd| kwd == branch || kwd == Keyword::Else;
+        let stop = |kwd| kwd == end || is_clause(kwd);
+
+        let body = self.parse_body_until(stop)?;
+        let start = self.current_pos();
+        let mut late = self.arena.vec();
+
+        // The body ends at a tag of the block, unless the block isn't closed.
+        while self.peek().is_some_and(|token| token.kind.is_tag_tree())
+            && let Some(TokenKind::Keyword(name)) = self.peek_raw(1).map(|token| token.kind)
+            && is_clause(name)
+        {
+            late.push(self.parse_late_clause(name, end, stop)?);
+        }
+
+        Ok((body, self.nodes_with_joined_span(late, start)))
+    }
+
+    /// Parse the clause `name` after the `{% else %}` of the block that the
+    /// `end` tag closes, up to the next tag that `stop` accepts, and warn
+    /// about it.
+    fn parse_late_clause(
+        &mut self,
+        name: Keyword,
+        end: Keyword,
+        stop: impl Fn(Keyword) -> bool,
     ) -> ParseResult<AstNode<'a, ast::LateClause<'a>>> {
         let start = self.current_pos();
         let in_case = end == Keyword::EndCase;
 
-        let ((name, values, markup), trim) = self.in_tag(Delimiter::Percent, |g| {
+        let ((values, markup), trim) = self.in_tag(Delimiter::Percent, |g| {
             let token = *g.current_token();
-            let name = match token.kind {
-                TokenKind::Keyword(name @ (Keyword::When | Keyword::Elif)) => name,
-                _ => Keyword::Else,
-            };
             g.skip_token(); // `elsif` | `when` | `else` Skip the keyword.
 
             let kind = ParseWarningKind::LateClause { dialect: g.options.dialect, name, in_case };
@@ -3069,10 +3091,10 @@ impl<'s, 'a> Parser<'s, 'a> {
                 _ => Some(values.range()),
             };
 
-            Ok((name, values, markup))
+            Ok((values, markup))
         })?;
 
-        let clause_body = self.parse_body_until(is_clause)?;
+        let clause_body = self.parse_body_until(stop)?;
         Ok(self.node_with_joined_span(
             ast::LateClause { name, values, clause_body, markup, trim },
             start,
