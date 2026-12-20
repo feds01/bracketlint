@@ -14,6 +14,7 @@ mod backends;
 mod diagnostics;
 mod dialects;
 mod options;
+mod separators;
 mod visitor;
 
 fn configured_formatter() -> impl ExternalLanguagesEngineAdaptor {
