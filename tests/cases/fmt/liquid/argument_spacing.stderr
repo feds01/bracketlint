@@ -1,0 +1,8 @@
+warning: `f` isn't a filter in Liquid
+ --> $DIR/argument_spacing.html:6:12
+  |
+6 | <li>{{ a | f: 1 }}</li>
+  |            -
+  |
+  = help: if the project or its engine registers it, add `f` to `filters` under `[liquid]` in `bracketlint.toml`
+  = note: this file is parsed as Liquid, from `--dialect liquid`
