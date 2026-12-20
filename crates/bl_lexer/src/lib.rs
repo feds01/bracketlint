@@ -5,6 +5,7 @@
 pub mod diagnostics;
 pub mod token;
 
+use bitflags::bitflags;
 use bl_ast::{BinOp, ByteRange, Dialect, Keyword, SourceId, Span, SpannedSource};
 use bl_reporting::DiagnosticsMut;
 use diagnostics::{LexerDiagnostics, LexerError, LexerErrorKind};
@@ -94,23 +95,34 @@ pub struct Lexer<'lex> {
     /// Diagnostics that the lexer has produced.
     pub diagnostics: LexerDiagnostics,
 
-    pub has_fatal_error: bool,
-
     tree: Option<TreeInfo>,
 
-    /// Whether the next token is the file that an `include` names, which can
-    /// be a path, since the token before it is the tag's name, see
-    /// [Lexer::at_include_path].
-    path_next: bool,
-
-    /// Whether the `{% %}` tag that is being lexed is named `verbatim`, so
-    /// that the contents of the block that it opens are text, see
-    /// [Lexer::hunk_verbatim]. The tag's own tree takes it when it closes,
-    /// rather than a tree in it, e.g. `(a)`.
-    verbatim_tag: bool,
+    /// What the lexer has seen that changes how it lexes what comes next.
+    flags: LexerFlags,
 
     /// The tokens that the lexer has produced.
     pub tokens: Vec<Token>,
+}
+
+bitflags! {
+    /// What a [Lexer] has seen that changes how it lexes what comes next.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    struct LexerFlags: u8 {
+        /// The lexer found an error that it stops at, see
+        /// [Lexer::emit_fatal_error].
+        const FatalError = 1 << 0;
+
+        /// The next token is the file that an `include` names, which can be a
+        /// path, since the token before it is the tag's name, see
+        /// [Lexer::at_include_path].
+        const PathNext = 1 << 1;
+
+        /// The `{% %}` tag that is being lexed is named `verbatim`, so that the
+        /// contents of the block that it opens are text, see
+        /// [Lexer::hunk_verbatim]. The tag's own tree takes it when it closes,
+        /// rather than a tree in it, e.g. `(a)`.
+        const VerbatimTag = 1 << 2;
+    }
 }
 
 impl<'lex> Lexer<'lex> {
@@ -135,21 +147,31 @@ impl<'lex> Lexer<'lex> {
             spanned,
             diagnostics: LexerDiagnostics::default(),
             tokens: buffer,
-            has_fatal_error: false,
             tree: None,
             offset: 0,
             end: spanned.source.len(),
-            path_next: false,
-            verbatim_tag: false,
+            flags: LexerFlags::empty(),
         }
     }
 
+    /// Whether `flag` is set, which unsets it. This is checked for each token
+    /// and few set a flag, so the flags are only written when one is set.
+    #[inline]
+    fn take_flag(&mut self, flag: LexerFlags) -> bool {
+        let is_set = self.flags.contains(flag);
+        if is_set {
+            self.flags.remove(flag);
+        }
+
+        is_set
+    }
+
     /// Emit an error into [LexerDiagnostics] and also
-    /// set `has_fatal_error` flag to true so that the
+    /// set [LexerFlags::FatalError] so that the
     /// lexer terminates on the next advancement.
     #[inline]
     fn emit_fatal_error(&mut self, kind: LexerErrorKind, span: ByteRange) -> TokenKind {
-        self.has_fatal_error = true;
+        self.flags.insert(LexerFlags::FatalError);
         self.emit_error(kind, span)
     }
 
@@ -382,7 +404,7 @@ impl<'lex> Lexer<'lex> {
                 return true;
             }
 
-            let kind = if std::mem::take(&mut self.path_next) && self.at_include_path() {
+            let kind = if self.take_flag(LexerFlags::PathNext) && self.at_include_path() {
                 self.include_path()
             } else {
                 let (Some(mut info), Some(c)) = (self.tree, self.next()) else {
@@ -565,7 +587,7 @@ impl<'lex> Lexer<'lex> {
         self.tokens.push(Token::new(TokenKind::Tree(delimiter, 0), ByteRange::singleton(offset)));
         self.eat_token_tree(delimiter);
 
-        if self.has_fatal_error {
+        if self.flags.contains(LexerFlags::FatalError) {
             return false;
         }
 
@@ -589,7 +611,7 @@ impl<'lex> Lexer<'lex> {
         // [Django]: https://github.com/django/django/blob/6.1.2/django/template/base.py#L445-L456
         // [Nunjucks]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/parser.js#L611-L612
         // [Twig]: https://github.com/twigphp/Twig/blob/v3.30.0/src/Lexer.php#L319-L323
-        if delimiter == Delimiter::Percent && std::mem::take(&mut self.verbatim_tag) {
+        if delimiter == Delimiter::Percent && self.take_flag(LexerFlags::VerbatimTag) {
             self.hunk_verbatim(tree);
         }
 
@@ -672,7 +694,7 @@ impl<'lex> Lexer<'lex> {
         self.end = end;
 
         // If there is a fatal error, then we need to abort
-        if self.has_fatal_error {
+        if self.flags.contains(LexerFlags::FatalError) {
             return TokenKind::Err;
         }
 
@@ -900,7 +922,7 @@ impl<'lex> Lexer<'lex> {
             && matches!(kind, TokenKind::Keyword(Keyword::Include | Keyword::IncludeRelative))
             && self.at_tag_name()
         {
-            self.path_next = true;
+            self.flags.insert(LexerFlags::PathNext);
         }
 
         kind
@@ -908,7 +930,7 @@ impl<'lex> Lexer<'lex> {
 
     /// What the name `name` is: one of the dialect's keywords, a keyword that
     /// is only one as the name of a tag, or a name. A tag named `verbatim` is
-    /// noted, see [Lexer::verbatim_tag].
+    /// noted, see [LexerFlags::VerbatimTag].
     fn name_kind(&mut self, name: &str) -> TokenKind {
         if let Some(keyword) = self.dialect.keyword(name) {
             return TokenKind::Keyword(keyword);
@@ -933,7 +955,7 @@ impl<'lex> Lexer<'lex> {
                 "guard" if self.dialect.has_guard_blocks() => Some(Keyword::Guard),
                 "endguard" if self.dialect.has_guard_blocks() => Some(Keyword::EndGuard),
                 "verbatim" if self.dialect.has_verbatim_blocks() => {
-                    self.verbatim_tag = true;
+                    self.flags.insert(LexerFlags::VerbatimTag);
                     Some(Keyword::Verbatim)
                 }
                 "endverbatim" if self.dialect.has_verbatim_blocks() => Some(Keyword::EndVerbatim),

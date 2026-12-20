@@ -7,6 +7,7 @@ license = { workspace = true }
 publish = { workspace = true }
 
 [dependencies]
+bitflags = { workspace = true }
 derive_more = { workspace = true }
 
 bl_ast = { workspace = true }
