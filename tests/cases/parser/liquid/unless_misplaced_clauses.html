@@ -1,3 +1,4 @@
-// run=fail, stage=check, dialect=liquid
+// run=pass, stage=check, dialect=liquid
 
 {% unless a %}A{% else %}B{% elsif c %}C{% endunless %}
+{% if a %}A{% else %}B{% else %}C{% elsif d %}{% if e %}E{% else %}F{% endif %}{% endif %}

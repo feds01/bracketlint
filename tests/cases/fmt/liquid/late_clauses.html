@@ -1,0 +1,6 @@
+// run=pass, stage=fmt, dialect=liquid
+
+<div>
+{% if a %}<p>A</p>{%else%}<p>B</p>{%- elsif   c == "d"   -%}<p>C</p>{% else if d %}<p>D</p>{% endif %}
+</div>
+{% case size %}{% when "s" %}<p>Small</p>{% else %}<p>Other</p>{% when   "m","l"   %}<p>Medium</p>{%else%}<p>Again</p>{% endcase %}

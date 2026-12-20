@@ -208,6 +208,17 @@ impl Dialect {
         matches!(self, Dialect::Liquid)
     }
 
+    /// Whether the contents of a `{% comment %}` block are text, which needn't
+    /// be valid, as in [Liquid], e.g. the `{{ x }` in
+    /// `{% comment %}{{ x }{% endcomment %}`. A `comment` or a `raw` block in
+    /// it must still be closed, so the first `{% endcomment %}` may not be the
+    /// one that ends it.
+    ///
+    /// [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/comment.rb#L31-L86
+    pub fn comment_blocks_hold_text(self) -> bool {
+        matches!(self, Dialect::Liquid)
+    }
+
     /// Whether a `{% %}` tag that starts with `#` is a comment, as in
     /// [Liquid], e.g. `{% # note %}`.
     ///
@@ -460,6 +471,16 @@ impl Dialect {
     /// [Twig]: https://twig.symfony.com/doc/3.x/templates.html#literals
     pub fn has_lists(self) -> bool {
         matches!(self, Dialect::Jinja | Dialect::Nunjucks | Dialect::Twig)
+    }
+
+    /// Whether a value in brackets on its own looks up the variable that the
+    /// value names, e.g. `{{ ["product"].title }}` or `{{ [name] }}`, as in
+    /// [Liquid], unless it runs in its [strictest mode].
+    ///
+    /// [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/parser.rb#L56-L63
+    /// [strictest mode]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/parse_context.rb#L41
+    pub fn has_bare_lookups(self) -> bool {
+        matches!(self, Dialect::Liquid)
     }
 
     /// Whether pairs of keys and values in braces are a mapping, e.g.
@@ -942,6 +963,17 @@ impl Dialect {
     /// [`comment`]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/comment.rb#L53-L54
     /// [`doc`]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/doc.rb#L42-L46
     pub fn else_and_end_tags_ignore_markup(self) -> bool {
+        matches!(self, Dialect::Liquid)
+    }
+
+    /// Whether an `if`, `unless` or `case` block can have more clauses after
+    /// its `{% else %}`, as in Liquid. Those of an [`if`] or an `unless` never
+    /// render, since the `else` always does before them. A [`case`] renders
+    /// each `when` that matches, and each `else` that no match comes before.
+    ///
+    /// [`if`]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/if.rb#L45-L65
+    /// [`case`]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/case.rb#L54-L85
+    pub fn clauses_can_follow_else(self) -> bool {
         matches!(self, Dialect::Liquid)
     }
 
