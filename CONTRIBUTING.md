@@ -18,6 +18,8 @@ just bench             # run benchmarks
 
 `just ci` runs what CI runs: the tests, including the UI cases in `tests/cases` and the corpus in `tests/corpus`, clippy and the formatting check.
 
+Some UI cases are also [rendered](tests/cases/README.md#data-to-render-a-case-with) in the engine of their dialect, which needs Node.js 16, PHP 8.1 with Composer, and Python 3.12, or later. The tests install the engines into `target/engines`, and skip those whose language isn't installed. CI runs them all.
+
 ## Dialect rules link their spec
 
 Bracketlint reads Django, Jinja, Liquid, Nunjucks and Twig templates, which differ in small ways. For example, Liquid spells `elif` as `elsif`, `{# #}` is text in Liquid, and only Jinja, Nunjucks and Twig take operators inside `{{ }}`. Each difference is a rule on `Dialect`, in `crates/bl_ast/src/dialect.rs`. Each rule links the spec it follows, so that a reader can check it against the dialect rather than trust the code.

@@ -799,6 +799,7 @@ dependencies = [
  "regex",
  "rusty-fork",
  "serde",
+ "serde_json",
  "strum",
  "tabled",
  "tempfile",

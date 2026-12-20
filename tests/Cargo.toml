@@ -40,6 +40,7 @@ dist = false
 clap = { workspace = true}
 rusty-fork = "0.3"
 serde = { workspace = true }
+serde_json = { workspace = true }
 strum = { workspace = true }
 tabled = "0.22"
 tempfile = "3"
