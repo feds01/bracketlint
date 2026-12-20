@@ -7,11 +7,12 @@ use biome_css_formatter::{self as css_formatter, context::CssFormatOptions};
 use biome_css_parser::{self as css_parser, CssOffsetParse, CssParserOptions};
 use biome_formatter::{
     FormatError, IndentStyle, LineWidth, SourceMapGeneration, SourceMarker, prelude::Document,
+    rowan::RowanSource,
 };
 use biome_html_formatter::{HtmlFormatOptions, format_node};
 use biome_html_parser::{HtmlParse, HtmlParserOptions, parse_html_with_cache};
 use biome_html_syntax::{
-    AnyHtmlContent, AnyHtmlElement, HtmlElement, HtmlElementList, HtmlSyntaxKind, HtmlSyntaxNode,
+    AnyHtmlContent, AnyHtmlElement, HtmlElement, HtmlRoot, HtmlSyntaxKind, HtmlSyntaxNode,
     ScriptType, T, TextRange, TextSize, VOID_ELEMENTS,
 };
 use biome_js_formatter::{self as js_formatter, context::JsFormatOptions};
@@ -303,7 +304,7 @@ impl HTMLBiomeFormatter {
         parsed: HtmlParse,
         mut scan: Scan,
     ) -> FmtResult<Vec<HtmlPart>> {
-        let html = parsed.tree().html();
+        let root = parsed.tree();
 
         // The code of a `<script>` or `<style>` that no tag splits is formatted
         // with the HTML around it, see [Body], unless it doesn't parse. Then
@@ -353,7 +354,8 @@ impl HTMLBiomeFormatter {
         if closes.is_empty() {
             let (all, broken) = (0..contents.len(), scan.has_broken_tag());
             let scanned = Some((&parsed, &scan));
-            let part = self.html_part((contents, at), all, broken, open_elements(html), scanned)?;
+            let part =
+                self.html_part((contents, at), all, broken, open_elements(&root), scanned)?;
             return Ok(part.into_iter().collect());
         }
 
@@ -381,7 +383,7 @@ impl HTMLBiomeFormatter {
         // so it leaves open the elements that the piece does.
         let rest = start..contents.len();
         let broken = scan.broken_in(&rest);
-        parts.extend(self.html_part((contents, at), rest, broken, open_elements(html), None)?);
+        parts.extend(self.html_part((contents, at), rest, broken, open_elements(&root), None)?);
         Ok(parts)
     }
 }
@@ -393,7 +395,7 @@ impl HTMLBiomeFormatter {
 /// Biome marks where each text that it prints starts and ends, and prints its
 /// own line breaks, indents and spaces between them. So a line break between
 /// two markers with more than whitespace between them is one in a text.
-fn kept_lines(code: &str, markers: &[SourceMarker]) -> Vec<usize> {
+fn kept_lines(code: &str, markers: &[SourceMarker<TextSize>]) -> Vec<usize> {
     let marks: Vec<usize> = markers.iter().map(|marker| marker.dest.into()).collect();
     let in_text = |newline: usize| {
         let next = marks.partition_point(|&mark| mark <= newline);
@@ -667,7 +669,7 @@ impl ParsedCode {
 
     /// The code, formatted, or `None` if it doesn't parse, or if Biome can't
     /// format it, in which case Biome prints it as it is written.
-    fn format(&self, options: &BiomeFormatterOptions) -> Option<Document> {
+    fn format(&self, options: &BiomeFormatterOptions) -> Option<Document<RowanSource>> {
         match self {
             // The options are those of the code's source type, e.g. a module.
             ParsedCode::Js(parsed, source) if !parsed.has_errors() => {
@@ -685,20 +687,21 @@ impl ParsedCode {
     }
 }
 
-/// The options that CSS is parsed with: `//` comments and Grit's metavariables
-/// are allowed.
+/// The options that CSS is parsed with: `//` comments are allowed.
 fn css_parser_options() -> CssParserOptions {
-    CssParserOptions::default().allow_wrong_line_comments().allow_metavariables()
+    CssParserOptions::default().allow_wrong_line_comments()
 }
 
-/// The elements that `list` leaves open, outermost first. An element without
-/// its closing tag holds the rest of the list, so it is the last element of
-/// the list, and the elements open inside it are the last of its children.
-fn open_elements(mut list: HtmlElementList) -> Vec<String> {
+/// The elements that `root` leaves open, outermost first. An element without
+/// its closing tag holds the rest of the list it is in, so it is the last
+/// element of the list, and the elements open inside it are the last of its
+/// children.
+fn open_elements(root: &HtmlRoot) -> Vec<String> {
     let mut opens = vec![];
+    let mut last = root.elements().last();
 
     loop {
-        match list.iter().last() {
+        match last {
             Some(AnyHtmlElement::HtmlElement(element)) if element.closing_element().is_none() => {
                 let Some(name) = element.opening_element().ok().and_then(|tag| tag.tag_name())
                 else {
@@ -706,7 +709,7 @@ fn open_elements(mut list: HtmlElementList) -> Vec<String> {
                 };
 
                 opens.push(name.text().to_string());
-                list = element.children();
+                last = element.children().iter().last();
             }
             // A start tag that a template tag cuts in a value, e.g. `<a href="`
             // before `{{ url }}`, is a bogus element, and its element opens
