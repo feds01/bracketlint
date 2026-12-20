@@ -1,0 +1,5 @@
+// run=pass, stage=check
+
+{{ value|default_if_none:""|force_escape }}{{ value|intcomma }}
+{% load humanize %}
+{{ value|intcomma }}

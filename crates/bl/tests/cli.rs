@@ -211,12 +211,13 @@ fn fmt_keeps_the_text_of_templates_that_output_text() {
 }
 
 #[test]
-fn project_settings_declare_tags() {
-    let template = "{% schema %}{\"name\": \"Header\"}{% endschema %}\n{% form \"contact\" %}\n";
+fn project_settings_declare_tags_and_filters() {
+    let template = "{% schema %}{\"name\": \"Header\"}{% endschema %}\n{% form \"contact\" %}\n\
+                    {{ product | json }}\n";
     let dir = project(
         "declared_tags",
         &[
-            ("bracketlint.toml", "[liquid]\ntags = [\"schema\"]\n"),
+            ("bracketlint.toml", "[liquid]\ntags = [\"schema\"]\nfilters = [\"json\"]\n"),
             ("sections/header.liquid", template),
         ],
     );
@@ -225,6 +226,7 @@ fn project_settings_declare_tags() {
         let output = bracketlint(&dir, &[command]);
         assert_eq!(output.status.code(), Some(0), "`{command}`: {}", stderr(&output));
         assert!(!stderr(&output).contains("`{% schema %}`"), "{}", stderr(&output));
+        assert!(!stderr(&output).contains("`json`"), "{}", stderr(&output));
         assert!(
             stderr(&output).contains("`{% form %}` isn't a tag in Liquid"),
             "{}",

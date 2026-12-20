@@ -1,0 +1,9 @@
+warning: `dumpp` isn't a filter in Nunjucks
+ --> $DIR/filter_nunjucks.html:2:11
+  |
+2 | {{ data | dumpp }}
+  |           -----
+  |
+  = help: a filter with a similar name exists: `dump`
+  = help: if the project or its engine registers it, add `dumpp` to `filters` under `[nunjucks]` in `bracketlint.toml`
+  = note: this file is parsed as Nunjucks, from `--dialect nunjucks`

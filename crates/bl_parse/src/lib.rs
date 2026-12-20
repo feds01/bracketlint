@@ -28,13 +28,13 @@ pub struct ParseOptions<'a> {
     pub dialect: Dialect,
 
     /// The settings that the project gives the templates of the dialect, such
-    /// as the tags that they have besides the dialect's own, with their names
-    /// sorted, see [DialectConfig::sorted].
+    /// as the tags and filters that they have besides the dialect's own, with
+    /// their names sorted, see [DialectConfig::sorted].
     pub dialect_config: &'a DialectConfig,
 }
 
 /// The settings of a dialect's templates when the project gives them none.
-static NO_DIALECT_CONFIG: DialectConfig = DialectConfig { tags: Vec::new() };
+static NO_DIALECT_CONFIG: DialectConfig = DialectConfig { tags: Vec::new(), filters: Vec::new() };
 
 impl ParseOptions<'_> {
     /// Create a new set of parse options with the given recovery setting.
@@ -78,7 +78,10 @@ impl<'a> ParseQuery<'a> {
     /// The query, parsed with the settings that the project gives the
     /// member's dialect, see [ParseOptions::dialect_config].
     pub fn with_dialect_config(mut self, config: &'a DialectConfig) -> Self {
-        debug_assert!(config.tags.is_sorted(), "the names are found by a binary search");
+        debug_assert!(
+            config.tags.is_sorted() && config.filters.is_sorted(),
+            "the names are found by a binary search"
+        );
         self.options.dialect_config = config;
         self
     }

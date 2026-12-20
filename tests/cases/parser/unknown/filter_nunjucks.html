@@ -1,0 +1,4 @@
+// run=pass, stage=check, dialect=nunjucks
+
+{{ data | dump | safe }}{{ name | d("anonymous") }}
+{{ data | dumpp }}

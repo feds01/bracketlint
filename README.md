@@ -73,11 +73,12 @@ dialect = "jinja"
 # Markdown, plain-text emails or prompts for a language model.
 markup = "text"
 
-# The tags that the Liquid templates have besides Liquid's own, which the
-# project or its engine registers. `[django]`, `[jinja]`, `[nunjucks]` and
-# `[twig]` list those of the other dialects.
+# The tags and filters that the Liquid templates have besides Liquid's own,
+# which the project or its engine registers. `[django]`, `[jinja]`,
+# `[nunjucks]` and `[twig]` list those of the other dialects.
 [liquid]
 tags = ["schema", "section"]
+filters = ["json", "slugify"]
 ```
 
 Whitespace in a `text` template is part of its output, so `bracketlint fmt`
@@ -85,10 +86,12 @@ keeps all of the text between its tags exactly as it is written, and only
 formats the tags. In an `html` template, it indents the text and wraps its
 lines, as HTML shows a run of whitespace as a single space.
 
-A tag that the template's dialect doesn't have, such as a misspelled one, is
-reported as a warning. A tag listed in `tags` is known, and so is its end tag,
-such as `endschema`. A Django template's tags aren't checked after it loads a
-library with `{% load %}`, whose tags bracketlint doesn't know.
+A tag or a filter that the template's dialect doesn't have, such as a
+misspelled one, is reported as a warning, which for a filter names the one that
+was likely meant, such as `upcase` for `upcse`. One listed in `tags` or
+`filters` is known, and so is a tag's end tag, such as `endschema`. A Django
+template's tags and filters aren't checked after it loads a library with
+`{% load %}`, whose names bracketlint doesn't know.
 
 ## Contributing
 

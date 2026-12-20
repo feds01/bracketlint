@@ -1,0 +1,27 @@
+info: parsed module '$DIR/declared_filters.liquid' as liquid:
+body
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "product"
+│   └─filter
+│     ├─name "json"
+│     └─args
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "title"
+│   └─filter
+│     ├─name "slugify"
+│     └─args
+└─inline
+  └─filtered_expr
+    ├─subject
+    │ └─var_expr
+    │   └─name "product"
+    └─filter
+      ├─name "jsno"
+      └─args
+
