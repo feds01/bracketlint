@@ -90,8 +90,9 @@ A tag or a filter that the template's dialect doesn't have, such as a
 misspelled one, is reported as a warning, which for a filter names the one that
 was likely meant, such as `upcase` for `upcse`. One listed in `tags` or
 `filters` is known, and so is a tag's end tag, such as `endschema`. A Django
-template's tags and filters aren't checked after it loads a library with
-`{% load %}`, whose names bracketlint doesn't know.
+template also has the tags and filters of the libraries that it loads from
+Django, such as `{% load i18n %}`. Its tags and filters aren't checked after it
+loads any other library, whose names bracketlint doesn't know.
 
 ## Contributing
 

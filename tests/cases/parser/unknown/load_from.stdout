@@ -1,0 +1,120 @@
+info: parsed module '$DIR/load_from.html' as django:
+body
+├─generic_tag
+│ ├─name "load"
+│ └─args
+│   ├─arg
+│   │ └─var_expr
+│   │   └─name "translate"
+│   ├─arg
+│   │ └─var_expr
+│   │   └─name "from"
+│   └─arg
+│     └─var_expr
+│       └─name "i18n"
+├─generic_tag
+│ ├─name "load"
+│ └─args
+│   ├─arg
+│   │ └─var_expr
+│   │   └─name "intcomma"
+│   ├─arg
+│   │ └─var_expr
+│   │   └─name "from"
+│   └─arg
+│     └─var_expr
+│       └─name "humanize"
+├─text
+├─generic_tag
+│ ├─name "translate"
+│ └─args
+│   └─arg
+│     └─lit_expr
+│       └─str_lit "Hello"
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "count"
+│   └─filter
+│     ├─name "intcomma"
+│     └─args
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "count"
+│   └─filter
+│     ├─name "intword"
+│     └─args
+├─text
+├─generic_tag
+│ ├─name "blocktranslate"
+│ └─args
+├─text
+├─inline
+│ └─var_expr
+│   └─name "name"
+├─generic_tag
+│ ├─name "endblocktranslate"
+│ └─args
+├─text
+├─generic_tag
+│ ├─name "load"
+│ └─args
+│   ├─arg
+│   │ └─var_expr
+│   │   └─name "blocktranslate"
+│   ├─arg
+│   │ └─var_expr
+│   │   └─name "from"
+│   └─arg
+│     └─var_expr
+│       └─name "i18n"
+├─text
+├─generic_tag
+│ ├─name "blocktranslate"
+│ └─args
+├─text
+├─inline
+│ └─var_expr
+│   └─name "name"
+├─generic_tag
+│ ├─name "endblocktranslate"
+│ └─args
+├─text
+├─generic_tag
+│ ├─name "load"
+│ └─args
+│   ├─arg
+│   │ └─var_expr
+│   │   └─name "cache"
+│   ├─arg
+│   │ └─var_expr
+│   │   └─name "from"
+│   └─arg
+│     └─var_expr
+│       └─name "cache"
+├─generic_tag
+│ ├─name "cache"
+│ └─args
+│   ├─arg
+│   │ └─lit_expr
+│   │   └─int_lit 500
+│   └─arg
+│     └─var_expr
+│       └─name "sidebar"
+├─text
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "count"
+│   └─filter
+│     ├─name "intcomma"
+│     └─args
+├─text
+└─generic_tag
+  ├─name "endcache"
+  └─args
+
