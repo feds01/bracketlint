@@ -9,6 +9,9 @@ bracketlint_version := `sed -n 's/^version = "\(.*\)"/\1/p' crates/bl/Cargo.toml
 ruff_version := "0.17.6"
 ty_version := "1.0.0"
 
+# Serve the user guide, build the API docs, and the like
+mod docs
+
 # List available recipes
 default:
     @just --list --unsorted
@@ -102,14 +105,6 @@ lint: clippy fmt-check lint-python
 
 # Run everything CI runs: tests, clippy, ruff, ty and the formatting checks
 ci: test lint
-
-# Build and open the API docs for the workspace crates
-docs:
-    cargo doc --workspace --no-deps --open
-
-# Serve the user guide in docs, rebuilt on every change; needs mdBook 0.5.4
-book:
-    mdbook serve docs --open
 
 # Remove build artifacts
 clean:
