@@ -1,0 +1,8 @@
+error[content-outside-blocks]: output outside a block in a template that extends another
+ --> $DIR/content_outside_blocks_twig.twig:1:1
+  |
+1 | <!-- before the template that it extends -->
+  | -------------------------------------------- Twig rejects this
+  |
+  = help: a template that extends another only renders its blocks, so move this into a `{% block %}`, or remove it
+  = note: this file is parsed as Twig, from its `.twig` extension

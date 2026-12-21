@@ -1,4 +1,4 @@
-warning: `dumpp` isn't a filter in Nunjucks
+warning[unknown-filter]: `dumpp` isn't a filter in Nunjucks
  --> $DIR/filter_nunjucks.html:2:11
   |
 2 | {{ data | dumpp }}

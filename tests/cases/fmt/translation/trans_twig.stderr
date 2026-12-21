@@ -1,4 +1,4 @@
-warning: `{% trans %}` isn't a tag in Twig
+warning[unknown-tag]: `{% trans %}` isn't a tag in Twig
  --> $DIR/trans_twig.html:2:7
   |
 2 | <p>{% trans %}Submitted by {{ author_name }} on {{ date }}, which is a long message that would otherwise wrap.{% endtrans %}</p>
@@ -6,7 +6,7 @@ warning: `{% trans %}` isn't a tag in Twig
   |
   = help: if the project or its engine registers it, add `trans` to `tags` under `[twig]` in `bracketlint.toml`
   = note: this file is parsed as Twig, from `--dialect twig`
-warning: `{% trans %}` isn't a tag in Twig
+warning[unknown-tag]: `{% trans %}` isn't a tag in Twig
  --> $DIR/trans_twig.html:4:12
   |
 4 | <button>{% trans 'Remove' %}</button>
@@ -14,7 +14,7 @@ warning: `{% trans %}` isn't a tag in Twig
   |
   = help: if the project or its engine registers it, add `trans` to `tags` under `[twig]` in `bracketlint.toml`
   = note: this file is parsed as Twig, from `--dialect twig`
-warning: `{% trans %}` isn't a tag in Twig
+warning[unknown-tag]: `{% trans %}` isn't a tag in Twig
  --> $DIR/trans_twig.html:6:7
   |
 6 | <p>{% trans %}A block after a tag that   isn't one keeps its text.{% endtrans %}</p>

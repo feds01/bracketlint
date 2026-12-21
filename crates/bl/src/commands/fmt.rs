@@ -4,9 +4,11 @@ use std::{fs, io::Write, path::PathBuf};
 
 use anyhow::Result;
 use bl_arena::Arena;
-use bl_ast::SourceId;
 use bl_fmt::{FormatQuery, FormatQueryResult, FormatterOptions, fmt_module};
-use bl_lints::{diff::Diff, settings::FixMode};
+use bl_lints::{
+    diff::Diff,
+    settings::{self, FixMode},
+};
 use bl_parse::{ParseQuery, ParseQueryResult, parse_source};
 use bl_reporting::{Reports, pluralise};
 use bl_utils::{
@@ -14,9 +16,7 @@ use bl_utils::{
     pool::{self, map_in_parallel},
     stream_write, stream_writeln, timed,
 };
-use bl_workspace::{
-    Member, Workspace, config::DialectConfig, resolver::find_files_in_paths, settings::Settings,
-};
+use bl_workspace::{Member, Workspace, resolver::find_files_in_paths, settings::Settings};
 use log::{Level, debug, warn};
 
 use super::{FileError, read_members, sort_files};
@@ -84,6 +84,8 @@ pub fn fmt(files: &[PathBuf], workspace: &mut Workspace) -> Result<FormatResults
     let Settings { markup, layout, .. } = workspace.settings;
     let options = FormatterOptions { markup, layout, ..FormatterOptions::default() };
     let fix_mode = workspace.settings.linter_settings.fix_mode;
+
+    let rules = workspace.settings.linter_settings.rules.at_most(settings::Level::Warn);
     let mut counts = FormatCounts::default();
     let mut parse_diagnostics = Reports::default();
     let mut format_diagnostics = Reports::default();
@@ -101,11 +103,14 @@ pub fn fmt(files: &[PathBuf], workspace: &mut Workspace) -> Result<FormatResults
             // Each thread parses each file into its own arena, formats it, and
             // then frees it, so that its next file reuses its memory.
             let (all, settings) = (&workspace.members, &workspace.settings.parser_settings);
+            let rules = &rules;
             let formatted = map_in_parallel(&members, threads, Arena::new, |arena, member| {
                 let id = *member.as_ref().ok()?;
                 let member = all.member(id);
-                let config = settings.dialect_config(member.dialect);
-                let formatted = format_member(member, id, config, arena, options, fix_mode);
+                let query = ParseQuery::new(id, member)
+                    .with_dialect_config(settings.dialect_config(member.dialect))
+                    .with_rules(rules);
+                let formatted = format_member(query, arena, options, fix_mode);
                 arena.reset();
                 Some(formatted)
             });
@@ -177,23 +182,19 @@ struct FormattedMember {
     buffer: Option<String>,
 }
 
-/// Parse `member`, whose ID is `source`, into `arena`, with the settings that
-/// the project gives its dialect, `config`, and format it if it parsed without
-/// errors.
+/// Parse the template of `query` into `arena`, and format it if it parsed
+/// without errors.
 fn format_member(
-    member: &Member,
-    source: SourceId,
-    config: &DialectConfig,
+    query: ParseQuery,
     arena: &Arena,
     options: FormatterOptions,
     fix_mode: FixMode,
 ) -> FormattedMember {
-    let query = ParseQuery::new(source, member).with_dialect_config(config);
-    let ParseQueryResult { node, diagnostics } = parse_source(query, arena);
+    let (member, source) = (query.member(), query.id());
+    let ParseQueryResult { node, diagnostics, has_errors } = parse_source(query, arena);
 
     // Files that failed to parse aren't formatted: the formatter would drop the
     // parts that it couldn't parse.
-    let has_errors = diagnostics.iter().any(|report| report.is_error());
     let Some(document) = node.filter(|_| !has_errors) else {
         return FormattedMember { parse_diagnostics: diagnostics, ..Default::default() };
     };

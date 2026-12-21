@@ -1,4 +1,4 @@
-warning: unexpectedly encountered a `==`
+warning[lax-markup]: unexpectedly encountered a `==`
  --> $DIR/lax_markup.html:4:18
   |
 4 |   if (content[1] == "") or (skip contains
@@ -7,7 +7,7 @@ warning: unexpectedly encountered a `==`
   = help: expected a `..`
   = note: Liquid's strict parser rejects this, and Jekyll reads it with the lax parser instead, so it is kept as it is written
   = note: this file is parsed as Liquid, from `--dialect liquid`
-warning: unexpectedly encountered an unknown character `#`
+warning[lax-markup]: unexpectedly encountered an unknown character `#`
  --> $DIR/lax_markup.html:9:44
   |
 9 | <tr><td><a href="{{ content.url | default: # }}">{{ content.name }}</a></td></tr>
@@ -16,7 +16,7 @@ warning: unexpectedly encountered an unknown character `#`
   = help: expected either `identifier`, `literal`, `(`, `{`, or `[`
   = note: Liquid's strict parser rejects this, and Jekyll reads it with the lax parser instead, so it is kept as it is written
   = note: this file is parsed as Liquid, from `--dialect liquid`
-warning: unexpectedly encountered a `[...]`
+warning[lax-markup]: unexpectedly encountered a `[...]`
   --> $DIR/lax_markup.html:12:39
    |
 12 | <span>{{ site.data.locales[lang].tabs.[tab_name]   | default: tab.title }}</span>
@@ -25,7 +25,7 @@ warning: unexpectedly encountered a `[...]`
    = help: expected a `identifier`
    = note: Liquid's strict parser rejects this, and Jekyll reads it with the lax parser instead, so it is kept as it is written
    = note: this file is parsed as Liquid, from `--dialect liquid`
-warning: unexpectedly reached the end of input
+warning[lax-markup]: unexpectedly reached the end of input
   --> $DIR/lax_markup.html:13:14
    |
 13 | {% case (kind) %}
@@ -34,7 +34,7 @@ warning: unexpectedly reached the end of input
    = help: expected a `..`
    = note: Liquid's strict parser rejects this, and Jekyll reads it with the lax parser instead, so it is kept as it is written
    = note: this file is parsed as Liquid, from `--dialect liquid`
-warning: unexpectedly encountered a string literal
+warning[lax-markup]: unexpectedly encountered a string literal
   --> $DIR/lax_markup.html:14:13
    |
 14 | {% when 'a' 'b' %}

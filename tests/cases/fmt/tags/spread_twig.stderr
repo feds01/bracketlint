@@ -1,4 +1,4 @@
-warning: `attrs` isn't a filter in Twig
+warning[unknown-filter]: `attrs` isn't a filter in Twig
  --> $DIR/spread_twig.html:2:53
   |
 2 | {% if icon   is instance of('Icon') %}<a {{ ...link|attrs }}>{{ icon }}</a>{% endif %}

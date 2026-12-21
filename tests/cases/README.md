@@ -8,7 +8,8 @@ another, e.g. `dialect=liquid`. A case is HTML, unless its configuration says
 that it outputs text, `markup=text`, as a project's `bracketlint.toml` can, and
 where the tags of its blocks go, e.g. `layout=blocks`. Its configuration can
 also declare tags and filters that it has besides its dialect's own, e.g.
-`tags=schema` and `filters=json slugify`, as `bracketlint.toml` can.
+`tags=schema` and `filters=json slugify`, and the levels of rules, e.g.
+`rules=unknown-filter:error foreign-comment:off`, as `bracketlint.toml` can.
 The first line of a case configures the run, e.g. `// run=fail, stage=check`
 (the keys are parsed in `tests/testing-internal/src/metadata.rs`). It isn't
 part of the template: the case runs without it and the blank line after it,

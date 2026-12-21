@@ -1,4 +1,4 @@
-warning: `forloop` isn't the loop variable in Jinja
+warning[foreign-loop-variable]: `forloop` isn't the loop variable in Jinja
  --> $DIR/forloop.jinja:1:20
   |
 1 | {% for a in b %}{{ forloop.index }}{% endfor %}

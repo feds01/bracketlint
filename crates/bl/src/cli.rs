@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use bl_ast::Dialect;
+use bl_lints::Rule;
 use clap::{
     Parser,
     builder::{PossibleValuesParser, TypedValueParser},
@@ -32,6 +33,9 @@ pub enum Command {
 
     /// Format the templates in the given files or directories, in place.
     Fmt(FormatCommand),
+
+    /// Print the docs of a rule, or list the rules.
+    Rule(RuleCommand),
 
     /// Print the version of bracketlint.
     Version,
@@ -67,6 +71,17 @@ pub struct FormatCommand {
 
     #[command(flatten)]
     pub shared: SharedArgs,
+}
+
+#[derive(Clone, Debug, clap::Args)]
+pub struct RuleCommand {
+    /// The rule to print the docs of, e.g. `unknown-filter`. Without one, the
+    /// rules are listed.
+    #[arg(
+        value_parser = PossibleValuesParser::new(Rule::names())
+            .map(|name| Rule::from_name(&name).unwrap())
+    )]
+    pub rule: Option<Rule>,
 }
 
 /// The arguments that `check` and `fmt` share.

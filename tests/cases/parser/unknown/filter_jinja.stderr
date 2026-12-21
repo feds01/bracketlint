@@ -1,4 +1,4 @@
-warning: `lenght` isn't a filter in Jinja
+warning[unknown-filter]: `lenght` isn't a filter in Jinja
  --> $DIR/filter_jinja.jinja:2:10
   |
 2 | {{ items|lenght }}

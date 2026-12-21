@@ -1,0 +1,77 @@
+info: parsed module '$DIR/content_outside_blocks_jinja.jinja' as jinja:
+body
+├─text
+├─extends
+│ └─lit_expr
+│   └─str_lit "base.html"
+├─comment
+├─generic_tag
+│ ├─name "set"
+│ └─args
+│   └─arg
+│     ├─name "title"
+│     └─lit_expr
+│       └─str_lit "Posts"
+├─text
+├─inline
+│ └─var_expr
+│   └─name "title"
+├─text
+├─comment
+├─text
+├─block
+│ ├─name "content"
+│ └─body
+│   └─inline
+│     └─var_expr
+│       └─name "body"
+├─inline
+│ └─var_expr
+│   └─name "footer"
+├─generic_tag
+│ ├─name "macro"
+│ └─args
+│   └─arg
+│     └─call_expr
+│       ├─subject
+│       │ └─var_expr
+│       │   └─name "card"
+│       └─args
+│         └─arg
+│           └─var_expr
+│             └─name "user"
+├─text
+├─inline
+│ └─access_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "user"
+│   └─field
+│     └─name "name"
+├─text
+├─generic_tag
+│ ├─name "endmacro"
+│ └─args
+├─generic_tag
+│ ├─name "set"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "heading"
+├─text
+├─inline
+│ └─var_expr
+│   └─name "title"
+├─text
+├─generic_tag
+│ ├─name "endset"
+│ └─args
+├─generic_tag
+│ ├─name "set"
+│ └─args
+│   └─arg
+│     ├─name "count"
+│     └─lit_expr
+│       └─int_lit 1
+└─text
+

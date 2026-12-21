@@ -87,6 +87,10 @@ pub fn run(cli::Cli { command, verbose }: cli::Cli) -> Result<ExitStatus> {
     match command {
         cli::Command::Check(args) => check(args),
         cli::Command::Fmt(args) => fmt(args),
+        cli::Command::Rule(args) => {
+            commands::rule::rule(args.rule);
+            Ok(ExitStatus::Success)
+        }
         cli::Command::Version => version(),
     }
 }
@@ -109,7 +113,7 @@ pub fn check(args: CheckCommand) -> Result<ExitStatus> {
     let CheckCommand { files, dump_ast, shared } = args;
     let files = resolve_default_files(files, false); // @@Todo: add stdin support.
 
-    // There are no lint rules yet, so there are no fixes to apply.
+    // No rule fixes what it finds yet, so there are no fixes to apply.
     let settings =
         Settings::new(shared.respect_gitignore(), FixMode::default(), dump_ast, shared.dialect)
             .with_project(project_config()?);

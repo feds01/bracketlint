@@ -1,4 +1,4 @@
-warning: Liquid ignores `note` after `endcomment`
+warning[ignored-markup]: Liquid ignores `note` after `endcomment`
  --> $DIR/raw_comment_spacing.liquid:7:52
   |
 7 | {%comment   %}  {{ x | upcase }}  {%  endcomment   note  %}

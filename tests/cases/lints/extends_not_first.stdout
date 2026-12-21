@@ -1,0 +1,15 @@
+info: parsed module '$DIR/extends_not_first.html' as django:
+body
+├─generic_tag
+│ ├─name "load"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "static"
+├─extends
+│ └─lit_expr
+│   └─str_lit "base.html"
+└─block
+  ├─name "content"
+  └─body
+

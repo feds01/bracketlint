@@ -1,0 +1,26 @@
+error[duplicate-block]: the block `title` is defined twice
+ --> $DIR/duplicate_block.jinja:4:10
+  |
+4 | {% block title %}{% endblock %}
+  |          ----- defined again here
+  |
+ ::: $DIR/duplicate_block.jinja:2:14
+  |
+2 |     {% block title %}{% endblock %}
+  |              ----- first defined here
+  |
+  = help: a template can define a block only once, so rename or remove one
+  = note: this file is parsed as Jinja, from its `.jinja` extension
+error[duplicate-block]: the block `content` is defined twice
+ --> $DIR/duplicate_block.jinja:5:10
+  |
+5 | {% block content %}{% endblock %}
+  |          ------- defined again here
+  |
+ ::: $DIR/duplicate_block.jinja:1:10
+  |
+1 | {% block content %}
+  |          ------- first defined here
+  |
+  = help: a template can define a block only once, so rename or remove one
+  = note: this file is parsed as Jinja, from its `.jinja` extension

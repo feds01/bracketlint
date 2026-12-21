@@ -1,4 +1,4 @@
-warning: `{% frobnicate %}` isn't a tag in Twig
+warning[unknown-tag]: `{% frobnicate %}` isn't a tag in Twig
  --> $DIR/twig.twig:2:4
   |
 2 | {% frobnicate %}

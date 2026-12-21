@@ -1,4 +1,4 @@
-warning: `{% localtime %}` isn't a tag in Django
+warning[unknown-tag]: `{% localtime %}` isn't a tag in Django
  --> $DIR/load_library.html:5:7
   |
 5 | <p>{% localtime on %}{{ value|utc }}{% endlocaltime %}</p>
@@ -7,7 +7,7 @@ warning: `{% localtime %}` isn't a tag in Django
   = help: `{% localtime %}` is in Django's `tz` library, load it with `{% load tz %}`
   = help: if the project or its engine registers it, add `localtime` to `tags` under `[django]` in `bracketlint.toml`
   = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
-warning: `utc` isn't a filter in Django
+warning[unknown-filter]: `utc` isn't a filter in Django
  --> $DIR/load_library.html:5:31
   |
 5 | <p>{% localtime on %}{{ value|utc }}{% endlocaltime %}</p>
@@ -16,7 +16,7 @@ warning: `utc` isn't a filter in Django
   = help: `utc` is in Django's `tz` library, load it with `{% load tz %}`
   = help: if the project or its engine registers it, add `utc` to `filters` under `[django]` in `bracketlint.toml`
   = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
-warning: `intcoma` isn't a filter in Django
+warning[unknown-filter]: `intcoma` isn't a filter in Django
  --> $DIR/load_library.html:7:13
   |
 7 | <p>{{ count|intcoma }}</p>
