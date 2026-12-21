@@ -1,0 +1,11 @@
+info: parsed module '$DIR/spread_pair_twig.html' as twig:
+body
+└─inline
+  └─mapping_expr
+    └─pair
+      └─key
+        └─unary_expr
+          ├─unary operator `...`
+          └─var_expr
+            └─name "defaults"
+

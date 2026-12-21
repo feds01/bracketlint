@@ -1,0 +1,5 @@
+<twig:Badge   class="a" {{ ...attributes }}>{{ badge }}</twig:Badge>
+{% if icon   is instance of('Icon') %}
+    <a {{ ...link|attrs }}>{{ icon }}</a>
+{% endif %}
+

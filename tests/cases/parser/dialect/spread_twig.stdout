@@ -1,0 +1,160 @@
+info: parsed module '$DIR/spread_twig.html' as twig:
+body
+├─inline
+│ └─unary_expr
+│   ├─unary operator `...`
+│   └─var_expr
+│     └─name "attributes"
+├─text
+├─inline
+│ └─unary_expr
+│   ├─unary operator `...`
+│   └─call_expr
+│     ├─subject
+│     │ └─access_expr
+│     │   ├─subject
+│     │   │ └─call_expr
+│     │   │   ├─subject
+│     │   │   │ └─access_expr
+│     │   │   │   ├─subject
+│     │   │   │   │ └─var_expr
+│     │   │   │   │   └─name "attributes"
+│     │   │   │   └─field
+│     │   │   │     └─name "nested"
+│     │   │   └─args
+│     │   │     └─arg
+│     │   │       └─lit_expr
+│     │   │         └─str_lit 'icon'
+│     │   └─field
+│     │     └─name "defaults"
+│     └─args
+│       └─arg
+│         └─mapping_expr
+│           └─pair
+│             ├─key
+│             │ └─var_expr
+│             │   └─name "name"
+│             └─value
+│               └─var_expr
+│                 └─name "icon"
+├─text
+├─inline
+│ └─unary_expr
+│   ├─unary operator `...`
+│   └─filtered_expr
+│     ├─subject
+│     │ └─filtered_expr
+│     │   ├─subject
+│     │   │ └─access_expr
+│     │   │   ├─subject
+│     │   │   │ └─var_expr
+│     │   │   │   └─name "action"
+│     │   │   └─field
+│     │   │     └─name "attributes"
+│     │   └─filter
+│     │     ├─name "attrs"
+│     │     └─args
+│     └─filter
+│       ├─name "filter"
+│       └─args
+│         └─arg
+│           └─arrow_expr
+│             ├─params
+│             │ └─name "v"
+│             └─expr
+│               └─bin_expr
+│                 ├─lhs
+│                 │ └─var_expr
+│                 │   └─name "v"
+│                 ├─operator `is not`
+│                 └─rhs
+│                   └─var_expr
+│                     └─name "null"
+├─inline
+│ └─unary_expr
+│   ├─unary operator `...`
+│   └─cond_expr
+│     ├─condition
+│     │ └─bin_expr
+│     │   ├─lhs
+│     │   │ └─var_expr
+│     │   │   └─name "a"
+│     │   ├─operator `??`
+│     │   └─rhs
+│     │     └─var_expr
+│     │       └─name "b"
+│     ├─then
+│     │ └─var_expr
+│     │   └─name "c"
+│     └─otherwise
+│       └─var_expr
+│         └─name "d"
+├─generic_tag
+│ ├─name "set"
+│ └─args
+│   └─arg
+│     ├─name "sizes"
+│     └─array_expr
+│       ├─lit_expr
+│       │ └─int_lit 1
+│       ├─unary_expr
+│       │ ├─unary operator `...`
+│       │ └─var_expr
+│       │   └─name "small"
+│       └─unary_expr
+│         ├─unary operator `...`
+│         └─var_expr
+│           └─name "large"
+├─generic_tag
+│ ├─name "set"
+│ └─args
+│   └─arg
+│     ├─name "options"
+│     └─mapping_expr
+│       ├─pair
+│       │ └─key
+│       │   └─unary_expr
+│       │     ├─unary operator `...`
+│       │     └─var_expr
+│       │       └─name "defaults"
+│       ├─pair
+│       │ ├─key
+│       │ │ └─var_expr
+│       │ │   └─name "size"
+│       │ └─value
+│       │   └─lit_expr
+│       │     └─int_lit 2
+│       ├─pair
+│       │ └─key
+│       │   └─var_expr
+│       │     └─name "post"
+│       └─pair
+│         └─key
+│           └─unary_expr
+│             ├─unary operator `...`
+│             └─var_expr
+│               └─name "extra"
+├─inline
+│ └─call_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "max"
+│   └─args
+│     ├─arg
+│     │ └─lit_expr
+│     │   └─int_lit 0
+│     └─arg
+│       └─unary_expr
+│         ├─unary operator `...`
+│         └─var_expr
+│           └─name "sizes"
+└─inline
+  └─bin_expr
+    ├─lhs
+    │ └─lit_expr
+    │   └─int_lit 1
+    ├─operator `..`
+    └─rhs
+      └─lit_expr
+        └─int_lit 3
+
