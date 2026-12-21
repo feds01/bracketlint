@@ -1,0 +1,24 @@
+info: parsed module '$DIR/unescaped_output_default.jinja' as jinja:
+body
+├─comment
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "body"
+│   └─filter
+│     ├─name "safe"
+│     └─args
+├─generic_tag
+│ ├─name "autoescape"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "false"
+├─inline
+│ └─var_expr
+│   └─name "body"
+└─generic_tag
+  ├─name "endautoescape"
+  └─args
+

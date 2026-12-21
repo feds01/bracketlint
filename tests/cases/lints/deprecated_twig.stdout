@@ -1,0 +1,58 @@
+info: parsed module '$DIR/deprecated_twig.twig' as twig:
+body
+├─generic_tag
+│ ├─name "apply"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "spaceless"
+├─text
+├─inline
+│ └─var_expr
+│   └─name "name"
+├─text
+├─generic_tag
+│ ├─name "endapply"
+│ └─args
+├─generic_tag
+│ ├─name "apply"
+│ └─args
+│   └─arg
+│     └─filtered_expr
+│       ├─subject
+│       │ └─var_expr
+│       │   └─name "upper"
+│       └─filter
+│         ├─name "spaceless"
+│         └─args
+├─text
+├─generic_tag
+│ ├─name "endapply"
+│ └─args
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─filtered_expr
+│   │   ├─subject
+│   │   │ └─var_expr
+│   │   │   └─name "html"
+│   │   └─filter
+│   │     ├─name "spaceless"
+│   │     └─args
+│   └─filter
+│     ├─name "raw"
+│     └─args
+├─inline
+│ └─var_expr
+│   └─name "spaceless"
+├─generic_tag
+│ ├─name "sandbox"
+│ └─args
+├─include
+│ ├─lit_expr
+│ │ └─str_lit "user.html"
+│ └─context
+└─generic_tag
+  ├─name "endsandbox"
+  └─args
+

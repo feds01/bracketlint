@@ -1,0 +1,27 @@
+info: parsed module '$DIR/autoescape_off_twig.twig' as twig:
+body
+├─generic_tag
+│ ├─name "autoescape"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "false"
+├─inline
+│ └─var_expr
+│   └─name "body"
+├─generic_tag
+│ ├─name "endautoescape"
+│ └─args
+├─generic_tag
+│ ├─name "autoescape"
+│ └─args
+│   └─arg
+│     └─lit_expr
+│       └─str_lit 'html'
+├─inline
+│ └─var_expr
+│   └─name "body"
+└─generic_tag
+  ├─name "endautoescape"
+  └─args
+

@@ -1,0 +1,27 @@
+info: parsed module '$DIR/autoescape_off.html' as django:
+body
+├─generic_tag
+│ ├─name "autoescape"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "off"
+├─inline
+│ └─var_expr
+│   └─name "body"
+├─generic_tag
+│ ├─name "endautoescape"
+│ └─args
+├─generic_tag
+│ ├─name "autoescape"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "on"
+├─inline
+│ └─var_expr
+│   └─name "body"
+└─generic_tag
+  ├─name "endautoescape"
+  └─args
+

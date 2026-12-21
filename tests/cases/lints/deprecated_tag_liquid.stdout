@@ -1,0 +1,23 @@
+info: parsed module '$DIR/deprecated_tag_liquid.liquid' as liquid:
+body
+├─include
+│ ├─lit_expr
+│ │ └─str_lit "card"
+│ └─context
+├─include
+│ ├─lit_expr
+│ │ └─str_lit 'card'
+│ └─context
+│   └─arg
+│     ├─name "product"
+│     └─var_expr
+│       └─name "product"
+├─render
+│ └─template
+│   └─lit_expr
+│     └─str_lit "card"
+├─comment
+└─include
+  ├─path card.html
+  └─context
+

@@ -10,7 +10,7 @@ default level, unless the project sets another in the
 it off where it is. `bracketlint rule <name>` prints the docs of a rule.
 
 The rules are in categories, by how sure they are that what they find is
-wrong.
+wrong. Those that restrict what a template can do are off by default.
 
 ## Correctness
 
@@ -41,4 +41,15 @@ The rules that find what is likely wrong, though the template can be right, e.g.
 | [`unused-macro`](rules/unused-macro.md) | warn | a macro that only its own template can call, and doesn't |
 | [`unused-import`](rules/unused-import.md) | warn | a name that is imported and never used |
 | [`unused-load`](rules/unused-load.md) | warn | a `{% load %}` of tags and filters that a Django template never uses |
+| [`deprecated-tag`](rules/deprecated-tag.md) | warn | a tag that the template's dialect has deprecated |
+| [`deprecated-filter`](rules/deprecated-filter.md) | warn | a filter that the template's dialect has deprecated |
 | [`invalid-suppression`](rules/invalid-suppression.md) | warn | a suppression comment that can't be read |
+
+## Restriction
+
+The rules that find what can be right, but that a project may not want in its templates. They are off, unless the project sets another level.
+
+| Rule | Default level | What it finds |
+| --- | --- | --- |
+| [`unescaped-output`](rules/unescaped-output.md) | off | a filter that outputs a value without escaping it |
+| [`autoescape-off`](rules/autoescape-off.md) | off | an `{% autoescape %}` block that turns escaping off |

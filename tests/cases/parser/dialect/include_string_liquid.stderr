@@ -1,0 +1,24 @@
+warning[deprecated-tag]: Liquid has deprecated `{% include %}`
+ --> $DIR/include_string_liquid.html:1:1
+  |
+1 | {% include 'product' %}
+  | ----------------------- deprecated tag
+  |
+  = help: use `{% render %}`, and pass it the variables that the template reads
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+warning[deprecated-tag]: Liquid has deprecated `{% include %}`
+ --> $DIR/include_string_liquid.html:2:1
+  |
+2 | {% include 'product' with featured %}
+  | ------------------------------------- deprecated tag
+  |
+  = help: use `{% render %}`, and pass it the variables that the template reads
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+warning[deprecated-tag]: Liquid has deprecated `{% include %}`
+ --> $DIR/include_string_liquid.html:3:1
+  |
+3 | {% include "product-card", product: product, show_vendor: true %}
+  | ----------------------------------------------------------------- deprecated tag
+  |
+  = help: use `{% render %}`, and pass it the variables that the template reads
+  = note: this file is parsed as Liquid, from `--dialect liquid`

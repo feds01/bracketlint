@@ -1,0 +1,16 @@
+warning[deprecated-tag]: Liquid has deprecated `{% include %}`
+ --> $DIR/deprecated_tag_liquid.liquid:1:1
+  |
+1 | {% include "card" %}
+  | -------------------- deprecated tag
+  |
+  = help: use `{% render %}`, and pass it the variables that the template reads
+  = note: this file is parsed as Liquid, from its `.liquid` extension
+warning[deprecated-tag]: Liquid has deprecated `{% include %}`
+ --> $DIR/deprecated_tag_liquid.liquid:2:1
+  |
+2 | {% include 'card', product: product %}
+  | -------------------------------------- deprecated tag
+  |
+  = help: use `{% render %}`, and pass it the variables that the template reads
+  = note: this file is parsed as Liquid, from its `.liquid` extension

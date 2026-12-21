@@ -1,0 +1,40 @@
+warning[unescaped-output]: `safe` outputs a value without escaping it
+ --> $DIR/unescaped_output.html:1:9
+  |
+1 | {{ body|safe }}{{ body|safe|upper }}{{ items|safeseq|join:", " }}
+  |         ---- not escaped from here
+  |
+  = help: remove the filter, or suppress this rule here if the value is trusted
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+warning[unescaped-output]: `safe` outputs a value without escaping it
+ --> $DIR/unescaped_output.html:1:24
+  |
+1 | {{ body|safe }}{{ body|safe|upper }}{{ items|safeseq|join:", " }}
+  |                        ---- not escaped from here
+  |
+  = help: remove the filter, or suppress this rule here if the value is trusted
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+warning[unescaped-output]: `safeseq` outputs a value without escaping it
+ --> $DIR/unescaped_output.html:1:46
+  |
+1 | {{ body|safe }}{{ body|safe|upper }}{{ items|safeseq|join:", " }}
+  |                                              ------- not escaped from here
+  |
+  = help: remove the filter, or suppress this rule here if the value is trusted
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+warning[unescaped-output]: `safe` outputs a value without escaping it
+ --> $DIR/unescaped_output.html:2:23
+  |
+2 | {{ title|default:body|safe }}
+  |                       ---- not escaped from here
+  |
+  = help: remove the filter, or suppress this rule here if the value is trusted
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+warning[unescaped-output]: `safe` outputs a value without escaping it
+ --> $DIR/unescaped_output.html:3:9
+  |
+3 | {% if a|safe %}{% endif %}
+  |         ---- not escaped from here
+  |
+  = help: remove the filter, or suppress this rule here if the value is trusted
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
