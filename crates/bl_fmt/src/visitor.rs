@@ -1,7 +1,7 @@
 use std::{borrow::Cow, ops::Range, rc::Rc};
 
 use bl_ast::{
-    AstVisitorMutSelf, ByteRange, Dialect, SourceId, Span, SpannedSource,
+    AstVisitorMutSelf, ByteRange, Dialect, Keyword, SourceId, Span, SpannedSource,
     ast_visitor_mut_self_default_impl, walk_mut_self,
 };
 use bl_lexer::{
@@ -568,6 +568,29 @@ impl<'fmt, Adaptor: ExternalLanguagesEngineAdaptor> Formatter<'fmt, Adaptor> {
             Ok(())
         })?;
         self.end_line();
+
+        Ok(())
+    }
+
+    /// Format the clauses after the `{% else %}` of a Liquid block, in the
+    /// order that they are written, see [bl_ast::LateClause]. The elements in
+    /// `open` are open where the block starts.
+    fn visit_late_clauses(
+        &mut self,
+        late: &bl_ast::AstNodes<bl_ast::LateClause>,
+        open: &[Rc<str>],
+    ) -> Result<(), FmtError> {
+        for clause in late.iter() {
+            let bl_ast::LateClause { name, clause_body, markup, trim, .. } = clause.body;
+            let name = match name {
+                Keyword::Elif => self.ctx.dialect.elif_tag(),
+                name => name.as_ref(),
+            };
+
+            self.start_branch(open);
+            self.push_tag_line(&self.with_markup(name, *markup), *trim)?;
+            self.with_block(|formatter| formatter.visit_body(clause_body.ast_ref()))?;
+        }
 
         Ok(())
     }
@@ -1320,7 +1343,7 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
         &mut self,
         node: bl_ast::AstNodeRef<bl_ast::If>,
     ) -> Result<Self::IfRet, Self::Error> {
-        let bl_ast::If { clauses, otherwise, else_trim, end_trim, else_markup, end_markup } =
+        let bl_ast::If { clauses, otherwise, late, else_trim, end_trim, else_markup, end_markup } =
             node.body();
         let open = self.ctx.open_elements.clone();
         let mut after = None;
@@ -1337,6 +1360,7 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
             self.push_tag_line(&self.with_markup("else", *else_markup), *else_trim)?;
             self.with_block(|formatter| formatter.visit_body(otherwise.ast_ref()))?;
         }
+        self.visit_late_clauses(late, &open)?;
 
         // A Liquid `unless` block ends with `{% endunless %}`.
         let end = match clauses.first().map(|clause| clause.body.kind) {
@@ -1394,8 +1418,16 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
         &mut self,
         node: bl_ast::AstNodeRef<bl_ast::Case>,
     ) -> Result<Self::CaseRet, Self::Error> {
-        let bl_ast::Case { subject, leading, branches, otherwise, trim, else_trim, end_markup } =
-            node.body();
+        let bl_ast::Case {
+            subject,
+            leading,
+            branches,
+            otherwise,
+            late,
+            trim,
+            else_trim,
+            end_markup,
+        } = node.body();
         let open = self.ctx.open_elements.clone();
         let mut after = None;
 
@@ -1422,6 +1454,7 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
             self.with_block(|formatter| formatter.visit_body(otherwise.ast_ref()))?;
             after.get_or_insert_with(|| self.ctx.open_elements.clone());
         }
+        self.visit_late_clauses(late, &open)?;
 
         let end = self.with_markup("endcase", *end_markup);
         let after = after.unwrap_or_else(|| open.clone());

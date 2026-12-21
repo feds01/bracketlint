@@ -1717,6 +1717,14 @@ impl<'s, 'a> Parser<'s, 'a> {
             TokenKind::Tree(Delimiter::Bracket, _) if self.options.dialect.has_lists() => {
                 return self.parse_list_literal(token);
             }
+            // A lookup of the variable that a value names in [Liquid], e.g.
+            // `["product"]`.
+            //
+            // [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/parser.rb#L56-L63
+            TokenKind::Tree(Delimiter::Bracket, _) if self.options.dialect.has_bare_lookups() => {
+                let name = self.in_tree(Delimiter::Bracket, None, Self::parse_value)?;
+                self.node_with_span(ast::Expr::Lookup(ast::LookupExpr { name }), token.span)
+            }
             // A mapping in [Jinja] and [Nunjucks], where it is a dict, and
             // [Twig], e.g. `{'a': 1}`.
             //
@@ -2787,6 +2795,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// same way apart from its opening and closing tags.
     fn parse_if_block(&mut self) -> ParseResult<AstNode<'a, ast::Statement<'a>>> {
         let mut clauses = self.arena.vec();
+        let mut late = self.nodes_with_span(self.arena.vec(), self.current_pos());
         let mut otherwise = None;
         let (mut else_trim, mut else_markup) = (ast::TrimMarker::default(), None);
         let mut closing = None;
@@ -2807,7 +2816,10 @@ impl<'s, 'a> Parser<'s, 'a> {
             let token = self.peek_raw(1).copied().unwrap();
 
             // A clause can't come after `{% else %}`, and neither can a second
-            // `{% else %}`, since the formatter would move or drop them.
+            // `{% else %}`, except in [Liquid], whose are parsed with the
+            // `else`.
+            //
+            // [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/if.rb#L45-L65
             match token.kind {
                 TokenKind::Keyword(kwd @ (Keyword::If | Keyword::Unless | Keyword::Elif))
                     if otherwise.is_none() =>
@@ -2840,7 +2852,12 @@ impl<'s, 'a> Parser<'s, 'a> {
                         Ok(g.parse_ignored_markup(Keyword::Else, true))
                     })?;
 
-                    otherwise = Some(self.parse_body_until(|kwd| kwd == end)?);
+                    if self.options.dialect.clauses_can_follow_else() {
+                        let (body, clauses) = self.parse_else_and_late_clauses(end)?;
+                        (otherwise, late) = (Some(body), clauses);
+                    } else {
+                        otherwise = Some(self.parse_body_until(|kwd| kwd == end)?);
+                    }
                 }
                 TokenKind::Keyword(kwd) if kwd == end => {
                     let (markup, trim) = self.in_tag(Delimiter::Percent, |g| {
@@ -2869,7 +2886,7 @@ impl<'s, 'a> Parser<'s, 'a> {
 
         let clauses = self.nodes_with_joined_span(clauses, start);
         let if_block = self.node_with_joined_span(
-            ast::If { clauses, otherwise, else_trim, end_trim, else_markup, end_markup },
+            ast::If { clauses, otherwise, late, else_trim, end_trim, else_markup, end_markup },
             start,
         );
         Ok(self.node_with_joined_span(ast::Statement::Tag(ast::Tag::If(if_block)), start))
@@ -2895,6 +2912,7 @@ impl<'s, 'a> Parser<'s, 'a> {
         let leading = self.parse_body_until(is_clause)?;
 
         let mut branches = self.arena.vec();
+        let mut late = self.nodes_with_span(self.arena.vec(), self.current_pos());
         let mut otherwise = None;
         let mut else_trim = ast::TrimMarker::default();
         let mut closing = None;
@@ -2909,18 +2927,12 @@ impl<'s, 'a> Parser<'s, 'a> {
 
             let token = self.peek_raw(1).copied().unwrap();
 
-            // A clause can't come after `{% else %}`, and neither can a second
-            // `{% else %}`, since the formatter would move or drop them.
             match token.kind {
                 TokenKind::Keyword(Keyword::When) if otherwise.is_none() => {
                     let clause_start = self.current_pos();
                     let (values, trim) = self.in_tag(Delimiter::Percent, |g| {
                         g.skip_token(); // `when` Skip the keyword.
-                        g.parse_markup(Self::parse_when_values, |g, expr| {
-                            let mut values = g.arena.vec();
-                            values.push(expr);
-                            g.nodes_with_span(values, expr.range())
-                        })
+                        g.parse_when_values()
                     })?;
 
                     let clause_body = self.parse_body_until(is_clause)?;
@@ -2939,7 +2951,8 @@ impl<'s, 'a> Parser<'s, 'a> {
                         g.parse_token(TokenKind::Keyword(Keyword::Else))
                     })?;
 
-                    otherwise = Some(self.parse_body_until(|kwd| kwd == Keyword::EndCase)?);
+                    let (body, clauses) = self.parse_else_and_late_clauses(Keyword::EndCase)?;
+                    (otherwise, late) = (Some(body), clauses);
                 }
                 TokenKind::Keyword(Keyword::EndCase) => {
                     let (markup, trim) = self.in_tag(Delimiter::Percent, |g| {
@@ -2973,6 +2986,7 @@ impl<'s, 'a> Parser<'s, 'a> {
                 leading,
                 branches,
                 otherwise,
+                late,
                 trim: ast::TrimTag { start: trim, end: end_trim },
                 else_trim,
                 end_markup,
@@ -2985,19 +2999,113 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// Parse the values of a `{% when %}` clause, which are separated by `,`
     /// or `or`.
     fn parse_when_values(&mut self) -> ParseResult<AstNodes<'a, ast::Expr<'a>>> {
-        let start = self.current_pos();
-        let mut values = self.arena.vec();
-        values.push(self.parse_expr()?);
+        self.parse_markup(
+            |g| {
+                let start = g.current_pos();
+                let mut values = g.arena.vec();
+                values.push(g.parse_expr()?);
 
-        while self
-            .parse_token_fast(TokenKind::Comma)
-            .or_else(|| self.parse_token_fast(TokenKind::Keyword(Keyword::Or)))
-            .is_some()
+                while g
+                    .parse_token_fast(TokenKind::Comma)
+                    .or_else(|| g.parse_token_fast(TokenKind::Keyword(Keyword::Or)))
+                    .is_some()
+                {
+                    values.push(g.parse_expr()?);
+                }
+
+                Ok(g.nodes_with_joined_span(values, start))
+            },
+            Self::node_as_nodes,
+        )
+    }
+
+    /// Parse the body of the `{% else %}` of a Liquid block that the `end` tag
+    /// closes, and the clauses after it, see [ast::LateClause]. Those of an
+    /// [`if`] or an `unless` are more `elsif`s and `else`s, and those of a
+    /// [`case`] more `when`s and `else`s.
+    ///
+    /// ##Note: This is out of line to keep the clauses out of the stack frame
+    /// of [Parser::parse_if_block], which each nested block adds one of.
+    ///
+    /// [`if`]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/if.rb#L45-L65
+    /// [`case`]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/case.rb#L54-L85
+    #[inline(never)]
+    fn parse_else_and_late_clauses(
+        &mut self,
+        end: Keyword,
+    ) -> ParseResult<(AstNode<'a, ast::Body<'a>>, AstNodes<'a, ast::LateClause<'a>>)> {
+        let branch = if end == Keyword::EndCase { Keyword::When } else { Keyword::Elif };
+        let is_clause = |kwd| kwd == branch || kwd == Keyword::Else;
+        let stop = |kwd| kwd == end || is_clause(kwd);
+
+        let body = self.parse_body_until(stop)?;
+        let start = self.current_pos();
+        let mut late = self.arena.vec();
+
+        // The body ends at a tag of the block, unless the block isn't closed.
+        while self.peek().is_some_and(|token| token.kind.is_tag_tree())
+            && let Some(TokenKind::Keyword(name)) = self.peek_raw(1).map(|token| token.kind)
+            && is_clause(name)
         {
-            values.push(self.parse_expr()?);
+            late.push(self.parse_late_clause(name, end, stop)?);
         }
 
-        Ok(self.nodes_with_joined_span(values, start))
+        Ok((body, self.nodes_with_joined_span(late, start)))
+    }
+
+    /// Parse the clause `name` after the `{% else %}` of the block that the
+    /// `end` tag closes, up to the next tag that `stop` accepts, and warn
+    /// about it.
+    fn parse_late_clause(
+        &mut self,
+        name: Keyword,
+        end: Keyword,
+        stop: impl Fn(Keyword) -> bool,
+    ) -> ParseResult<AstNode<'a, ast::LateClause<'a>>> {
+        let start = self.current_pos();
+        let in_case = end == Keyword::EndCase;
+
+        let ((values, markup), trim) = self.in_tag(Delimiter::Percent, |g| {
+            let token = *g.current_token();
+            g.skip_token(); // `elsif` | `when` | `else` Skip the keyword.
+
+            let kind = ParseWarningKind::LateClause { dialect: g.options.dialect, name, in_case };
+            g.add_warning(ParseWarning::new(kind, g.make_span(token.span)));
+
+            let values = match name {
+                Keyword::When => g.parse_when_values()?,
+                Keyword::Elif => {
+                    let condition = g.parse_markup(
+                        |g| g.parse_condition(|g| g.parse_compound_expr(0)),
+                        |_, expr| expr,
+                    )?;
+                    g.node_as_nodes(condition)
+                }
+                _ => g.nodes_with_span(g.arena.vec(), token.span),
+            };
+
+            // The `else` of a `case` takes no text after it.
+            let markup = match name {
+                Keyword::Else if in_case => None,
+                Keyword::Else => g.parse_ignored_markup(Keyword::Else, true),
+                _ => Some(values.range()),
+            };
+
+            Ok((values, markup))
+        })?;
+
+        let clause_body = self.parse_body_until(stop)?;
+        Ok(self.node_with_joined_span(
+            ast::LateClause { name, values, clause_body, markup, trim },
+            start,
+        ))
+    }
+
+    /// `node` on its own as a list of nodes.
+    fn node_as_nodes<T>(&self, node: AstNode<'a, T>) -> AstNodes<'a, T> {
+        let mut nodes = self.arena.vec();
+        nodes.push(node);
+        self.nodes_with_span(nodes, node.range())
     }
 
     /// Parse a Twig [`guard`] block, which renders its body if the function,
@@ -3541,7 +3649,13 @@ impl<'s, 'a> Parser<'s, 'a> {
         let (name, trim) = self.in_tag(Delimiter::Percent, |g| {
             g.parse_token(TokenKind::Keyword(Keyword::Capture))?;
 
-            g.parse_name_or_string()
+            // [Liquid] only reads the name strictly in its strictest mode, and
+            // else takes one such as `items[0]` as it is written.
+            //
+            // [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/capture.rb#L34-L50
+            g.parse_markup(Self::parse_name_or_string, |g, expr| {
+                g.node_with_span(ast::Name::new(ast::Identifier::from(0u32)), expr.range())
+            })
         })?;
 
         let (block_body, _, (end_trim, end_markup)) = self.parse_body_until_block_footer(
@@ -3891,15 +4005,18 @@ impl<'s, 'a> Parser<'s, 'a> {
 
     /// Whether `kind` starts an expression. A group or a tuple in parentheses,
     /// a list in brackets and a mapping in braces, in [Jinja], [Nunjucks] and
-    /// [Twig], do too.
+    /// [Twig], do too, and so does a lookup in brackets in [Liquid].
     ///
+    /// [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/parser.rb#L56-L63
     /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#literals
     /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#expressions
     /// [Twig]: https://twig.symfony.com/doc/3.x/templates.html#literals
     fn starts_expr(&self, kind: TokenKind) -> bool {
         match kind {
             TokenKind::Tree(Delimiter::Paren, _) => self.options.dialect.has_grouping(),
-            TokenKind::Tree(Delimiter::Bracket, _) => self.options.dialect.has_lists(),
+            TokenKind::Tree(Delimiter::Bracket, _) => {
+                self.options.dialect.has_lists() || self.options.dialect.has_bare_lookups()
+            }
             TokenKind::Tree(Delimiter::Curly, _) => self.options.dialect.has_mappings(),
             kind => kind.starts_expr(),
         }
