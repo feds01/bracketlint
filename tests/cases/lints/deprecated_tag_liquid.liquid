@@ -1,0 +1,8 @@
+// run=pass, stage=check
+
+{% include "card" %}
+{% include 'card', product: product %}
+{% render "card" %}
+
+{% # Jekyll names a file without quotes %}
+{% include card.html %}

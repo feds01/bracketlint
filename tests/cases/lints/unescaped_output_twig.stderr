@@ -1,0 +1,16 @@
+warning[unescaped-output]: `raw` outputs a value without escaping it
+ --> $DIR/unescaped_output_twig.twig:1:9
+  |
+1 | {{ body|raw }}{% apply raw %}{{ body }}{% endapply %}
+  |         --- not escaped from here
+  |
+  = help: remove the filter, or suppress this rule here if the value is trusted
+  = note: this file is parsed as Twig, from its `.twig` extension
+warning[unescaped-output]: `raw` outputs a value without escaping it
+ --> $DIR/unescaped_output_twig.twig:1:24
+  |
+1 | {{ body|raw }}{% apply raw %}{{ body }}{% endapply %}
+  |                        --- not escaped from here
+  |
+  = help: remove the filter, or suppress this rule here if the value is trusted
+  = note: this file is parsed as Twig, from its `.twig` extension

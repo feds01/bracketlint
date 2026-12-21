@@ -10,6 +10,7 @@
 mod bindings;
 pub mod diff;
 pub mod docs;
+mod filters;
 pub mod registry;
 pub mod rules;
 pub mod settings;
@@ -82,7 +83,7 @@ type Check = fn(Template, &mut Findings);
 
 /// The rules that are checked on the tree of a template, after the parser has
 /// read it, and their checks.
-const CHECKS: [(Rule, Check); 7] = [
+const CHECKS: [(Rule, Check); 11] = [
     (Rule::DuplicateBlock, rules::duplicate_block::check),
     (Rule::ExtendsNotFirst, rules::extends_not_first::check),
     (Rule::ContentOutsideBlocks, rules::content_outside_blocks::check),
@@ -90,6 +91,10 @@ const CHECKS: [(Rule, Check); 7] = [
     (Rule::UnusedMacro, rules::unused_macro::check),
     (Rule::UnusedImport, rules::unused_import::check),
     (Rule::UnusedLoad, rules::unused_load::check),
+    (Rule::DeprecatedTag, rules::deprecated_tag::check),
+    (Rule::DeprecatedFilter, rules::deprecated_filter::check),
+    (Rule::UnescapedOutput, rules::unescaped_output::check),
+    (Rule::AutoescapeOff, rules::autoescape_off::check),
 ];
 
 /// Check `template` with the rules that are checked on its tree, and report
