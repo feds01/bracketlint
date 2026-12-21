@@ -9,6 +9,9 @@ bracketlint_version := `sed -n 's/^version = "\(.*\)"/\1/p' crates/bl/Cargo.toml
 ruff_version := "0.17.6"
 ty_version := "1.0.0"
 
+# Serve the user guide, build the API docs, and the like
+mod docs
+
 # List available recipes
 default:
     @just --list --unsorted
@@ -102,28 +105,6 @@ lint: clippy fmt-check lint-python
 
 # Run everything CI runs: tests, clippy, ruff, ty and the formatting checks
 ci: test lint
-
-# Build and open the API docs for the workspace crates
-docs:
-    cargo doc --workspace --no-deps --open
-
-# Serve the user guide in docs, rebuilt on every change; needs mdBook 0.5.4
-book:
-    mdbook serve docs --open
-
-# The versions of highlight.js, and of its Liquid language, that the user guide uses
-highlightjs_version := "11.13.0"
-highlightjs_liquid_commit := "5ec2e56a184f25dc6e47468c9efaad0e34202fd5"
-
-# Re-build the highlighter of the user guide in docs/theme: mdBook's own has none of the template languages
-update-highlighter:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    assets="https://unpkg.com/@highlightjs/cdn-assets@{{highlightjs_version}}"
-    liquid="https://raw.githubusercontent.com/highlightjs/highlightjs-liquid/{{highlightjs_liquid_commit}}"
-    mkdir -p docs/theme
-    curl -fsSL "$assets/highlight.min.js" "$assets"/languages/{django,twig,powershell}.min.js "$liquid/dist/liquid.min.js" > docs/theme/highlight.js
-    curl -fsSL "$assets/styles/base16/tomorrow-night.min.css" > docs/theme/tomorrow-night.css
 
 # Remove build artifacts
 clean:
