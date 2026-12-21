@@ -27,7 +27,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Keep in step with the version in the justfile's `book` recipe.
+  # Keep in step with the version in docs/justfile.
   MDBOOK_VERSION: 0.5.4
 
 jobs:
