@@ -5,7 +5,7 @@ Bracketlint is a linter and formatter for [Django], [Jinja], [Liquid],
 Windows.
 
 `bracketlint check` reports the problems in a project's templates, such as a
-tag that is never closed, or another dialect's spelling of a tag:
+tag that is never closed, a misspelled filter, or a variable that nothing reads:
 
 ```text
 error: `{% if %}` is never closed
@@ -30,7 +30,8 @@ evens out the spacing inside each tag:
 ```
 
 The guide shows how to [install](installation.md) bracketlint, and how it
-[formats](formatting.md) templates. The reference lists the settings of a
+[checks](checking.md) and [formats](formatting.md) templates. The reference
+lists the [rules](rules.md) that it checks templates with, the settings of a
 project's [`bracketlint.toml`](configuration.md), and the commands and options
 of the [command line](command-line.md).
 
