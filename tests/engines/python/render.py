@@ -3,6 +3,7 @@ them, in Django and in Jinja."""
 
 import json
 import sys
+from typing import Any, Literal, TypedDict
 
 import django
 import django.conf
@@ -20,8 +21,31 @@ jinja_environments = [
     jinja2.Environment(trim_blocks=True, lstrip_blocks=True),
 ]
 
+type Dialect = Literal["django", "jinja"]
 
-def render(dialect, template, data):
+
+class Request(TypedDict):
+    """A template to render with `data`, as `Request` in mod.rs sends it."""
+
+    dialect: Dialect
+    template: str
+    data: dict[str, Any]
+
+
+class Outputs(TypedDict):
+    """What the template outputs, with each set of options that the engine is
+    run with."""
+
+    outputs: list[str]
+
+
+class Error(TypedDict):
+    """Why the template didn't render."""
+
+    error: str
+
+
+def render(dialect: Dialect, template: str, data: dict[str, Any]) -> list[str]:
     if dialect == "django":
         context = django.template.Context(data, autoescape=False)
         return [django_engine.from_string(template).render(context)]
@@ -29,11 +53,12 @@ def render(dialect, template, data):
     return [environment.from_string(template).render(data) for environment in jinja_environments]
 
 
-def rendered(request):
+def rendered(request: Request) -> Outputs | Error:
     try:
         return {"outputs": render(**request)}
     except Exception as error:
         return {"error": str(error)}
 
 
-json.dump([rendered(request) for request in json.load(sys.stdin)], sys.stdout)
+requests: list[Request] = json.load(sys.stdin)
+json.dump([rendered(request) for request in requests], sys.stdout)
