@@ -3406,6 +3406,7 @@ impl<'s, 'a> Parser<'s, 'a> {
         }
 
         // Now parse a bunch of general statements until we reach the end of the block.
+        let label_range = label.range();
         let (block_body, _, (end_label, end_trim)) = self.parse_body_until_block_footer(
             token.span,
             Keyword::EndBlock,
@@ -3413,9 +3414,25 @@ impl<'s, 'a> Parser<'s, 'a> {
             |g| {
                 g.skip_fast(TokenKind::Keyword(Keyword::EndBlock)); // `<endblock>` Skip the endblock token.
 
-                // @@Todo: check if the name matches the label, if the labels mismatch then
-                // we should generate an error.
                 let end_label = if g.peek().is_some() { Some(g.parse_block_name()?) } else { None };
+
+                // [Django], [Jinja], [Nunjucks] and [Twig] reject an
+                // `{% endblock %}` that names another block. Liquid ignores
+                // what is after the name of an end tag.
+                //
+                // [Django]: https://github.com/django/django/blob/6.1.4/django/template/loader_tags.py#L238-L241
+                // [Jinja]: https://github.com/pallets/jinja/blob/3.1.6/src/jinja2/parser.py#L325
+                // [Nunjucks]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/parser.js#L401-L410
+                // [Twig]: https://github.com/twigphp/Twig/blob/v3.32.0/src/TokenParser/BlockTokenParser.php#L48-L53
+                if let Some(end_label) = &end_label
+                    && !g.options.dialect.else_and_end_tags_ignore_markup()
+                    && g._source.hunk(end_label.range()) != g._source.hunk(label_range)
+                {
+                    let kind = ParseErrorKind::EndBlockName { label: label_range };
+                    let at = Some(end_label.range());
+                    let error = g.make_err(kind, ExpectedItem::empty(), None, at);
+                    g.add_error(error);
+                }
                 Ok((end_label, g.trim()))
             },
         )?;
