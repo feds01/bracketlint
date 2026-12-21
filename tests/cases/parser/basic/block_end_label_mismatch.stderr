@@ -1,0 +1,52 @@
+error: `{% endblock content %}` closes the block `title`
+ --> $DIR/block_end_label_mismatch.html:1:35
+  |
+1 | {% block title %}Posts{% endblock content %}
+  |                                   ------- this names another block
+  |
+ ::: $DIR/block_end_label_mismatch.html:1:10
+  |
+1 | {% block title %}Posts{% endblock content %}
+  |          ----- opened here
+  |
+  = help: write `{% endblock title %}`, or `{% endblock %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% endblock outer %}` closes the block `inner`
+ --> $DIR/block_end_label_mismatch.html:3:32
+  |
+3 |   {% block inner %}{% endblock outer %}
+  |                                ----- this names another block
+  |
+ ::: $DIR/block_end_label_mismatch.html:3:12
+  |
+3 |   {% block inner %}{% endblock outer %}
+  |            ----- opened here
+  |
+  = help: write `{% endblock inner %}`, or `{% endblock %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% endblock inner %}` closes the block `outer`
+ --> $DIR/block_end_label_mismatch.html:4:13
+  |
+4 | {% endblock inner %}
+  |             ----- this names another block
+  |
+ ::: $DIR/block_end_label_mismatch.html:2:10
+  |
+2 | {% block outer %}
+  |          ----- opened here
+  |
+  = help: write `{% endblock outer %}`, or `{% endblock %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+error: `{% endblock table.header %}` closes the block `table.caption`
+ --> $DIR/block_end_label_mismatch.html:6:38
+  |
+6 | {% block table.caption %}{% endblock table.header %}
+  |                                      ------------ this names another block
+  |
+ ::: $DIR/block_end_label_mismatch.html:6:10
+  |
+6 | {% block table.caption %}{% endblock table.header %}
+  |          ------------- opened here
+  |
+  = help: write `{% endblock table.caption %}`, or `{% endblock %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect

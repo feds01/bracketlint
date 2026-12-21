@@ -556,7 +556,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     ///
     /// Returns whether it warned.
     fn warn_foreign_tag(&mut self, name: Token) -> bool {
-        let foreign = Syntax::tag(self._source.hunk(name.span))
+        let foreign = Syntax::tag(self.hunk(name.span))
             .and_then(|syntax| self.options.dialect.foreign(syntax));
 
         if let Some(foreign) = foreign {
@@ -592,7 +592,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// [Twig]: https://twig.symfony.com/doc/3.x/tags/index.html
     /// [`load`]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
     fn warn_unknown_tag(&mut self, token: Token) {
-        let name = self._source.hunk(token.span);
+        let name = self.hunk(token.span);
 
         // The end tag of a tag that the template doesn't have is left out, as
         // that tag is warned about. The end tag of a tag that it has is warned
@@ -643,7 +643,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// Whether the template loads `name` on its own, e.g. `intcomma` in
     /// `{% load intcomma from humanize %}`.
     fn loads_name(&self, name: &str) -> bool {
-        self.context.names.iter().any(|&range| self._source.hunk(range) == name)
+        self.context.names.iter().any(|&range| self.hunk(range) == name)
     }
 
     /// Warn about a filter at `range` that the template doesn't have, which its
@@ -663,7 +663,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// [`load`]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load
     fn warn_unknown_filter(&mut self, range: ByteRange) {
         let (dialect, declared) = (self.options.dialect, &self.options.dialect_config.filters);
-        let name = self._source.hunk(range);
+        let name = self.hunk(range);
         if dialect.has_filter(name)
             || has(declared, name)
             || self.loads(name, |library| library.filters)
@@ -713,7 +713,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#for
     /// [Twig]: https://twig.symfony.com/doc/3.x/tags/for.html#the-loop-variable
     fn warn_foreign_loop_variable(&mut self, variable: ByteRange, attribute: ByteRange) {
-        let name = self._source.hunk(variable);
+        let name = self.hunk(variable);
         if !Syntax::is_loop_variable(name) {
             return;
         }
@@ -721,7 +721,7 @@ impl<'s, 'a> Parser<'s, 'a> {
         // Most reads are of the dialect's own loop variable, as it names the
         // attribute, which needn't be looked up in the others.
         let dialect = self.options.dialect;
-        let attribute_name = self._source.hunk(attribute);
+        let attribute_name = self.hunk(attribute);
         if name == dialect.loop_variable() && dialect.loop_attribute(attribute_name).is_some() {
             return;
         }
@@ -807,7 +807,7 @@ impl<'s, 'a> Parser<'s, 'a> {
                         && previous != Some(TokenKind::Dot)
                         && next != Some(TokenKind::Dot) =>
                 {
-                    let name = self._source.hunk(token.span);
+                    let name = self.hunk(token.span);
                     let is_parameter = next == Some(TokenKind::Arrow);
 
                     if name == own {
@@ -849,7 +849,7 @@ impl<'s, 'a> Parser<'s, 'a> {
         }
 
         let range = self.skip_rest()?;
-        let markup = self._source.hunk(range).into();
+        let markup = self.hunk(range).into();
         let kind = ParseWarningKind::IgnoredMarkup { dialect, tag, markup, in_if };
         self.add_warning(ParseWarning::new(kind, self.make_span(range)));
 
@@ -1398,6 +1398,11 @@ impl<'s, 'a> Parser<'s, 'a> {
         Ok(Some(statement))
     }
 
+    /// The source at `range`.
+    fn hunk(&self, range: ByteRange) -> &'s str {
+        self._source.hunk(range)
+    }
+
     /// Parse an end tag `end`, of a block that the tag `opening` opens, that
     /// the open block doesn't end itself, e.g. `{% endfor %}` in an `if` block.
     /// If it closes a block around the open one, the body that is being parsed
@@ -1813,7 +1818,7 @@ impl<'s, 'a> Parser<'s, 'a> {
             return None;
         }
 
-        match (token.kind, self._source.hunk(token.span)) {
+        match (token.kind, self.hunk(token.span)) {
             (TokenKind::Ident, "true") => Some(ast::Lit::Bool(ast::BoolLit { value: true })),
             (TokenKind::Ident, "false") => Some(ast::Lit::Bool(ast::BoolLit { value: false })),
             (TokenKind::Ident, "nil" | "null") => Some(ast::Lit::Nil(ast::NilLit {})),
@@ -1940,7 +1945,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// [Twig]: https://github.com/twigphp/Twig/blob/v3.30.0/src/ExpressionParser/Infix/IsExpressionParser.php#L43-L47
     fn parse_two_word_test(&mut self) -> ParseResult<AstNode<'a, ast::Expr<'a>>> {
         let start = self.current_pos();
-        let word = |token: Option<&Token>| token.map(|token| self._source.hunk(token.span));
+        let word = |token: Option<&Token>| token.map(|token| self.hunk(token.span));
         let needs_arg = matches!(
             (word(self.peek()), word(self.peek_second())),
             (Some("same"), Some("as")) | (Some("divisible"), Some("by"))
@@ -2206,7 +2211,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// [Django]: https://docs.djangoproject.com/en/stable/topics/i18n/translation/#string-literals-passed-to-tags-and-filters
     fn at_translated_string(&self, token: Token) -> bool {
         self.options.dialect.has_translated_strings()
-            && self._source.hunk(token.span) == "_"
+            && self.hunk(token.span) == "_"
             && matches!(
                 self.peek_raw(1).map(|token| token.kind),
                 Some(TokenKind::Tree(Delimiter::Paren, 1))
@@ -2486,14 +2491,14 @@ impl<'s, 'a> Parser<'s, 'a> {
             TokenKind::Tilde => (Some(ast::BinOp::Concat), 1),
             TokenKind::QuestionQuestion => (Some(ast::BinOp::Coalesce), 1),
             TokenKind::DotDot => (Some(ast::BinOp::Range), 1),
-            TokenKind::Ident => match (self._source.hunk(token.span), self.peek_second()) {
+            TokenKind::Ident => match (self.hunk(token.span), self.peek_second()) {
                 ("matches", _) => (Some(ast::BinOp::Matches), 1),
                 ("xor", _) => (Some(ast::BinOp::Xor), 1),
                 ("b-and", _) => (Some(ast::BinOp::BitAnd), 1),
                 ("b-or", _) => (Some(ast::BinOp::BitOr), 1),
                 ("b-xor", _) => (Some(ast::BinOp::BitXor), 1),
                 ("has", Some(second)) if second.kind == TokenKind::Ident => {
-                    match self._source.hunk(second.span) {
+                    match self.hunk(second.span) {
                         "some" => (Some(ast::BinOp::HasSome), 2),
                         "every" => (Some(ast::BinOp::HasEvery), 2),
                         _ => (None, 0),
@@ -2634,7 +2639,7 @@ impl<'s, 'a> Parser<'s, 'a> {
                 // [Jinja]: https://github.com/pallets/jinja/blob/3.1.6/src/jinja2/parser.py#L245-L247
                 let recursive = g.options.dialect.has_recursive_loops()
                     && g.peek().is_some_and(|token| {
-                        token.kind == TokenKind::Ident && g._source.hunk(token.span) == "recursive"
+                        token.kind == TokenKind::Ident && g.hunk(token.span) == "recursive"
                     });
                 if recursive {
                     g.skip_fast(TokenKind::Ident); // `recursive` Skip the modifier.
@@ -2892,7 +2897,7 @@ impl<'s, 'a> Parser<'s, 'a> {
                         Keyword::Unless => bl_ast::ClauseKind::Unless,
                         _ => bl_ast::ClauseKind::Elif,
                     };
-                    let elseif = self._source.hunk(token.span) == "elseif";
+                    let elseif = self.hunk(token.span) == "elseif";
                     let clause_body = self.parse_body_until(|kwd| {
                         kwd == end || matches!(kwd, Keyword::Elif | Keyword::Else)
                     })?;
@@ -3229,7 +3234,7 @@ impl<'s, 'a> Parser<'s, 'a> {
     /// [Twig]: https://twig.symfony.com/doc/3.x/tags/guard.html
     fn parse_guard_kind(&mut self) -> ParseResult<ast::GuardKind> {
         let token = self.peek().copied();
-        let kind = match token.map(|token| (token.kind, self._source.hunk(token.span))) {
+        let kind = match token.map(|token| (token.kind, self.hunk(token.span))) {
             Some((TokenKind::Ident, "function")) => ast::GuardKind::Function,
             Some((TokenKind::Ident, "filter")) => ast::GuardKind::Filter,
             Some((TokenKind::Ident, "test")) => ast::GuardKind::Test,
@@ -3311,7 +3316,7 @@ impl<'s, 'a> Parser<'s, 'a> {
             if g.options.dialect.with_takes_an_expression() {
                 let value = if g.exhausted() { None } else { Some(g.parse_compound_expr(0)?) };
                 let only = g.peek().is_some_and(|token| {
-                    token.kind == TokenKind::Ident && g._source.hunk(token.span) == "only"
+                    token.kind == TokenKind::Ident && g.hunk(token.span) == "only"
                 });
                 if only {
                     g.skip_fast(TokenKind::Ident); // `only` Skip the modifier.
@@ -3376,7 +3381,7 @@ impl<'s, 'a> Parser<'s, 'a> {
             let modifier = |g: &mut Self, name: &str| {
                 let found = modifiers
                     && g.peek().is_some_and(|token| {
-                        token.kind == TokenKind::Ident && g._source.hunk(token.span) == name
+                        token.kind == TokenKind::Ident && g.hunk(token.span) == name
                     });
                 if found {
                     g.skip_fast(TokenKind::Ident); // `scoped` | `required` Skip the modifier.
@@ -3406,6 +3411,7 @@ impl<'s, 'a> Parser<'s, 'a> {
         }
 
         // Now parse a bunch of general statements until we reach the end of the block.
+        let label_range = label.range();
         let (block_body, _, (end_label, end_trim)) = self.parse_body_until_block_footer(
             token.span,
             Keyword::EndBlock,
@@ -3413,9 +3419,25 @@ impl<'s, 'a> Parser<'s, 'a> {
             |g| {
                 g.skip_fast(TokenKind::Keyword(Keyword::EndBlock)); // `<endblock>` Skip the endblock token.
 
-                // @@Todo: check if the name matches the label, if the labels mismatch then
-                // we should generate an error.
                 let end_label = if g.peek().is_some() { Some(g.parse_block_name()?) } else { None };
+
+                // [Django], [Jinja], [Nunjucks] and [Twig] reject an
+                // `{% endblock %}` that names another block. Liquid ignores
+                // what is after the name of an end tag.
+                //
+                // [Django]: https://github.com/django/django/blob/6.1.4/django/template/loader_tags.py#L238-L241
+                // [Jinja]: https://github.com/pallets/jinja/blob/3.1.6/src/jinja2/parser.py#L325
+                // [Nunjucks]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/parser.js#L401-L410
+                // [Twig]: https://github.com/twigphp/Twig/blob/v3.32.0/src/TokenParser/BlockTokenParser.php#L48-L53
+                if let Some(end_label) = &end_label
+                    && !g.options.dialect.else_and_end_tags_ignore_markup()
+                    && g.hunk(end_label.range()) != g.hunk(label_range)
+                {
+                    let kind = ParseErrorKind::EndBlockName { label: label_range };
+                    let at = Some(end_label.range());
+                    let error = g.make_err(kind, ExpectedItem::empty(), None, at);
+                    g.add_error(error);
+                }
                 Ok((end_label, g.trim()))
             },
         )?;
@@ -3947,14 +3969,12 @@ impl<'s, 'a> Parser<'s, 'a> {
     fn at_import_context(&self) -> Option<bool> {
         let with_context = match self.peek()? {
             Token { kind: TokenKind::Keyword(Keyword::With), .. } => true,
-            Token { kind: TokenKind::Ident, span } if self._source.hunk(*span) == "without" => {
-                false
-            }
+            Token { kind: TokenKind::Ident, span } if self.hunk(*span) == "without" => false,
             _ => return None,
         };
 
         match self.peek_second()? {
-            Token { kind: TokenKind::Ident, span } if self._source.hunk(*span) == "context" => {
+            Token { kind: TokenKind::Ident, span } if self.hunk(*span) == "context" => {
                 Some(with_context)
             }
             _ => None,

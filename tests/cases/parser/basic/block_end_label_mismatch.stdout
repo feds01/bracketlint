@@ -1,0 +1,29 @@
+info: parsed module '$DIR/block_end_label_mismatch.html' as django:
+body
+├─block
+│ ├─name "title"
+│ ├─body
+│ │ └─text
+│ └─end_label
+│   └─name "content"
+├─block
+│ ├─name "outer"
+│ ├─body
+│ │ └─block
+│ │   ├─name "inner"
+│ │   ├─body
+│ │   └─end_label
+│ │     └─name "outer"
+│ └─end_label
+│   └─name "inner"
+├─block
+│ ├─name "same"
+│ ├─body
+│ └─end_label
+│   └─name "same"
+└─block
+  ├─name "table.caption"
+  ├─body
+  └─end_label
+    └─name "table.header"
+
