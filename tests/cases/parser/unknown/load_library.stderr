@@ -25,3 +25,11 @@ warning[unknown-filter]: `intcoma` isn't a filter in Django
   = help: a filter with a similar name exists: `intcomma`
   = help: if the project or its engine registers it, add `intcoma` to `filters` under `[django]` in `bracketlint.toml`
   = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+warning[unused-load]: the library `humanize` is never used
+ --> $DIR/load_library.html:6:9
+  |
+6 | {% load humanize %}
+  |         -------- loaded here
+  |
+  = help: remove it from the `{% load %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect

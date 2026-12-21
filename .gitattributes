@@ -8,6 +8,7 @@ tests/cases/lints/**/*.stdout linguist-generated
 
 # The docs of the rules, from their declarations in `crates/bl_lints/src/rules`.
 docs/src/rules.md linguist-generated
+docs/src/rules/*.md linguist-generated
 
 # Written by dist, from `dist-workspace.toml`.
 .github/workflows/release.yml linguist-generated

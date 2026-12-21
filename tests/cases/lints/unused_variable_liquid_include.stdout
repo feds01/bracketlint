@@ -1,0 +1,14 @@
+info: parsed module '$DIR/unused_variable_liquid_include.liquid' as liquid:
+body
+├─generic_tag
+│ ├─name "assign"
+│ └─args
+│   └─arg
+│     ├─name "title"
+│     └─lit_expr
+│       └─str_lit "Posts"
+└─include
+  ├─lit_expr
+  │ └─str_lit "header"
+  └─context
+

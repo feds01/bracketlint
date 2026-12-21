@@ -1,16 +1,18 @@
-//! The docs of the rules, from their declarations: the page of the user guide
-//! on them, `docs/src/rules.md`, and what `bracketlint rule` prints.
+//! The docs of the rules, from their declarations: the pages of the user guide
+//! on them, `docs/src/rules.md` and those in `docs/src/rules`, and what
+//! `bracketlint rule` prints.
 
 use std::fmt::{self, Display, Formatter};
 
 use crate::registry::{Category, Rule, RuleInfo};
 
-/// The start of the page of the user guide on the rules.
+/// The comment on each page that is generated.
+const GENERATED: &str = "<!-- This page is generated from the rules' declarations, in \
+                         `crates/bl_lints/src/rules`. Re-generate it with `just \
+                         update-snapshots`. -->";
+
+/// The start of the page of the user guide that lists the rules.
 const INTRO: &str = "\
-# Rules
-
-<!-- This page is generated from the rules' declarations, in `crates/bl_lints/src/rules`. Re-generate it with `just update-snapshots`. -->
-
 `bracketlint check` checks templates with these rules. Each report names the
 rule that it is of, e.g. `warning[unknown-filter]`. A rule reports at its
 default level, unless the project sets another in the
@@ -22,38 +24,39 @@ The rules are in categories, by how sure they are that what they find is
 wrong.
 ";
 
-/// The page of the user guide on the rules, `docs/src/rules.md`: a table of
-/// the rules, and then the docs of each, by category.
-pub fn guide() -> String {
-    Guide.to_string()
+/// The page of the user guide that lists the rules, `docs/src/rules.md`, with a
+/// table of those of each category, which link to their pages.
+pub fn index() -> String {
+    Index.to_string()
+}
+
+/// The page of the user guide on `rule`, `docs/src/rules/<name>.md`.
+pub fn page(rule: Rule) -> String {
+    format!("{GENERATED}\n\n{}", explain(rule))
 }
 
 /// The docs of `rule`, as `bracketlint rule` prints them.
 pub fn explain(rule: Rule) -> String {
-    format!("# {}\n\n{}", rule.name(), RuleDocs { rule, depth: 0 })
+    RuleDocs(rule).to_string()
 }
 
-/// The page of the user guide on the rules.
-struct Guide;
+struct Index;
 
-impl Display for Guide {
+impl Display for Index {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        f.write_str(INTRO)?;
-
-        // The rules are registered by category, so the table lists them in the
-        // order of the sections below it.
-        writeln!(f, "\n| Rule | Category | Default level | What it finds |")?;
-        writeln!(f, "| --- | --- | --- | --- |")?;
-        for rule in Rule::ALL {
-            let RuleInfo { name, category, default_level, summary, .. } = rule.info();
-            let (category, level) = (category.name(), default_level.name());
-            writeln!(f, "| [`{name}`](#{name}) | {category} | {level} | {summary} |")?;
-        }
+        write!(f, "# Rules\n\n{GENERATED}\n\n{INTRO}")?;
 
         for &category in Category::ALL {
             write!(f, "\n## {}\n\n{}\n", category.title(), category.description())?;
+            writeln!(f, "\n| Rule | Default level | What it finds |")?;
+            writeln!(f, "| --- | --- | --- |")?;
             for rule in category.rules() {
-                write!(f, "\n### `{}`\n\n{}", rule.name(), RuleDocs { rule, depth: 2 })?;
+                let RuleInfo { name, default_level, summary, .. } = rule.info();
+                writeln!(
+                    f,
+                    "| [`{name}`](rules/{name}.md) | {} | {summary} |",
+                    default_level.name()
+                )?;
             }
         }
 
@@ -61,31 +64,18 @@ impl Display for Guide {
     }
 }
 
-/// What a rule finds, its category and default level, and then its docs, with
-/// their headings `depth` levels deeper, so that they fit under the heading of
-/// the rule.
-struct RuleDocs {
-    rule: Rule,
-    depth: usize,
-}
+/// The docs of a rule: its name, what it finds, its category and default level,
+/// and then the docs that it is declared with.
+struct RuleDocs(Rule);
 
 impl Display for RuleDocs {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        let RuleInfo { category, default_level, summary, docs, .. } = self.rule.info();
-        writeln!(f, "{}.\n", capitalised(summary))?;
+        let RuleInfo { name, category, default_level, summary, docs } = self.0.info();
+        writeln!(f, "# {name}\n\n{}.\n", capitalised(summary))?;
         writeln!(f, "Category: {}. Default level: `{}`.\n", category.name(), default_level.name())?;
 
-        let deeper = "#".repeat(self.depth);
-        let mut in_code = false;
-        for line in docs.lines() {
-            // Each line of the docs is a `///` comment, after its space.
-            let line = line.strip_prefix(' ').unwrap_or(line);
-            in_code ^= line.starts_with("```");
-            let deeper = if !in_code && line.starts_with('#') { deeper.as_str() } else { "" };
-            writeln!(f, "{deeper}{line}")?;
-        }
-
-        Ok(())
+        // Each line of the docs is a `///` comment, after its space.
+        docs.lines().try_for_each(|line| writeln!(f, "{}", line.strip_prefix(' ').unwrap_or(line)))
     }
 }
 
@@ -106,20 +96,15 @@ mod tests {
             "# duplicate-block\n\nTwo blocks with the same name in one template.\n\n\
              Category: correctness. Default level: `error`.\n\n## What it does\n"
         ));
+        assert!(explained.contains("\n{% block content %}{% endblock %}\n"));
     }
 
     #[test]
-    fn the_guide_has_each_rule_under_its_category() {
-        let guide = guide();
-        let correctness = guide.find("\n## Correctness\n").unwrap();
-        let suspicious = guide.find("\n## Suspicious\n").unwrap();
-        let duplicate = guide.find("\n### `duplicate-block`\n").unwrap();
-        let unknown = guide.find("\n### `unknown-filter`\n").unwrap();
-        assert!(correctness < duplicate && duplicate < suspicious && suspicious < unknown);
-
-        // The sections of a rule's docs are under its heading, and the lines
-        // of its examples are kept as they are written.
-        assert!(guide.contains("\n#### What it does\n"));
-        assert!(guide.contains("\n{% block content %}{% endblock %}\n"));
+    fn the_index_lists_each_rule_under_its_category() {
+        let index = index();
+        let at = |text: &str| index.find(text).unwrap();
+        assert!(at("\n## Correctness\n") < at("](rules/duplicate-block.md)"));
+        assert!(at("](rules/duplicate-block.md)") < at("\n## Suspicious\n"));
+        assert!(at("\n## Suspicious\n") < at("](rules/unknown-filter.md)"));
     }
 }

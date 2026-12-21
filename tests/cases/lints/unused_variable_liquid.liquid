@@ -1,0 +1,14 @@
+// run=pass, stage=check
+
+{%- assign total-price = 1 -%}
+{% assign shown-price = 2 %}{{ shown-price }}
+{% capture greeting %}Hello{% endcapture %}
+{% for item in items %}{% assign last = item %}{% endfor %}{{ last }}
+{% liquid
+  assign unread = 1
+  assign read = 2
+  echo read
+%}
+{% render "card" %}
+{% capture "quoted" %}Hello{% endcapture %}{{ quoted }}
+{% capture 'unread_quoted' %}Hello{% endcapture %}

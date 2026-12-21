@@ -1,0 +1,32 @@
+warning[unused-import]: the import `field` is never used
+ --> $DIR/unused_import_jinja.jinja:3:39
+  |
+3 | {%- from "forms.html" import input as field, label, textarea as area -%}
+  |                                       ----- imported here
+  |
+  = help: remove it from the import
+  = note: this file is parsed as Jinja, from its `.jinja` extension
+warning[unused-import]: the import `label` is never used
+ --> $DIR/unused_import_jinja.jinja:3:46
+  |
+3 | {%- from "forms.html" import input as field, label, textarea as area -%}
+  |                                              ----- imported here
+  |
+  = help: remove it from the import
+  = note: this file is parsed as Jinja, from its `.jinja` extension
+warning[unused-import]: the import `area` is never used
+ --> $DIR/unused_import_jinja.jinja:3:65
+  |
+3 | {%- from "forms.html" import input as field, label, textarea as area -%}
+  |                                                                 ---- imported here
+  |
+  = help: remove it from the import
+  = note: this file is parsed as Jinja, from its `.jinja` extension
+warning[unused-import]: the import `crumbs` is never used
+ --> $DIR/unused_import_jinja.jinja:4:33
+  |
+4 | {% from "nav.html" import menu, crumbs %}
+  |                                 ------ imported here
+  |
+  = help: remove it from the import
+  = note: this file is parsed as Jinja, from its `.jinja` extension

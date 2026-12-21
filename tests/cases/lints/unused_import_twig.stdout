@@ -1,0 +1,19 @@
+info: parsed module '$DIR/unused_import_twig.twig' as twig:
+body
+├─import
+│ ├─template
+│ │ └─var_expr
+│ │   └─name "_self"
+│ └─names
+│   └─name "macros"
+├─unprocessable_tag
+└─inline
+  └─call_expr
+    ├─subject
+    │ └─var_expr
+    │   └─name "label"
+    └─args
+      └─arg
+        └─lit_expr
+          └─str_lit "email"
+

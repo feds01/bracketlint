@@ -63,7 +63,7 @@ The names are separated by commas, as in
 `ignore[unknown-tag, unknown-filter]`. Anything after the `]` is a note on why,
 which bracketlint doesn't read. A comment that starts with `bracketlint:` and
 can't be read, such as one that names a rule that doesn't exist, is reported
-with [`invalid-suppression`](rules.md#invalid-suppression).
+with [`invalid-suppression`](rules/invalid-suppression.md).
 
 Liquid has no `{# #}` comments, so a Liquid template writes them as
 `{% # bracketlint: ignore[...] %}`, or in a `{% comment %}` block.
