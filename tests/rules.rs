@@ -1,9 +1,12 @@
-//! The docs of the rules: the page of the user guide on them is up to date,
+//! The docs of the rules: the pages of the user guide on them are up to date,
 //! and each rule reports its example, and not what its docs say to write
 //! instead.
 #![cfg(test)]
 
-use std::path::{Path, PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use bl_arena::Arena;
 use bl_ast::Dialect;
@@ -17,10 +20,31 @@ use bl_workspace::{
 
 use crate::assert_snapshot;
 
+/// The user guide has a page that lists the rules, a page for each, which
+/// `SUMMARY.md` puts in the sidebar, in order, and none for a rule that no
+/// longer exists.
 #[test]
 fn rules_guide_is_up_to_date() {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/src/rules.md");
-    assert_snapshot(&path, &docs::guide()).unwrap();
+    let guide = Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/src");
+    assert_snapshot(&guide.join("rules.md"), &docs::index()).unwrap();
+
+    let pages = guide.join("rules");
+    fs::create_dir_all(&pages).unwrap();
+    for &rule in Rule::ALL {
+        let path = pages.join(format!("{}.md", rule.name()));
+        assert_snapshot(&path, &docs::page(rule)).unwrap();
+    }
+    for page in fs::read_dir(&pages).unwrap() {
+        let path = page.unwrap().path();
+        let name = path.file_stem().unwrap().to_str().unwrap();
+        assert!(Rule::from_name(name).is_some(), "`{}` has no rule, remove it", path.display());
+    }
+
+    let summary = fs::read_to_string(guide.join("SUMMARY.md")).unwrap();
+    let listed: Vec<_> = summary.lines().filter(|line| line.contains("](rules/")).collect();
+    let expected: Vec<_> =
+        Rule::names().map(|name| format!("  - [{name}](rules/{name}.md)")).collect();
+    assert_eq!(listed, expected, "`SUMMARY.md` doesn't list the page of each rule");
 }
 
 #[test]

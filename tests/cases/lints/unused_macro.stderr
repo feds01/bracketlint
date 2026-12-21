@@ -1,0 +1,8 @@
+warning[unused-macro]: the macro `_private` is never called
+ --> $DIR/unused_macro.jinja:2:10
+  |
+2 | {% macro _private(a) %}{{ a }}{% endmacro %}
+  |          -------- defined here, where no other template can import it
+  |
+  = help: remove it, or check that its name is spelt the same where it is called
+  = note: this file is parsed as Jinja, from its `.jinja` extension

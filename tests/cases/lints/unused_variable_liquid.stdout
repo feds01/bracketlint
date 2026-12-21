@@ -1,0 +1,79 @@
+info: parsed module '$DIR/unused_variable_liquid.liquid' as liquid:
+body
+├─generic_tag
+│ ├─name "assign"
+│ └─args
+│   └─arg
+│     ├─name "total-price"
+│     └─lit_expr
+│       └─int_lit 1
+├─generic_tag
+│ ├─name "assign"
+│ └─args
+│   └─arg
+│     ├─name "shown-price"
+│     └─lit_expr
+│       └─int_lit 2
+├─inline
+│ └─var_expr
+│   └─name "shown-price"
+├─capture
+│ ├─name "greeting"
+│ └─body
+│   └─text
+├─for
+│ ├─target
+│ │ └─name "item"
+│ ├─iterator
+│ │ └─var_expr
+│ │   └─name "items"
+│ └─loop_body
+│   └─body
+│     └─generic_tag
+│       ├─name "assign"
+│       └─args
+│         └─arg
+│           ├─name "last"
+│           └─var_expr
+│             └─name "item"
+├─inline
+│ └─var_expr
+│   └─name "last"
+├─liquid
+│ └─body
+│   ├─generic_tag
+│   │ ├─name "assign"
+│   │ └─args
+│   │   └─arg
+│   │     ├─name "unread"
+│   │     └─lit_expr
+│   │       └─int_lit 1
+│   ├─generic_tag
+│   │ ├─name "assign"
+│   │ └─args
+│   │   └─arg
+│   │     ├─name "read"
+│   │     └─lit_expr
+│   │       └─int_lit 2
+│   └─generic_tag
+│     ├─name "echo"
+│     └─args
+│       └─arg
+│         └─var_expr
+│           └─name "read"
+├─render
+│ └─template
+│   └─lit_expr
+│     └─str_lit "card"
+├─capture
+│ ├─name ""quoted""
+│ └─body
+│   └─text
+├─inline
+│ └─var_expr
+│   └─name "quoted"
+└─capture
+  ├─name "'unread_quoted'"
+  └─body
+    └─text
+

@@ -1,0 +1,16 @@
+warning[unused-import]: the import `macros` is never used
+ --> $DIR/unused_import_twig.twig:1:20
+  |
+1 | {% import _self as macros %}
+  |                    ------ imported here
+  |
+  = help: remove it from the import
+  = note: this file is parsed as Twig, from its `.twig` extension
+warning[unused-import]: the import `field` is never used
+ --> $DIR/unused_import_twig.twig:2:43
+  |
+2 | {% from "forms.html.twig" import input as field, label %}
+  |                                           ----- imported here
+  |
+  = help: remove it from the import
+  = note: this file is parsed as Twig, from its `.twig` extension

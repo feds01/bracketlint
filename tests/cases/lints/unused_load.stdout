@@ -1,0 +1,73 @@
+info: parsed module '$DIR/unused_load.html' as django:
+body
+├─generic_tag
+│ ├─name "load"
+│ └─args
+│   ├─arg
+│   │ └─var_expr
+│   │   └─name "i18n"
+│   ├─arg
+│   │ └─var_expr
+│   │   └─name "static"
+│   └─arg
+│     └─var_expr
+│       └─name "custom"
+├─generic_tag
+│ ├─name "load"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "humanize"
+├─generic_tag
+│ ├─name "load"
+│ └─args
+│   ├─arg
+│   │ └─var_expr
+│   │   └─name "intcomma"
+│   ├─arg
+│   │ └─var_expr
+│   │   └─name "naturaltime"
+│   ├─arg
+│   │ └─var_expr
+│   │   └─name "from"
+│   └─arg
+│     └─var_expr
+│       └─name "humanize"
+├─generic_tag
+│ ├─name "load"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "cache"
+├─generic_tag
+│ ├─name "load"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "l10n"
+├─text
+├─generic_tag
+│ ├─name "static"
+│ └─args
+│   └─arg
+│     └─lit_expr
+│       └─str_lit "logo.png"
+├─text
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "total"
+│   └─filter
+│     ├─name "intcomma"
+│     └─args
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "total"
+│   └─filter
+│     ├─name "localize"
+│     └─args
+└─comment
+

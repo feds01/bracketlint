@@ -1,0 +1,65 @@
+info: parsed module '$DIR/unused_macro_in_block.njk' as nunjucks:
+body
+├─generic_tag
+│ ├─name "macro"
+│ └─args
+│   └─arg
+│     └─call_expr
+│       ├─subject
+│       │ └─var_expr
+│       │   └─name "_for_children"
+│       └─args
+├─generic_tag
+│ ├─name "endmacro"
+│ └─args
+└─block
+  ├─name "content"
+  └─body
+    ├─generic_tag
+    │ ├─name "macro"
+    │ └─args
+    │   └─arg
+    │     └─call_expr
+    │       ├─subject
+    │       │ └─var_expr
+    │       │   └─name "field"
+    │       └─args
+    │         └─arg
+    │           └─var_expr
+    │             └─name "name"
+    ├─text
+    ├─inline
+    │ └─var_expr
+    │   └─name "name"
+    ├─text
+    ├─generic_tag
+    │ ├─name "endmacro"
+    │ └─args
+    ├─generic_tag
+    │ ├─name "macro"
+    │ └─args
+    │   └─arg
+    │     └─call_expr
+    │       ├─subject
+    │       │ └─var_expr
+    │       │   └─name "label"
+    │       └─args
+    │         └─arg
+    │           └─var_expr
+    │             └─name "name"
+    ├─inline
+    │ └─var_expr
+    │   └─name "name"
+    ├─generic_tag
+    │ ├─name "endmacro"
+    │ └─args
+    └─inline
+      └─call_expr
+        ├─subject
+        │ └─var_expr
+        │   └─name "label"
+        └─args
+          └─arg
+            └─lit_expr
+              └─str_lit "email"
+

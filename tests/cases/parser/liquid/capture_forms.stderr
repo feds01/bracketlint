@@ -1,0 +1,16 @@
+warning[unused-variable]: the variable `quoted` is never read
+ --> $DIR/capture_forms.html:1:13
+  |
+1 | {% capture "quoted" %}Hello{% endcapture %}
+  |             ------ set here
+  |
+  = help: remove it, or check that its name is spelt the same where it is read
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+warning[unused-variable]: the variable `trimmed` is never read
+ --> $DIR/capture_forms.html:2:13
+  |
+2 | {%- capture trimmed -%} {{ name }} {%- endcapture -%}
+  |             ------- set here
+  |
+  = help: remove it, or check that its name is spelt the same where it is read
+  = note: this file is parsed as Liquid, from `--dialect liquid`

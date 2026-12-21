@@ -1,0 +1,6 @@
+// run=pass, stage=check
+
+{# the template that it imports sees the names here #}
+{% import "icons.html" as icons %}
+{% from "forms.html" import field with context %}
+{{ field("email") }}

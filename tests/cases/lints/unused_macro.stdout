@@ -1,0 +1,51 @@
+info: parsed module '$DIR/unused_macro.jinja' as jinja:
+body
+├─generic_tag
+│ ├─name "macro"
+│ └─args
+│   └─arg
+│     └─call_expr
+│       ├─subject
+│       │ └─var_expr
+│       │   └─name "exported"
+│       └─args
+├─generic_tag
+│ ├─name "endmacro"
+│ └─args
+├─generic_tag
+│ ├─name "macro"
+│ └─args
+│   └─arg
+│     └─call_expr
+│       ├─subject
+│       │ └─var_expr
+│       │   └─name "_private"
+│       └─args
+│         └─arg
+│           └─var_expr
+│             └─name "a"
+├─inline
+│ └─var_expr
+│   └─name "a"
+├─generic_tag
+│ ├─name "endmacro"
+│ └─args
+├─generic_tag
+│ ├─name "macro"
+│ └─args
+│   └─arg
+│     └─call_expr
+│       ├─subject
+│       │ └─var_expr
+│       │   └─name "_called"
+│       └─args
+├─generic_tag
+│ ├─name "endmacro"
+│ └─args
+└─inline
+  └─call_expr
+    ├─subject
+    │ └─var_expr
+    │   └─name "_called"
+    └─args
+

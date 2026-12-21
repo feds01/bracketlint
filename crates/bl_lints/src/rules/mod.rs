@@ -17,3 +17,7 @@ pub mod lax_markup;
 pub mod string_block_label;
 pub mod unknown_filter;
 pub mod unknown_tag;
+pub mod unused_import;
+pub mod unused_load;
+pub mod unused_macro;
+pub mod unused_variable;

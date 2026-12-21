@@ -6,3 +6,11 @@ warning[unknown-tag]: `{% liquid_tag %}` isn't a tag in Liquid
   |
   = help: if the project or its engine registers it, add `liquid_tag` to `tags` under `[liquid]` in `bracketlint.toml`
   = note: this file is parsed as Liquid, from `--dialect liquid`
+warning[unused-variable]: the variable `total` is never read
+ --> $DIR/liquid_tag_forms.html:2:19
+  |
+2 | {%- liquid assign total = 1 -%}
+  |                   ----- set here
+  |
+  = help: remove it, or check that its name is spelt the same where it is read
+  = note: this file is parsed as Liquid, from `--dialect liquid`

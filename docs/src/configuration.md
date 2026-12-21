@@ -51,8 +51,8 @@ dialect's own, which the project or its engine registers:
 - `filters`, such as Jekyll's `slugify`.
 
 A tag or a filter that the template's dialect doesn't have, such as a
-misspelled one, is reported with [`unknown-tag`](rules.md#unknown-tag) or
-[`unknown-filter`](rules.md#unknown-filter), which for a filter names the one
+misspelled one, is reported with [`unknown-tag`](rules/unknown-tag.md) or
+[`unknown-filter`](rules/unknown-filter.md), which for a filter names the one
 that was likely meant, such as `upcase` for `upcse`. One listed in `tags` or
 `filters` is known. A Django template also has the tags and filters of the
 libraries that it loads from Django, such as `{% load i18n %}`. Its tags and

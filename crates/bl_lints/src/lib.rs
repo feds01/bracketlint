@@ -7,6 +7,7 @@
 //! report after the rule and gives it the rule's level, unless the rule is off
 //! or a comment suppresses it.
 
+mod bindings;
 pub mod diff;
 pub mod docs;
 pub mod registry;
@@ -81,10 +82,14 @@ type Check = fn(Template, &mut Findings);
 
 /// The rules that are checked on the tree of a template, after the parser has
 /// read it, and their checks.
-const CHECKS: [(Rule, Check); 3] = [
+const CHECKS: [(Rule, Check); 7] = [
     (Rule::DuplicateBlock, rules::duplicate_block::check),
     (Rule::ExtendsNotFirst, rules::extends_not_first::check),
     (Rule::ContentOutsideBlocks, rules::content_outside_blocks::check),
+    (Rule::UnusedVariable, rules::unused_variable::check),
+    (Rule::UnusedMacro, rules::unused_macro::check),
+    (Rule::UnusedImport, rules::unused_import::check),
+    (Rule::UnusedLoad, rules::unused_load::check),
 ];
 
 /// Check `template` with the rules that are checked on its tree, and report
