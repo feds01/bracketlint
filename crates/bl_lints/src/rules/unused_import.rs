@@ -1,11 +1,12 @@
 //! The [UNUSED_IMPORT] rule.
 
-use bl_ast_utils::{
-    Template,
-    bindings::{Binding, BindingKind, unread_bindings},
-};
+use bl_ast_utils::Template;
 
-use crate::{Findings, Rule, registry::declare_rule};
+use crate::{
+    Findings, Rule,
+    bindings::{Binding, BindingKind, unread_bindings},
+    registry::declare_rule,
+};
 
 declare_rule! {
     /// ## What it does

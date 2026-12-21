@@ -13,8 +13,7 @@ use bl_ast::{
     GenericTag, Import, Text, UnprocessableTag, With, ast_visitor_mut_self_default_impl,
     walk_mut_self,
 };
-
-use crate::Template;
+use bl_ast_utils::Template;
 
 /// The words that pass a tag or a function the variables around it, rather
 /// than name them, so that any of them may be read there.
@@ -30,7 +29,7 @@ const BLOCK_CALLS: &[&str] = &["block", "parent"];
 
 /// What binds a name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BindingKind {
+pub(crate) enum BindingKind {
     /// A `{% set %}`, or a Liquid `{% assign %}` or `{% capture %}`.
     Variable,
 
@@ -43,7 +42,7 @@ pub enum BindingKind {
 
 /// A name that a template binds.
 #[derive(Debug, Clone, Copy)]
-pub struct Binding {
+pub(crate) struct Binding {
     pub kind: BindingKind,
 
     /// Where the name is written.
@@ -57,7 +56,7 @@ pub struct Binding {
 /// template, or the body of a block, a loop, a `{% with %}`, a `{% macro %}` or
 /// a `{% call %}`.
 #[derive(Debug, Clone, Copy)]
-pub struct Scope {
+pub(crate) struct Scope {
     /// Whether this is the whole template, whose names other templates may
     /// read, such as the one that it extends.
     pub is_template: bool,
@@ -77,7 +76,7 @@ pub struct Scope {
 /// a tag that binds several at once, e.g. `{% set a, b = pair %}`, are left
 /// out, as is a variable that is set to what a method returns, which is how a
 /// template calls one for its effect, e.g. `{% set _ = list.append(1) %}`.
-pub fn unread_bindings(template: Template) -> Vec<Binding> {
+pub(crate) fn unread_bindings(template: Template) -> Vec<Binding> {
     let root = Scope {
         is_template: true,
         has_blocks: false,
@@ -117,7 +116,7 @@ pub fn unread_bindings(template: Template) -> Vec<Binding> {
 
 /// A word in a template's markup, such as a name or a keyword.
 #[derive(Debug, Clone, Copy)]
-pub struct Word<'a> {
+pub(crate) struct Word<'a> {
     pub text: &'a str,
 
     /// The byte that the word starts at.
@@ -135,7 +134,7 @@ pub struct Word<'a> {
 
 /// The words in the tags and the `{{ }}`s of `template`, outside its text and
 /// its comments.
-pub fn markup_words<'a>(template: Template<'a>) -> Vec<Word<'a>> {
+pub(crate) fn markup_words<'a>(template: Template<'a>) -> Vec<Word<'a>> {
     let mut text = TextRanges { ranges: Vec::new() };
     let Ok(()) = text.visit_document(template.document);
 

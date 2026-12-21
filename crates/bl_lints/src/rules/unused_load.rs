@@ -5,9 +5,9 @@ use std::convert::Infallible;
 use bl_ast::{
     AstNodeRef, AstVisitorMutSelf, ByteRange, GenericTag, ast_visitor_mut_self_default_impl,
 };
-use bl_ast_utils::{Template, bindings::markup_words};
+use bl_ast_utils::Template;
 
-use crate::{Findings, Rule, registry::declare_rule};
+use crate::{Findings, Rule, bindings::markup_words, registry::declare_rule};
 
 declare_rule! {
     /// ## What it does
