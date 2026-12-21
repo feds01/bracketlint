@@ -37,6 +37,11 @@ pr-run-mode = "skip"
 "publish-homebrew" = { contents = "read" }
 "publish-npm" = { contents = "read", id-token = "write" }
 
+# The runners that dist's defaults don't fit: GitHub no longer has `macos-14`,
+# which dist 0.33.0 builds for Apple silicon on.
+[dist.github-custom-runners]
+aarch64-apple-darwin = "macos-15"
+
 # The versions of the GitHub actions that the release workflow uses
 [dist.github-action-commits]
 # v7.0.1
