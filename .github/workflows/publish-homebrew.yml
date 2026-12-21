@@ -35,4 +35,4 @@ jobs:
           merge-multiple: true
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
       - name: Commit and push the formula
-        run: just --justfile bracketlint/justfile publish-formula tap
+        run: just --justfile bracketlint/justfile release publish-formula tap

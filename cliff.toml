@@ -1,4 +1,4 @@
-# How `just changelog` writes CHANGELOG.md with git-cliff (https://git-cliff.org):
+# How `just release changelog` writes CHANGELOG.md with git-cliff (https://git-cliff.org):
 # a section for each release, with an entry for each pull request merged
 # since the one before it. The entry is the pull request's title, which is a
 # conventional commit, as GitHub's merge commit keeps it. Only what users
