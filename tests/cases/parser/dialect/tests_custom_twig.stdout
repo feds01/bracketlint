@@ -1,0 +1,185 @@
+info: parsed module '$DIR/tests_custom_twig.html' as twig:
+body
+├─if
+│ └─clauses
+│   └─if_clause
+│     ├─condition
+│     │ └─bin_expr
+│     │   ├─lhs
+│     │   │ └─var_expr
+│     │   │   └─name "element"
+│     │   ├─operator `is`
+│     │   └─rhs
+│     │     └─call_expr
+│     │       ├─subject
+│     │       │ └─var_expr
+│     │       │   └─name "instance of"
+│     │       └─args
+│     │         └─arg
+│     │           └─lit_expr
+│     │             └─str_lit 'craft\\base\\Element'
+│     └─clause_body
+│       └─body
+├─inline
+│ └─cond_expr
+│   ├─condition
+│   │ └─bin_expr
+│   │   ├─lhs
+│   │   │ └─bin_expr
+│   │   │   ├─lhs
+│   │   │   │ └─var_expr
+│   │   │   │   └─name "element"
+│   │   │   ├─operator `??`
+│   │   │   └─rhs
+│   │   │     └─var_expr
+│   │   │       └─name "null"
+│   │   ├─operator `is not`
+│   │   └─rhs
+│   │     └─call_expr
+│   │       ├─subject
+│   │       │ └─var_expr
+│   │       │   └─name "instance of"
+│   │       └─args
+│   │         └─arg
+│   │           └─lit_expr
+│   │             └─str_lit 'Element'
+│   ├─then
+│   │ └─var_expr
+│   │   └─name "a"
+│   └─otherwise
+│     └─var_expr
+│       └─name "b"
+├─if
+│ └─clauses
+│   └─if_clause
+│     ├─condition
+│     │ └─bin_expr
+│     │   ├─lhs
+│     │   │ └─bin_expr
+│     │   │   ├─lhs
+│     │   │   │ └─var_expr
+│     │   │   │   └─name "element"
+│     │   │   ├─operator `is`
+│     │   │   └─rhs
+│     │   │     └─call_expr
+│     │   │       ├─subject
+│     │   │       │ └─var_expr
+│     │   │       │   └─name "instance of"
+│     │   │       └─args
+│     │   │         └─arg
+│     │   │           └─var_expr
+│     │   │             └─name "class"
+│     │   ├─operator `and`
+│     │   └─rhs
+│     │     └─var_expr
+│     │       └─name "other"
+│     └─clause_body
+│       └─body
+├─if
+│ └─clauses
+│   └─if_clause
+│     ├─condition
+│     │ └─bin_expr
+│     │   ├─lhs
+│     │   │ └─bin_expr
+│     │   │   ├─lhs
+│     │   │   │ └─var_expr
+│     │   │   │   └─name "element"
+│     │   │   ├─operator `is`
+│     │   │   └─rhs
+│     │   │     └─var_expr
+│     │   │       └─name "fully loaded"
+│     │   ├─operator `and`
+│     │   └─rhs
+│     │     └─bin_expr
+│     │       ├─lhs
+│     │       │ └─var_expr
+│     │       │   └─name "other"
+│     │       ├─operator `is`
+│     │       └─rhs
+│     │         └─var_expr
+│     │           └─name "fully loaded"
+│     └─clause_body
+│       └─body
+├─inline
+│ └─cond_expr
+│   ├─condition
+│   │ └─bin_expr
+│   │   ├─lhs
+│   │   │ └─var_expr
+│   │   │   └─name "element"
+│   │   ├─operator `is`
+│   │   └─rhs
+│   │     └─var_expr
+│   │       └─name "fully loaded"
+│   ├─then
+│   │ └─var_expr
+│   │   └─name "a"
+│   └─otherwise
+│     └─var_expr
+│       └─name "b"
+├─if
+│ └─clauses
+│   └─if_clause
+│     ├─condition
+│     │ └─bin_expr
+│     │   ├─lhs
+│     │   │ └─bin_expr
+│     │   │   ├─lhs
+│     │   │   │ └─var_expr
+│     │   │   │   └─name "a"
+│     │   │   ├─operator `is`
+│     │   │   └─rhs
+│     │   │     └─var_expr
+│     │   │       └─name "defined"
+│     │   ├─operator `matches`
+│     │   └─rhs
+│     │     └─var_expr
+│     │       └─name "b"
+│     └─clause_body
+│       └─body
+└─if
+  └─clauses
+    └─if_clause
+      ├─condition
+      │ └─bin_expr
+      │   ├─lhs
+      │   │ └─bin_expr
+      │   │   ├─lhs
+      │   │   │ └─bin_expr
+      │   │   │   ├─lhs
+      │   │   │   │ └─var_expr
+      │   │   │   │   └─name "a"
+      │   │   │   ├─operator `is`
+      │   │   │   └─rhs
+      │   │   │     └─var_expr
+      │   │   │       └─name "defined"
+      │   │   ├─operator `and`
+      │   │   └─rhs
+      │   │     └─bin_expr
+      │   │       ├─lhs
+      │   │       │ └─var_expr
+      │   │       │   └─name "b"
+      │   │       ├─operator `is`
+      │   │       └─rhs
+      │   │         └─var_expr
+      │   │           └─name "empty"
+      │   ├─operator `or`
+      │   └─rhs
+      │     └─bin_expr
+      │       ├─lhs
+      │       │ └─bin_expr
+      │       │   ├─lhs
+      │       │   │ └─var_expr
+      │       │   │   └─name "c"
+      │       │   ├─operator `is`
+      │       │   └─rhs
+      │       │     └─var_expr
+      │       │       └─name "defined"
+      │       ├─operator `xor`
+      │       └─rhs
+      │         └─var_expr
+      │           └─name "d"
+      └─clause_body
+        └─body
+

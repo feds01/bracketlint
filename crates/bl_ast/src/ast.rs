@@ -336,6 +336,10 @@ define_tree! {
         Not,
         /// -
         Neg,
+        /// `...`, which unpacks its operand into the items or the pairs of the
+        /// sequence, mapping or call that it is in, see
+        /// [crate::Dialect::has_spread_operator].
+        Spread,
     }
 
     impl fmt::Display for UnaryOp {
@@ -343,6 +347,7 @@ define_tree! {
             match self {
                 UnaryOp::Not => write!(f, "not"),
                 UnaryOp::Neg => write!(f, "-"),
+                UnaryOp::Spread => write!(f, "..."),
             }
         }
     }
@@ -484,7 +489,8 @@ define_tree! {
 
     /// A key and its value in a mapping, e.g. `'a': 1`. In [Twig], the value
     /// of a name is left out when it is the variable of the same name, e.g.
-    /// `{post}`.
+    /// `{post}`. A mapping that is unpacked into another, e.g. `...defaults`,
+    /// is a key without a value too.
     ///
     /// [Twig]: https://twig.symfony.com/doc/3.x/templates.html#literals
     #[derive(Clone, Debug, PartialEq)]

@@ -1,0 +1,8 @@
+warning: `attrs` isn't a filter in Twig
+ --> $DIR/spread_twig.html:2:53
+  |
+2 | {% if icon   is instance of('Icon') %}<a {{ ...link|attrs }}>{{ icon }}</a>{% endif %}
+  |                                                     -----
+  |
+  = help: if the project or its engine registers it, add `attrs` to `filters` under `[twig]` in `bracketlint.toml`
+  = note: this file is parsed as Twig, from `--dialect twig`

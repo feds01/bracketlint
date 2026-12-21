@@ -1,0 +1,8 @@
+warning: `attrs` isn't a filter in Twig
+ --> $DIR/spread_twig.html:3:25
+  |
+3 | {{ ...action.attributes|attrs|filter(v => v is not null) }}
+  |                         -----
+  |
+  = help: if the project or its engine registers it, add `attrs` to `filters` under `[twig]` in `bracketlint.toml`
+  = note: this file is parsed as Twig, from `--dialect twig`
