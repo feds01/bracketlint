@@ -5,7 +5,7 @@
 > A linter and formatter for Django, Jinja, Liquid, Nunjucks and Twig templates.
 
 `bracketlint check` reports the problems in a project's templates, such as a
-tag that is never closed, or another dialect's spelling of a tag.
+tag that is never closed, a misspelled filter, or a variable that nothing reads.
 `bracketlint fmt` formats them: it lays out their HTML and their tags, and
 evens out the spacing inside each tag. It reads [Django](https://docs.djangoproject.com/en/stable/ref/templates/),
 [Jinja](https://jinja.palletsprojects.com/en/stable/templates/),
@@ -26,12 +26,33 @@ npm install --save-dev @feds01/bracketlint
 ```sh
 bracketlint check templates/  # report problems in the templates
 bracketlint fmt templates/    # format the templates in place
+bracketlint rule              # list the rules that `check` has
+```
+
+## Rules
+
+Each [rule](https://feds01.github.io/bracketlint/rules.html) has a name, which
+its reports give, e.g. `warning[unknown-filter]`. Set its level for a project in
+`bracketlint.toml`:
+
+```toml
+[rules]
+unknown-filter = "error"
+unused-variable = "off"
+```
+
+or turn it off for a line, with a comment in the template:
+
+```jinja
+{# bracketlint: ignore[unknown-filter] the engine registers `markdown` #}
+{{ post.body|markdown }}
 ```
 
 ## Documentation
 
-The [user guide](https://feds01.github.io/bracketlint/) covers formatting, the
-settings of a project's `bracketlint.toml`, and the commands and their options.
+The [user guide](https://feds01.github.io/bracketlint/) covers checking and
+its rules, formatting, the settings of a project's `bracketlint.toml`, and the
+commands and their options.
 
 ## Contributing
 
