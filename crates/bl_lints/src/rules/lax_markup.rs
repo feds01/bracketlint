@@ -1,4 +1,6 @@
-//! The [LAX_MARKUP] rule, which the parser checks as it reads a template.
+//! The [LAX_MARKUP] rule, which the parser checks as it reads a template:
+//! `bl_parse` reports its `ParseWarningKind::LaxMarkup` warnings as this rule,
+//! so it has no `check` here.
 
 use crate::registry::declare_rule;
 

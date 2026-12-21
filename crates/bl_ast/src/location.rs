@@ -233,6 +233,15 @@ impl<'s> SpannedSource<'s> {
         &after[..ascii]
     }
 
+    /// `range` without the whitespace at its start and end, as
+    /// [char::is_whitespace] decides, or `None` if it is only whitespace.
+    pub fn trimmed(&self, range: ByteRange) -> Option<ByteRange> {
+        let text = self.hunk(range);
+        let start = range.start() + text.len() - text.trim_start().len();
+        let end = range.start() + text.trim_end().len();
+        (start < end).then(|| ByteRange::new(start, end - 1))
+    }
+
     /// The range of `range` with the parentheses right around it, and the
     /// whitespace inside them, e.g. that of `( (a) )` for the `a` in it.
     ///
@@ -330,6 +339,16 @@ mod tests {
             assert_eq!(before, expected, "{contents:?}");
             assert_eq!(after, expected, "{contents:?}");
         }
+    }
+
+    #[test]
+    fn ranges_are_trimmed() {
+        let contents = "{{ a }}  ab \n";
+        let trimmed = with_source(contents, |source| source.trimmed(ByteRange::new(7, 12)));
+        assert_eq!(trimmed, Some(ByteRange::new(9, 10)));
+
+        let blank = with_source(" \n\t", |source| source.trimmed(ByteRange::new(0, 2)));
+        assert_eq!(blank, None);
     }
 
     /// Each pair of parentheses right around a range is taken, with the

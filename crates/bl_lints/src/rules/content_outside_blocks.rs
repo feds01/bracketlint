@@ -1,8 +1,9 @@
 //! The [CONTENT_OUTSIDE_BLOCKS] rule.
 
 use bl_ast::{AstNode, ByteRange, Statement, Tag};
+use bl_ast_utils::Template;
 
-use crate::{Findings, Rule, Template, registry::declare_rule};
+use crate::{Findings, Rule, registry::declare_rule};
 
 declare_rule! {
     /// ## What it does
@@ -50,18 +51,25 @@ declare_rule! {
 /// [Nunjucks]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/compiler.js#L1127-L1133
 /// [Twig]: https://github.com/twigphp/Twig/blob/v3.32.0/src/NodeVisitor/CorrectnessNodeVisitor.php#L102-L105
 pub(crate) fn check(template: Template, findings: &mut Findings) {
-    let Some((statements, extends)) = super::extends(template) else {
+    let Some(extends) = template.extends() else {
         return;
     };
     let dialect = template.dialect;
     let start = if dialect.renders_output_before_extends() { extends + 1 } else { 0 };
+    let statements = &template.statements()[start..];
+
+    // The body of a tag that the parser reads as a tag of its own, such as a
+    // `{% macro %}`, is between it and its end tag. That is where it is
+    // defined, rather than output.
+    let mut in_body = vec![false; statements.len()];
+    for tag in template.paired_tags(statements) {
+        in_body[tag.body()].fill(true);
+    }
 
     // A run of output between the tags at the top of the template, such as
     // `<h1>{{ title }}</h1>`, is reported once.
-    let statements = &statements[start..];
-    let in_bodies = in_bodies(template, statements);
     let mut run: Option<ByteRange> = None;
-    for (statement, in_body) in statements.iter().zip(in_bodies) {
+    for (statement, in_body) in statements.iter().zip(in_body) {
         let output = if in_body { Output::None } else { output(template, statement) };
         match output {
             Output::Some(range) => run = Some(run.map_or(range, |run| run.join(range))),
@@ -94,7 +102,7 @@ enum Output {
 fn output(template: Template, statement: &AstNode<Statement>) -> Output {
     let range = statement.range();
     match statement.body() {
-        Statement::Text(_) => match trimmed(template.hunk(range), range) {
+        Statement::Text(_) => match template.source.trimmed(range) {
             Some(range) => Output::Some(range),
             None => Output::Blank,
         },
@@ -102,43 +110,6 @@ fn output(template: Template, statement: &AstNode<Statement>) -> Output {
         Statement::Comment(_) => Output::Blank,
         Statement::Tag(_) => Output::None,
     }
-}
-
-/// Whether each of `statements` is in the body of a tag that the parser reads
-/// as a tag of its own, such as a `{% macro %}`, or a `{% set %}` with a body,
-/// whose body is then between it and its end tag, rather than in the tag. Its
-/// body is where it is defined, rather than at the top of the template, so it
-/// isn't output there.
-fn in_bodies(template: Template, statements: &[AstNode<Statement>]) -> Vec<bool> {
-    let mut in_bodies = vec![false; statements.len()];
-    let mut open: Vec<(&str, usize)> = Vec::new();
-
-    for (index, statement) in statements.iter().enumerate() {
-        let Statement::Tag(Tag::Generic(tag)) = statement.body() else {
-            continue;
-        };
-        let name = template.hunk(tag.name.range());
-        let Some(ended) = name.strip_prefix("end").filter(|ended| !ended.is_empty()) else {
-            open.push((name, index));
-            continue;
-        };
-
-        // An end tag ends the closest tag of its name, and the tags opened
-        // after that one, which have no end tags. An end tag without one
-        // ends a tag that the parser couldn't read, whose body may start
-        // anywhere before it.
-        let start = match open.iter().rposition(|&(name, _)| name == ended) {
-            Some(at) => {
-                let (_, start) = open[at];
-                open.truncate(at);
-                start
-            }
-            None => 0,
-        };
-        in_bodies[start..index].fill(true);
-    }
-
-    in_bodies
 }
 
 fn report(template: Template, findings: &mut Findings, output: ByteRange) {
@@ -159,23 +130,4 @@ fn report(template: Template, findings: &mut Findings, output: ByteRange) {
                  `{% block %}`, or remove it",
             );
     });
-}
-
-/// The range of the text `text`, at `range`, without the whitespace around it,
-/// unless it is only whitespace.
-fn trimmed(text: &str, range: ByteRange) -> Option<ByteRange> {
-    let start = range.start() + text.len() - text.trim_start().len();
-    let end = range.start() + text.trim_end().len();
-    (start < end).then(|| ByteRange::new(start, end - 1))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn text_is_trimmed() {
-        assert_eq!(trimmed("  ab \n", ByteRange::new(10, 15)), Some(ByteRange::new(12, 13)));
-        assert_eq!(trimmed(" \n\t", ByteRange::new(0, 2)), None);
-    }
 }

@@ -1,4 +1,6 @@
-//! The [UNKNOWN_FILTER] rule, which the parser checks as it reads a template.
+//! The [UNKNOWN_FILTER] rule, which the parser checks as it reads a template:
+//! `bl_parse` reports its `ParseWarningKind::UnknownFilter` warnings as this
+//! rule, so it has no `check` here.
 
 use crate::registry::declare_rule;
 

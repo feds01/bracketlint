@@ -36,7 +36,7 @@ The rules that find what is wrong for certain: what the engine rejects, or doesn
 
 Two blocks with the same name in one template.
 
-Correctness, an error by default.
+Category: correctness. Default level: `error`.
 
 #### What it does
 Checks for blocks with the same name in one template.
@@ -68,7 +68,7 @@ Use instead:
 
 An `{% extends %}` after another tag in a Django template.
 
-Correctness, an error by default.
+Category: correctness. Default level: `error`.
 
 #### What it does
 Checks for an `{% extends %}` after another tag in a Django template.
@@ -97,7 +97,7 @@ Use instead:
 
 Output outside blocks in a template that extends another.
 
-Correctness, an error by default.
+Category: correctness. Default level: `error`.
 
 #### What it does
 Checks for output outside blocks in a template that extends another,
@@ -136,7 +136,7 @@ The rules that find what is likely wrong, though the template can be right, e.g.
 
 A tag that the template's dialect doesn't have.
 
-Suspicious, a warning by default.
+Category: suspicious. Default level: `warn`.
 
 #### What it does
 Checks for tags that the template's dialect doesn't have, such as a
@@ -169,7 +169,7 @@ tags = ["section"]
 
 A filter that the template's dialect doesn't have.
 
-Suspicious, a warning by default.
+Category: suspicious. Default level: `warn`.
 
 #### What it does
 Checks for filters that the template's dialect doesn't have, such as a
@@ -201,7 +201,7 @@ Use instead:
 
 A tag that is spelled as another dialect spells it.
 
-Suspicious, a warning by default.
+Category: suspicious. Default level: `warn`.
 
 #### What it does
 Checks for tags that are spelled as another dialect spells one of its
@@ -227,7 +227,7 @@ Use instead:
 
 A `{# #}` in a dialect without such comments.
 
-Suspicious, a warning by default.
+Category: suspicious. Default level: `warn`.
 
 #### What it does
 Checks for `{# #}` in Liquid templates, which have no such comments.
@@ -256,7 +256,7 @@ Use instead:
 
 A read of another dialect's loop variable in a `for` loop.
 
-Suspicious, a warning by default.
+Category: suspicious. Default level: `warn`.
 
 #### What it does
 Checks for reads, in a `for` loop, of another dialect's loop variable,
@@ -286,7 +286,7 @@ Use instead:
 
 The markup of a Liquid tag or `{{ }}` that only Liquid's lax parser reads.
 
-Suspicious, a warning by default.
+Category: suspicious. Default level: `warn`.
 
 #### What it does
 Checks for the markup of Liquid tags and `{{ }}` that only Liquid's lax
@@ -311,7 +311,7 @@ Use instead:
 
 Text after the name of an `{% else %}` or end tag, which the dialect ignores.
 
-Suspicious, a warning by default.
+Category: suspicious. Default level: `warn`.
 
 #### What it does
 Checks for text after the name of an `{% else %}` or an end tag in
@@ -339,7 +339,7 @@ Use instead:
 
 A clause after the `{% else %}` of an `if`, `unless` or `case` block.
 
-Suspicious, a warning by default.
+Category: suspicious. Default level: `warn`.
 
 #### What it does
 Checks for clauses after the `{% else %}` of an `if`, `unless` or
@@ -366,7 +366,7 @@ Use instead:
 
 A block whose name is a string.
 
-Suspicious, a warning by default.
+Category: suspicious. Default level: `warn`.
 
 #### What it does
 Checks for blocks whose name is written as a string, in quotes.
@@ -390,7 +390,7 @@ Use instead:
 
 A suppression comment that can't be read.
 
-Suspicious, a warning by default.
+Category: suspicious. Default level: `warn`.
 
 #### What it does
 Checks for comments that start with `bracketlint:`, as a suppression

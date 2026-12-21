@@ -42,6 +42,7 @@ convert_case ="0.12"
 crossbeam-channel = "0.5.17"
 dashmap = "6.2"
 derive_more = { version = "2", features = ["constructor", "deref"] }
+enumset = "1.1.15"
 globset = "0.4.20"
 ignore = "0.4.33"
 index_vec = "0.1.4"

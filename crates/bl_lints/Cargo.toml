@@ -8,11 +8,13 @@ publish = { workspace = true }
 
 [dependencies]
 bl_ast = { workspace = true }
+bl_ast_utils = { workspace = true }
 bl_macros = { workspace = true }
 bl_reporting = { workspace = true }
 bl_utils = { workspace = true }
 
 colored = { workspace = true }
+enumset = { workspace = true }
 serde = { workspace = true }
 similar = { workspace = true }
 

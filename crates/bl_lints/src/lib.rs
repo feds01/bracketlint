@@ -14,7 +14,8 @@ pub mod rules;
 pub mod settings;
 pub mod suppression;
 
-use bl_ast::{AstNodeRef, ByteRange, Dialect, Document, SourceId, Span, SpannedSource};
+use bl_ast::{SourceId, Span};
+use bl_ast_utils::Template;
 use bl_reporting::{Report, ReportKind, Reports};
 pub use registry::Rule;
 use settings::RuleLevels;
@@ -72,34 +73,6 @@ impl<'a> RulePolicy<'a> {
                 })
             })
             .collect()
-    }
-}
-
-/// A template that the rules check.
-#[derive(Clone, Copy)]
-pub struct Template<'a> {
-    /// The tree of the template.
-    pub document: AstNodeRef<'a, Document<'a>>,
-
-    /// The source of the template.
-    pub source: SpannedSource<'a>,
-
-    /// The id of the source.
-    pub id: SourceId,
-
-    /// The dialect that the template is parsed in.
-    pub dialect: Dialect,
-}
-
-impl<'a> Template<'a> {
-    /// The source at `range`.
-    pub(crate) fn hunk(&self, range: ByteRange) -> &'a str {
-        self.source.hunk(range)
-    }
-
-    /// The span of `range` in the template.
-    pub(crate) fn span(&self, range: ByteRange) -> Span {
-        Span::new(range, self.id)
     }
 }
 

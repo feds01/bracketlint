@@ -6,8 +6,9 @@ use bl_ast::{
     AstNodeRef, AstVisitorMutSelf, Block, BlockShortcut, ByteRange, GenericTag, Name,
     ast_visitor_mut_self_default_impl, walk_mut_self,
 };
+use bl_ast_utils::Template;
 
-use crate::{Findings, Rule, Template, registry::declare_rule};
+use crate::{Findings, Rule, registry::declare_rule};
 
 declare_rule! {
     /// ## What it does

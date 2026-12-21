@@ -4,9 +4,9 @@ use std::cell::Cell;
 
 use bl_arena::Arena;
 use bl_ast::{AstNode, AstNodeRef, AstVisitor, Dialect, Document, SourceId, Span, TempSourceMap};
-use bl_ast_utils::{AstTreePrinter, TreeWriter, TreeWriterConfig};
+use bl_ast_utils::{AstTreePrinter, Template, TreeWriter, TreeWriterConfig};
 use bl_lexer::{Lexer, LexerMetadata, token::Token};
-use bl_lints::{RulePolicy, Template, settings::RuleLevels, suppression::Suppressions};
+use bl_lints::{RulePolicy, settings::RuleLevels, suppression::Suppressions};
 use bl_reporting::{
     DiagnosticsMut, Report, Reports,
     inline::{InlineSnippet, note_on_span},
@@ -88,6 +88,16 @@ impl<'a> ParseQuery<'a> {
     /// For example, you may want to disable error recovery.
     pub fn with_options(id: SourceId, member: &'a Member, options: ParseOptions<'a>) -> Self {
         Self { id, member, options }
+    }
+
+    /// The ID of the source to parse.
+    pub fn id(&self) -> SourceId {
+        self.id
+    }
+
+    /// The member to parse.
+    pub fn member(&self) -> &'a Member {
+        self.member
     }
 
     /// The query, parsed with the settings that the project gives the

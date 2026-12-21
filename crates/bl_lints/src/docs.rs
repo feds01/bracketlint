@@ -1,9 +1,9 @@
 //! The docs of the rules, from their declarations: the page of the user guide
 //! on them, `docs/src/rules.md`, and what `bracketlint rule` prints.
 
-use std::fmt::Write;
+use std::fmt::{self, Display, Formatter};
 
-use crate::registry::{Category, Rule};
+use crate::registry::{Category, Rule, RuleInfo};
 
 /// The start of the page of the user guide on the rules.
 const INTRO: &str = "\
@@ -25,75 +25,68 @@ wrong.
 /// The page of the user guide on the rules, `docs/src/rules.md`: a table of
 /// the rules, and then the docs of each, by category.
 pub fn guide() -> String {
-    let mut page = String::from(INTRO);
-
-    page.push_str("\n| Rule | Category | Default level | What it finds |\n");
-    page.push_str("| --- | --- | --- | --- |\n");
-    for &category in Category::ALL {
-        for rule in rules_of(category) {
-            let (name, level) = (rule.name(), rule.default_level().name());
-            let summary = rule.info().summary;
-            let category = category.name();
-            writeln!(page, "| [`{name}`](#{name}) | {category} | {level} | {summary} |").unwrap();
-        }
-    }
-
-    for &category in Category::ALL {
-        let title = capitalised(category.name());
-        write!(page, "\n## {title}\n\n{}\n", category.description()).unwrap();
-
-        for rule in rules_of(category) {
-            write!(page, "\n### `{}`\n\n{}\n\n", rule.name(), about(rule)).unwrap();
-            page.push_str(&docs(rule, 2));
-        }
-    }
-
-    page
+    Guide.to_string()
 }
 
 /// The docs of `rule`, as `bracketlint rule` prints them.
 pub fn explain(rule: Rule) -> String {
-    format!("# {}\n\n{}\n\n{}", rule.name(), about(rule), docs(rule, 0))
+    format!("# {}\n\n{}", rule.name(), RuleDocs { rule, depth: 0 })
 }
 
-/// The rules of `category`, in the order that they are declared in.
-fn rules_of(category: Category) -> impl Iterator<Item = Rule> {
-    Rule::ALL.iter().copied().filter(move |rule| rule.category() == category)
-}
+/// The page of the user guide on the rules.
+struct Guide;
 
-/// What `rule` finds, its category, and its default level, e.g. `Two blocks
-/// with the same name in one template. Correctness, an error by default.`
-fn about(rule: Rule) -> String {
-    let level = match rule.default_level().name() {
-        "error" => "an error",
-        "warn" => "a warning",
-        _ => "off",
-    };
-    let category = capitalised(rule.category().name());
-    format!("{}.\n\n{category}, {level} by default.", capitalised(rule.info().summary))
-}
+impl Display for Guide {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        f.write_str(INTRO)?;
 
-/// The docs of `rule`, without the space after each `///`, and with each of
-/// their headings `levels` levels deeper, so that they fit under the heading
-/// of the rule.
-fn docs(rule: Rule, levels: usize) -> String {
-    let deeper = "#".repeat(levels);
-    let mut in_code = false;
-    let mut docs = String::new();
-
-    for line in rule.info().docs.lines() {
-        let line = line.strip_prefix(' ').unwrap_or(line);
-        if line.starts_with("```") {
-            in_code = !in_code;
+        // The rules are registered by category, so the table lists them in the
+        // order of the sections below it.
+        writeln!(f, "\n| Rule | Category | Default level | What it finds |")?;
+        writeln!(f, "| --- | --- | --- | --- |")?;
+        for rule in Rule::ALL {
+            let RuleInfo { name, category, default_level, summary, .. } = rule.info();
+            let (category, level) = (category.name(), default_level.name());
+            writeln!(f, "| [`{name}`](#{name}) | {category} | {level} | {summary} |")?;
         }
-        if !in_code && line.starts_with('#') {
-            docs.push_str(&deeper);
+
+        for &category in Category::ALL {
+            write!(f, "\n## {}\n\n{}\n", category.title(), category.description())?;
+            for rule in category.rules() {
+                write!(f, "\n### `{}`\n\n{}", rule.name(), RuleDocs { rule, depth: 2 })?;
+            }
         }
-        docs.push_str(line);
-        docs.push('\n');
+
+        Ok(())
     }
+}
 
-    docs
+/// What a rule finds, its category and default level, and then its docs, with
+/// their headings `depth` levels deeper, so that they fit under the heading of
+/// the rule.
+struct RuleDocs {
+    rule: Rule,
+    depth: usize,
+}
+
+impl Display for RuleDocs {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        let RuleInfo { category, default_level, summary, docs, .. } = self.rule.info();
+        writeln!(f, "{}.\n", capitalised(summary))?;
+        writeln!(f, "Category: {}. Default level: `{}`.\n", category.name(), default_level.name())?;
+
+        let deeper = "#".repeat(self.depth);
+        let mut in_code = false;
+        for line in docs.lines() {
+            // Each line of the docs is a `///` comment, after its space.
+            let line = line.strip_prefix(' ').unwrap_or(line);
+            in_code ^= line.starts_with("```");
+            let deeper = if !in_code && line.starts_with('#') { deeper.as_str() } else { "" };
+            writeln!(f, "{deeper}{line}")?;
+        }
+
+        Ok(())
+    }
 }
 
 /// `text` with its first letter in upper case.
@@ -111,7 +104,7 @@ mod tests {
         let explained = explain(Rule::DuplicateBlock);
         assert!(explained.starts_with(
             "# duplicate-block\n\nTwo blocks with the same name in one template.\n\n\
-             Correctness, an error by default.\n\n## What it does\n"
+             Category: correctness. Default level: `error`.\n\n## What it does\n"
         ));
     }
 

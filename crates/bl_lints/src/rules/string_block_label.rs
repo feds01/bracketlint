@@ -1,5 +1,7 @@
 //! The [STRING_BLOCK_LABEL] rule, which the parser checks as it reads a
-//! template.
+//! template: `bl_parse` reports its
+//! `ParseWarningKind::BlockLabelIsStringLiteral` warnings as this rule, so it
+//! has no `check` here.
 
 use crate::registry::declare_rule;
 
