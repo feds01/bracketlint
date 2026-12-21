@@ -1,0 +1,9 @@
+# Ruff's settings for the Python in tests/engines, which `just lint-python`
+# checks.
+target-version = "py312"
+line-length = 100
+
+[lint]
+# Ruff's default rules, and that functions are annotated, imports are sorted,
+# and the syntax is that of Python 3.12, which the tests require.
+extend-select = ["ANN", "I", "UP"]

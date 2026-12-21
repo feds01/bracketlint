@@ -4,6 +4,10 @@ extern crate test;
 /// Checks of real-world templates in each dialect, see `corpus/sources.toml`
 mod corpus;
 
+/// Renders UI cases with the engine of their dialect, before and after they are
+/// formatted
+mod engines;
+
 /// Modules to do with UI tests and running them
 mod runner;
 

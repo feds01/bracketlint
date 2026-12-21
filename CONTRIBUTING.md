@@ -12,11 +12,13 @@ just test              # run all tests
 just update-snapshots  # re-generate the UI test snapshots in tests/cases, and how the real-world templates in tests/corpus do
 just corpus            # print how the real-world templates in tests/corpus do
 just corpus-compare    # compare them with the baselines on main, as the comment on each PR does
-just ci                # run tests, clippy and the formatting check, like CI does
+just ci                # run tests, clippy, ruff, ty and the formatting checks, like CI does
 just bench             # run benchmarks
 ```
 
-`just ci` runs what CI runs: the tests, including the UI cases in `tests/cases` and the corpus in `tests/corpus`, clippy and the formatting check.
+`just ci` runs what CI runs: the tests, including the UI cases in `tests/cases` and the corpus in `tests/corpus`, clippy and the formatting check. It also checks the Python in `tests/engines` with [ruff](https://docs.astral.sh/ruff/) and [ty](https://docs.astral.sh/ty/), which needs [uv](https://docs.astral.sh/uv/).
+
+Some UI cases are also [rendered](tests/cases/README.md#data-to-render-a-case-with) in the engine of their dialect, which needs Node.js 16, PHP 8.1 with Composer, and Python 3.12, or later. The tests install the engines into `target/engines`, and skip those whose language isn't installed. CI runs them all.
 
 ## Dialect rules link their spec
 

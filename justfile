@@ -5,6 +5,10 @@ set positional-arguments
 # The version of the `bracketlint` binary, which a release is of
 bracketlint_version := `sed -n 's/^version = "\(.*\)"/\1/p' crates/bl/Cargo.toml | head -1 | grep .`
 
+# The versions of ruff and ty, which check the Python in tests/engines
+ruff_version := "0.17.6"
+ty_version := "1.0.0"
+
 # List available recipes
 default:
     @just --list --unsorted
@@ -79,15 +83,24 @@ clippy:
 # Format all code
 fmt:
     cargo fmt --all
+    uvx ruff@{{ruff_version}} format tests/engines
 
 # Check formatting without changing files
 fmt-check:
     cargo fmt --all -- --check
 
-# Run clippy and the formatting check
-lint: clippy fmt-check
+# Lint, type-check and check the formatting of the Python in tests/engines, with ruff and ty, which need uv. ty finds the engines' packages in target/lint-python
+lint-python:
+    uvx ruff@{{ruff_version}} check tests/engines
+    uvx ruff@{{ruff_version}} format --check tests/engines
+    uv venv --quiet --allow-existing --python 3.12 target/lint-python
+    uv pip install --quiet --python target/lint-python --require-hashes -r tests/engines/python/requirements.txt
+    uvx ty@{{ty_version}} check --python target/lint-python tests/engines
 
-# Run everything CI runs: tests, clippy and the formatting check
+# Run clippy, the formatting check, and ruff and ty on the Python
+lint: clippy fmt-check lint-python
+
+# Run everything CI runs: tests, clippy, ruff, ty and the formatting checks
 ci: test lint
 
 # Build and open the API docs for the workspace crates
