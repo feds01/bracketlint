@@ -54,9 +54,11 @@ def render(dialect: Dialect, template: str, data: dict[str, Any]) -> list[str]:
 
 
 def rendered(request: Request) -> Outputs | Error:
+    # Any error is what the template does, whether the engine raises it or the
+    # Python that the template calls, so the test compares it like an output.
     try:
         return {"outputs": render(**request)}
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001
         return {"error": str(error)}
 
 
