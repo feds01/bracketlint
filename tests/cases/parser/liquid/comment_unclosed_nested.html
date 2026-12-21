@@ -1,0 +1,8 @@
+// run=fail, stage=check, dialect=liquid
+
+{% liquid
+  comment
+  echo a
+%}
+{% comment %}{% comment %}{% endcomment %}
+<p>{{ product.title }}</p>

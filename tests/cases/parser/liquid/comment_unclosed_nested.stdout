@@ -1,0 +1,7 @@
+info: parsed module '$DIR/comment_unclosed_nested.html' as liquid:
+body
+├─liquid
+│ └─body
+│   └─comment
+└─comment
+

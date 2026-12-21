@@ -208,6 +208,17 @@ impl Dialect {
         matches!(self, Dialect::Liquid)
     }
 
+    /// Whether the contents of a `{% comment %}` block are text, which needn't
+    /// be valid, as in [Liquid], e.g. the `{{ x }` in
+    /// `{% comment %}{{ x }{% endcomment %}`. A `comment` or a `raw` block in
+    /// it must still be closed, so the first `{% endcomment %}` may not be the
+    /// one that ends it.
+    ///
+    /// [Liquid]: https://github.com/Shopify/liquid/blob/v5.14.0/lib/liquid/tags/comment.rb#L31-L86
+    pub fn comment_blocks_hold_text(self) -> bool {
+        matches!(self, Dialect::Liquid)
+    }
+
     /// Whether a `{% %}` tag that starts with `#` is a comment, as in
     /// [Liquid], e.g. `{% # note %}`.
     ///

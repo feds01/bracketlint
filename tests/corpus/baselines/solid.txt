@@ -8,7 +8,7 @@ ok            test/solid/integration/scenarios/blank-whitespace/input.liquid
 ok            test/solid/integration/scenarios/break/input.liquid
 ok            test/solid/integration/scenarios/capture/input.liquid
 ok            test/solid/integration/scenarios/case/input.liquid
-parse-error   test/solid/integration/scenarios/comment/input.liquid
+ok            test/solid/integration/scenarios/comment/input.liquid
 ok            test/solid/integration/scenarios/continue/input.liquid
 ok            test/solid/integration/scenarios/cycle/input.liquid
 ok            test/solid/integration/scenarios/decimal/input.liquid

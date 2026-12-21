@@ -1,0 +1,16 @@
+error: `comment` is never closed
+ --> $DIR/comment_unclosed_nested.html:2:3
+  |
+2 |   comment
+  |   ------- opened here
+  |
+  = help: add `endcomment`
+  = note: this file is parsed as Liquid, from `--dialect liquid`
+error: `{% comment %}` is never closed
+ --> $DIR/comment_unclosed_nested.html:5:1
+  |
+5 | {% comment %}{% comment %}{% endcomment %}
+  | ------------- opened here
+  |
+  = help: add `{% endcomment %}`
+  = note: this file is parsed as Liquid, from `--dialect liquid`

@@ -1,0 +1,12 @@
+// run=pass, stage=check, dialect=liquid
+
+{% comment %}{{ x } don't {% if a = %}{% endcomment %}{{ a }}
+{% comment %}{% comment %}{% endcomment %}{% raw %}{% endcomment %}{% endraw %}{% endcomment %}{{ b }}
+{% liquid
+  comment
+    don't (
+    comment
+    endcomment
+  endcomment
+  echo c
+%}
