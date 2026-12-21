@@ -3,6 +3,44 @@
 What changed for bracketlint's users in each release. dist shows a release's
 section as its notes on GitHub.
 
+## [0.4.0] - 2026-12-21
+
+[Changes since v0.3.0](https://github.com/feds01/bracketlint/compare/v0.3.0...v0.4.0)
+
+### Features
+
+- **parse:** report tags that the dialect doesn't have ([#165](https://github.com/feds01/bracketlint/pull/165))
+- **parse:** report each unclosed block at the tag that opens it ([#156](https://github.com/feds01/bracketlint/pull/156))
+- **parse:** name the block that a stray end tag would close, and suggest `==` for `=` ([#157](https://github.com/feds01/bracketlint/pull/157))
+- **parse:** warn when a loop reads another dialect's loop variable ([#163](https://github.com/feds01/bracketlint/pull/163))
+- **config:** declare a project's own tags per dialect in bracketlint.toml ([#166](https://github.com/feds01/bracketlint/pull/166))
+- **parse:** report filters that the dialect doesn't have, with the closest one ([#167](https://github.com/feds01/bracketlint/pull/167))
+- **parse:** know the tags and filters of the libraries that ship with Django ([#168](https://github.com/feds01/bracketlint/pull/168))
+- **fmt:** space the tags of `raw` and `comment` blocks as other tags ([#159](https://github.com/feds01/bracketlint/pull/159))
+- **fmt:** space the arguments of Liquid filters, and of `render` and `include` ([#160](https://github.com/feds01/bracketlint/pull/160))
+- **fmt:** add a layout that puts block tags on their own lines in text ([#182](https://github.com/feds01/bracketlint/pull/182))
+- **parse:** read Liquid's bracket lookups, lax capture names and clauses after `else` ([#178](https://github.com/feds01/bracketlint/pull/178))
+- **parse:** read Twig's spread operator and custom two-word tests ([#176](https://github.com/feds01/bracketlint/pull/176))
+- **parse:** read Jinja's recursive loops and keywords that name arguments ([#175](https://github.com/feds01/bracketlint/pull/175))
+- **lints:** add a rule system, with suppression comments and inheritance rules ([#188](https://github.com/feds01/bracketlint/pull/188))
+- **lints:** add rules for unused variables, macros, imports and loads ([#189](https://github.com/feds01/bracketlint/pull/189))
+- **lints:** add rules for deprecated syntax and unescaped output ([#191](https://github.com/feds01/bracketlint/pull/191))
+
+### Fixes
+
+- **parse:** read `verbatim` blocks as raw blocks in Django, Nunjucks and Twig ([#170](https://github.com/feds01/bracketlint/pull/170))
+- **fmt:** update Biome to 2.6.11 ([#184](https://github.com/feds01/bracketlint/pull/184))
+- **parse:** read the contents of a Liquid comment as text ([#180](https://github.com/feds01/bracketlint/pull/180))
+- **parse:** reject an `endblock` that names another block ([#190](https://github.com/feds01/bracketlint/pull/190))
+
+### Performance
+
+- **parse:** look names up in hash sets built at compile time ([#172](https://github.com/feds01/bracketlint/pull/172))
+
+### Documentation
+
+- publish a user guide with mdBook ([#187](https://github.com/feds01/bracketlint/pull/187))
+
 ## [0.3.0] - 2026-10-29
 
 [Changes since v0.2.0](https://github.com/feds01/bracketlint/compare/v0.2.0...v0.3.0)
