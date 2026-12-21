@@ -1,0 +1,39 @@
+{% for item in items -%}
+{%- if item.a is defined -%}
+A: {{ item.a }}
+{%- elseif item.b is defined -%}
+B: {{ item.b }}
+{%- else -%}
+-
+{%- endif -%}
+, {% else -%}
+None.
+{%- endfor %}
+a
+{%- if items -%}
+b
+{%- endif %} c
+{%- if items -%}
+d
+{%- endif -%}
+e
+{% block title 'Short' %}
+{%- if items -%}
+f
+{%- endif %}
+{% block rules -%}
+Rules.
+{%- endblock -%}
+{%- with { x: 1 } -%}
+{{ x }}
+{%- endwith %}
+{% guard filter upper -%}
+{{ 'g'|upper }}
+{%- else -%}
+none
+{%- endguard %}
+{% verbatim %}{% if kept %}{% endverbatim %}
+{%- if items -%}
+h
+{%- endif %}
+

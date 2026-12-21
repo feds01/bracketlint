@@ -1,0 +1,4 @@
+[
+  {},
+  {"rules": ["one", "", "two"], "messages": [{"role": "user", "content": "hi"}, {"role": "tool", "content": "ok"}, {"role": "system"}]}
+]

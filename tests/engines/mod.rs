@@ -20,6 +20,7 @@ use std::{
 };
 
 use bl_ast::Dialect;
+use bl_fmt::FormatterOptions;
 use bl_testing_internal::metadata::{ParsedMetadata, parse_test_case_metadata, strip_config_line};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -207,7 +208,12 @@ impl Case {
 
         let contents = fs::read_to_string(&path).unwrap();
         let before = strip_config_line(&contents).to_string();
-        let after = match corpus::check::format(dialect, metadata.markup, &before) {
+        let options = FormatterOptions {
+            markup: metadata.markup,
+            layout: metadata.layout,
+            ..Default::default()
+        };
+        let after = match corpus::check::format(dialect, options, &before) {
             Ok(after) => after,
             Err(outcome) => panic!("`{}` failed to format: {:?}", path.display(), outcome.error),
         };

@@ -1,0 +1,3 @@
+Django has no whitespace control, so its tags stay where they are.
+{% if a %}{{ a }}{% else %}b{% endif %}{% for x in y %}{{ x }}{% empty %}none{% endfor %}
+

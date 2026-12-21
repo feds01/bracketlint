@@ -1,0 +1,27 @@
+{% for item in items -%}
+{%- if item.a -%}
+A: {{ item.a }}
+{%- elseif item.b -%}
+B: {{ item.b }}
+{%- else -%}
+-
+{%- endif -%}
+, {% else -%}
+None.
+{%- endfor %}
+{% block rules -%}
+Use {{ items|length }}.
+{%- endblock -%}
+{# note #}
+{%- if items -%}
+{% set n = 1 %} {{ n }}
+{%- endif %}
+{% raw %}{% if kept %}{% endraw %}
+{%- if items -%}
+a
+{%- endif %}
+{% set kept -%} {% if items -%}
+b
+{%- endif -%}
+{% endset %}[{{ kept }}]
+
