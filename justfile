@@ -116,10 +116,16 @@ clean:
     cargo clean
     rm -rf docs/book
 
-# Write CHANGELOG.md with a section for the release `version`, e.g. `just changelog 0.5.0`: the pull requests merged since the last tag, by their titles
+# Add a section to CHANGELOG.md for the release `version`, e.g. `just changelog 0.5.0`: the pull requests merged since the last tag, by their titles. The sections of earlier releases are kept as they are, since they can be edited by hand
 changelog version:
-    @command -v git-cliff >/dev/null || { echo "git-cliff not found, install it with 'brew install git-cliff' or 'cargo install git-cliff'"; exit 1; }
-    git cliff --tag "v{{version}}" --output CHANGELOG.md
+    #!/usr/bin/env bash
+    set -euo pipefail
+    command -v git-cliff >/dev/null || { echo "git-cliff not found, install it with 'brew install git-cliff' or 'cargo install git-cliff'"; exit 1; }
+    if grep -qF "## [{{version}}]" CHANGELOG.md; then
+        echo "error: CHANGELOG.md already has a section for {{version}}, remove it to write it again" >&2
+        exit 1
+    fi
+    git cliff --unreleased --tag "v{{version}}" --prepend CHANGELOG.md
 
 # Tag and push a release from main, using the version in crates/bl/Cargo.toml
 release:
