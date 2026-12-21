@@ -71,8 +71,8 @@ struct ErrorRow {
     error: String,
 }
 
-/// A report of how many templates of each dialect and of each source pass, and
-/// the most common errors in each dialect.
+/// A report of how many templates pass, of each dialect, in total and of each
+/// source, and the most common errors in each dialect.
 pub fn render(results: &[CheckedSource]) -> String {
     let mut by_dialect: BTreeMap<&str, Vec<&Outcome>> = BTreeMap::new();
     for checked in results {
@@ -80,10 +80,15 @@ pub fn render(results: &[CheckedSource]) -> String {
         outcomes.extend(checked.outcomes.values());
     }
 
-    let dialects = by_dialect.iter().map(|(dialect, outcomes)| DialectRow {
-        dialect,
-        counts: Counts::new(outcomes.iter().copied()),
-    });
+    let mut dialects: Vec<_> = by_dialect
+        .iter()
+        .map(|(dialect, outcomes)| DialectRow {
+            dialect,
+            counts: Counts::new(outcomes.iter().copied()),
+        })
+        .collect();
+    let all = results.iter().flat_map(|checked| checked.outcomes.values());
+    dialects.push(DialectRow { dialect: "**All**", counts: Counts::new(all) });
 
     let sources = results.iter().map(|CheckedSource { source, outcomes }| SourceRow {
         source: &source.name,
