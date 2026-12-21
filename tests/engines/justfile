@@ -1,0 +1,18 @@
+# The recipes for the Python in this directory, which the root justfile has as a module: `just python lint`. They need uv
+
+set working-directory := "../.."
+
+ruff_version := "0.17.6"
+ty_version := "1.0.0"
+
+# Lint, type-check and check the formatting, with ruff and ty. ty finds the engines' packages in target/lint-python
+lint:
+    uvx ruff@{{ruff_version}} check tests/engines
+    uvx ruff@{{ruff_version}} format --check tests/engines
+    uv venv --quiet --allow-existing --python 3.12 target/lint-python
+    uv pip install --quiet --python target/lint-python --require-hashes -r tests/engines/python/requirements.txt
+    uvx ty@{{ty_version}} check --python target/lint-python tests/engines
+
+# Format the code, with ruff
+fmt:
+    uvx ruff@{{ruff_version}} format tests/engines

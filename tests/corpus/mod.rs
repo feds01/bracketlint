@@ -13,7 +13,7 @@
 //! With `CORPUS_COMPARE_WITH` set to a directory of baselines, such as those
 //! of `main`, the test also writes how the templates do compared with them to
 //! `target/corpus/comparison.md` (see [compare]). CI comments on each pull
-//! request with it, and `just corpus-compare` shows it.
+//! request with it, and `just corpus compare` shows it.
 #![cfg(test)]
 
 pub(crate) mod check;
