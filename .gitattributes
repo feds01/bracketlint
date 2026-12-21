@@ -13,6 +13,10 @@ docs/src/rules/*.md linguist-generated
 # Written by dist, from `dist-workspace.toml`.
 .github/workflows/release.yml linguist-generated
 
+# The user guide's highlighter, which `just update-highlighter` downloads.
+docs/theme/highlight.js linguist-vendored linguist-generated
+docs/theme/tomorrow-night.css linguist-vendored linguist-generated
+
 # Lockfiles.
 Cargo.lock linguist-generated
 tests/engines/**/*.lock linguist-generated
