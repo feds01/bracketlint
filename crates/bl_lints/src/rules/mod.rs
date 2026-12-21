@@ -4,8 +4,11 @@
 //! warnings as them. The rest are checked on the template's tree, by
 //! [crate::check], with the `check` function of their modules.
 
+pub mod autoescape_off;
 pub mod clause_after_else;
 pub mod content_outside_blocks;
+pub mod deprecated_filter;
+pub mod deprecated_tag;
 pub mod duplicate_block;
 pub mod extends_not_first;
 pub mod foreign_comment;
@@ -15,6 +18,7 @@ pub mod ignored_markup;
 pub mod invalid_suppression;
 pub mod lax_markup;
 pub mod string_block_label;
+pub mod unescaped_output;
 pub mod unknown_filter;
 pub mod unknown_tag;
 pub mod unused_import;

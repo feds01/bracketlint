@@ -1,0 +1,83 @@
+info: parsed module '$DIR/unescaped_output.html' as django:
+body
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "body"
+│   └─filter
+│     ├─name "safe"
+│     └─args
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─filtered_expr
+│   │   ├─subject
+│   │   │ └─var_expr
+│   │   │   └─name "body"
+│   │   └─filter
+│   │     ├─name "safe"
+│   │     └─args
+│   └─filter
+│     ├─name "upper"
+│     └─args
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─filtered_expr
+│   │   ├─subject
+│   │   │ └─var_expr
+│   │   │   └─name "items"
+│   │   └─filter
+│   │     ├─name "safeseq"
+│   │     └─args
+│   └─filter
+│     ├─name "join"
+│     └─args
+│       └─arg
+│         └─lit_expr
+│           └─str_lit ", "
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─filtered_expr
+│   │   ├─subject
+│   │   │ └─var_expr
+│   │   │   └─name "title"
+│   │   └─filter
+│   │     ├─name "default"
+│   │     └─args
+│   │       └─arg
+│   │         └─var_expr
+│   │           └─name "body"
+│   └─filter
+│     ├─name "safe"
+│     └─args
+├─if
+│ └─clauses
+│   └─if_clause
+│     ├─condition
+│     │ └─filtered_expr
+│     │   ├─subject
+│     │   │ └─var_expr
+│     │   │   └─name "a"
+│     │   └─filter
+│     │     ├─name "safe"
+│     │     └─args
+│     └─clause_body
+│       └─body
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─lit_expr
+│   │   └─str_lit "<br>"
+│   └─filter
+│     ├─name "safe"
+│     └─args
+├─inline
+│ └─var_expr
+│   └─name "safe"
+└─inline
+  └─var_expr
+    └─name "body"
+

@@ -1,0 +1,6 @@
+// run=pass, stage=check
+
+{% apply spaceless %}<b> {{ name }} </b>{% endapply %}
+{% apply upper|spaceless %}a{% endapply %}
+{{ html|spaceless|raw }}{{ spaceless }}
+{% sandbox %}{% include "user.html" %}{% endsandbox %}

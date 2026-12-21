@@ -1,0 +1,32 @@
+warning[deprecated-tag]: Twig has deprecated `{% sandbox %}`
+ --> $DIR/deprecated_twig.twig:4:1
+  |
+4 | {% sandbox %}{% include "user.html" %}{% endsandbox %}
+  | ------------- deprecated tag
+  |
+  = help: render the template with the `Twig\Sandbox\Sandbox` class in PHP instead
+  = note: this file is parsed as Twig, from its `.twig` extension
+warning[deprecated-filter]: Twig has deprecated the filter `spaceless`
+ --> $DIR/deprecated_twig.twig:1:10
+  |
+1 | {% apply spaceless %}<b> {{ name }} </b>{% endapply %}
+  |          --------- deprecated filter
+  |
+  = help: use whitespace control instead, e.g. `{{- name -}}`, though it isn't the same
+  = note: this file is parsed as Twig, from its `.twig` extension
+warning[deprecated-filter]: Twig has deprecated the filter `spaceless`
+ --> $DIR/deprecated_twig.twig:2:16
+  |
+2 | {% apply upper|spaceless %}a{% endapply %}
+  |                --------- deprecated filter
+  |
+  = help: use whitespace control instead, e.g. `{{- name -}}`, though it isn't the same
+  = note: this file is parsed as Twig, from its `.twig` extension
+warning[deprecated-filter]: Twig has deprecated the filter `spaceless`
+ --> $DIR/deprecated_twig.twig:3:9
+  |
+3 | {{ html|spaceless|raw }}{{ spaceless }}
+  |         --------- deprecated filter
+  |
+  = help: use whitespace control instead, e.g. `{{- name -}}`, though it isn't the same
+  = note: this file is parsed as Twig, from its `.twig` extension

@@ -6,3 +6,11 @@ warning[unknown-tag]: `{% layout %}` isn't a tag in Liquid
   |
   = help: if the project or its engine registers it, add `layout` to `tags` under `[liquid]` in `bracketlint.toml`
   = note: this file is parsed as Liquid, from `--dialect liquid`
+warning[deprecated-tag]: Liquid has deprecated `{% include %}`
+ --> $DIR/layout.html:4:1
+  |
+4 | {% include "breadcrumbs" %}
+  | --------------------------- deprecated tag
+  |
+  = help: use `{% render %}`, and pass it the variables that the template reads
+  = note: this file is parsed as Liquid, from `--dialect liquid`
