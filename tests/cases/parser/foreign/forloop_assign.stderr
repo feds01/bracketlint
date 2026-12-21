@@ -6,3 +6,11 @@ warning[foreign-loop-variable]: `counter` isn't an attribute of `forloop` in Liq
   |
   = help: `forloop.counter` is how Django writes `forloop.index`, pass `--dialect django` if this is a Django template
   = note: this file is parsed as Liquid, from its `.liquid` extension
+warning[unused-variable]: the variable `outer` is never read
+ --> $DIR/forloop_assign.liquid:1:27
+  |
+1 | {% for a in b %}{% assign outer = forloop %}{{ forloop.counter }}{% endfor %}
+  |                           ----- set here
+  |
+  = help: remove it, or check that its name is spelt the same where it is read
+  = note: this file is parsed as Liquid, from its `.liquid` extension

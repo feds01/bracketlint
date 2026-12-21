@@ -1,0 +1,7 @@
+// run=pass, stage=check
+
+{% import "forms.html" as forms %}
+{% import "icons.html" as icons %}
+{%- from "forms.html" import input as field, label, textarea as area -%}
+{% from "nav.html" import menu, crumbs %}
+{{ icons.close() }}{{ menu() }}

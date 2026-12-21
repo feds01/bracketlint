@@ -26,6 +26,10 @@ wrong.
 | [`ignored-markup`](#ignored-markup) | suspicious | warn | text after the name of an `{% else %}` or end tag, which the dialect ignores |
 | [`clause-after-else`](#clause-after-else) | suspicious | warn | a clause after the `{% else %}` of an `if`, `unless` or `case` block |
 | [`string-block-label`](#string-block-label) | suspicious | warn | a block whose name is a string |
+| [`unused-variable`](#unused-variable) | suspicious | warn | a variable that is set and never read |
+| [`unused-macro`](#unused-macro) | suspicious | warn | a macro that only its own template can call, and doesn't |
+| [`unused-import`](#unused-import) | suspicious | warn | a name that is imported and never used |
+| [`unused-load`](#unused-load) | suspicious | warn | a `{% load %}` of tags and filters that a Django template never uses |
 | [`invalid-suppression`](#invalid-suppression) | suspicious | warn | a suppression comment that can't be read |
 
 ## Correctness
@@ -385,6 +389,154 @@ Use instead:
 ```django
 {% block content %}{% endblock %}
 ```
+
+### `unused-variable`
+
+A variable that is set and never read.
+
+Category: suspicious. Default level: `warn`.
+
+#### What it does
+Checks for a variable that a template sets and never reads.
+
+#### Why is this bad?
+A variable that nothing reads is likely left over, or its name is
+misspelt where it is set or read.
+
+Other templates can read a variable that is set at the top of a Jinja,
+Nunjucks or Twig template, such as the one that it extends, so this rule
+only checks those set in a block, a loop or a macro. It doesn't check a
+variable where an `{% include %}`, or a block inside, may read it, nor
+one whose name starts with `_`, which says that it isn't read.
+
+A Liquid snippet can set a variable for the template that renders it
+with `{% include %}`. Suppress the rule there.
+
+#### Example
+```jinja
+{% block content %}
+{% set heading = page.title %}
+<h1>{{ page.title }}</h1>
+{% endblock %}
+```
+
+Use instead:
+```jinja
+{% block content %}
+{% set heading = page.title %}
+<h1>{{ heading }}</h1>
+{% endblock %}
+```
+
+#### References
+- [Jinja: assignments](https://jinja.palletsprojects.com/en/stable/templates/#assignments)
+- [Liquid: `assign`](https://shopify.github.io/liquid/tags/variable/#assign)
+
+### `unused-macro`
+
+A macro that only its own template can call, and doesn't.
+
+Category: suspicious. Default level: `warn`.
+
+#### What it does
+Checks for a macro that only its own template can call, and doesn't.
+
+#### Why is this bad?
+A macro that nothing calls is likely left over, or its name is misspelt
+where it is called.
+
+Other templates can import a macro, so this rule only checks those that
+Jinja and Nunjucks don't export: one in a block, and one whose name
+starts with `_` in a template without blocks. It doesn't check a macro
+where an `{% include %}` may call it.
+
+#### Example
+```jinja
+{% block content %}
+{% macro field(name) %}<input name="{{ name }}">{% endmacro %}
+<input name="email">
+{% endblock %}
+```
+
+Use instead:
+```jinja
+{% block content %}
+{% macro field(name) %}<input name="{{ name }}">{% endmacro %}
+{{ field("email") }}
+{% endblock %}
+```
+
+#### References
+- [Jinja: macros](https://jinja.palletsprojects.com/en/stable/templates/#macros)
+- [Nunjucks: `macro`](https://mozilla.github.io/nunjucks/templating.html#macro)
+
+### `unused-import`
+
+A name that is imported and never used.
+
+Category: suspicious. Default level: `warn`.
+
+#### What it does
+Checks for a name that an `{% import %}` or a `{% from %}` imports, and
+that the template never uses.
+
+#### Why is this bad?
+The engine loads and runs the template that it imports for nothing, and
+a reader looks for where it is used.
+
+An `{% include %}` can use the names that are imported around it, so
+this rule doesn't check them.
+
+#### Example
+```jinja
+{% from "forms.html" import field, label %}
+{{ field("email") }}
+```
+
+Use instead:
+```jinja
+{% from "forms.html" import field %}
+{{ field("email") }}
+```
+
+#### References
+- [Jinja: import](https://jinja.palletsprojects.com/en/stable/templates/#import)
+- [Nunjucks: `import`](https://mozilla.github.io/nunjucks/templating.html#import)
+- [Twig: `import`](https://twig.symfony.com/doc/3.x/tags/import.html)
+
+### `unused-load`
+
+A `{% load %}` of tags and filters that a Django template never uses.
+
+Category: suspicious. Default level: `warn`.
+
+#### What it does
+Checks for a `{% load %}` of a library that ships with Django, or of a
+tag or filter from any library, that the template never uses.
+
+#### Why is this bad?
+A `{% load %}` only gives its own template the library's tags and
+filters, not those that it extends or includes, so one that the template
+doesn't use does nothing.
+
+bracketlint doesn't know the tags and filters of a project's own
+libraries, so this rule doesn't check a `{% load %}` of one.
+
+#### Example
+```django
+{% load i18n static %}
+<img src="{% static 'logo.png' %}">
+```
+
+Use instead:
+```django
+{% load static %}
+<img src="{% static 'logo.png' %}">
+```
+
+#### References
+- [Django: `load`](https://docs.djangoproject.com/en/stable/ref/templates/builtins/#load)
+- [Django: custom libraries and template inheritance](https://docs.djangoproject.com/en/stable/ref/templates/language/#custom-libraries-and-template-inheritance)
 
 ### `invalid-suppression`
 

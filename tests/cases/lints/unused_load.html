@@ -1,0 +1,9 @@
+// run=pass, stage=check
+
+{% load i18n static custom %}
+{% load humanize %}
+{% load intcomma naturaltime from humanize %}
+{% load cache %}{% load l10n %}
+<img src="{% static "logo.png" %}">
+{{ total|intcomma }}{{ total|localize }}
+{# {% cache 500 sidebar %} #}

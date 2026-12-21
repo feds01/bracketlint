@@ -1,0 +1,33 @@
+info: parsed module '$DIR/unused_import_jinja.jinja' as jinja:
+body
+├─import
+│ ├─template
+│ │ └─lit_expr
+│ │   └─str_lit "forms.html"
+│ └─names
+│   └─name "forms"
+├─import
+│ ├─template
+│ │ └─lit_expr
+│ │   └─str_lit "icons.html"
+│ └─names
+│   └─name "icons"
+├─unprocessable_tag
+├─unprocessable_tag
+├─inline
+│ └─call_expr
+│   ├─subject
+│   │ └─access_expr
+│   │   ├─subject
+│   │   │ └─var_expr
+│   │   │   └─name "icons"
+│   │   └─field
+│   │     └─name "close"
+│   └─args
+└─inline
+  └─call_expr
+    ├─subject
+    │ └─var_expr
+    │   └─name "menu"
+    └─args
+

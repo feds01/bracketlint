@@ -11,3 +11,11 @@ error[extends-not-first]: `{% extends %}` isn't the first tag in the template
   |
   = help: move `{% extends %}` above the other tags
   = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+warning[unused-load]: the library `static` is never used
+ --> $DIR/extends_not_first.html:1:9
+  |
+1 | {% load static %}
+  |         ------ loaded here
+  |
+  = help: remove it from the `{% load %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect

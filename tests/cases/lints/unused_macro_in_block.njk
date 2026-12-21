@@ -1,0 +1,8 @@
+// run=pass, stage=check
+
+{% macro _for_children() %}{% endmacro %}
+{% block content %}
+  {% macro field(name) %}<input name="{{ name }}">{% endmacro %}
+  {% macro label(name) %}{{ name }}{% endmacro %}
+  {{ label("email") }}
+{% endblock %}
