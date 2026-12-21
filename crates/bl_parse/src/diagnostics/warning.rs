@@ -68,6 +68,19 @@ pub enum ParseWarningKind {
         /// be an `elif` clause instead.
         in_if: bool,
     },
+
+    /// A clause after the `{% else %}` of an `if`, `unless` or `case` block,
+    /// which `dialect` takes, but likely doesn't render as it is meant to be,
+    /// see [Dialect::clauses_can_follow_else].
+    LateClause {
+        dialect: Dialect,
+
+        /// The name of the clause's tag, e.g. [Keyword::Elif].
+        name: Keyword,
+
+        /// Whether the block is a `case`, which can render the clause.
+        in_case: bool,
+    },
 }
 
 /// The name of a tag or a filter that a template doesn't have.
@@ -224,6 +237,24 @@ impl ParseWarning {
                         "`{{% {elif} {condition} %}}` starts a branch with a condition"
                     ));
                 }
+            }
+            ParseWarningKind::LateClause { dialect, name, in_case } => {
+                let tag = if name == Keyword::Elif { dialect.elif_tag() } else { name.as_ref() };
+                let title = match (name, in_case) {
+                    (_, false) => format!("`{tag}` after `else` never renders"),
+                    (Keyword::Else, true) => "`else` after another `else`".to_string(),
+                    (_, true) => format!("`{tag}` after `else`"),
+                };
+                let help = match (name, in_case) {
+                    (Keyword::Else, false) => "only the first `else` of a block renders",
+                    (Keyword::Else, true) => "each `else` renders when no `when` before it matches",
+                    (_, false) => "move it before the `else`",
+                    (_, true) => {
+                        "the `else` renders too when it matches, so move it before the `else`"
+                    }
+                };
+
+                report.title(title).add_span(span).add_help(help);
             }
         }
 

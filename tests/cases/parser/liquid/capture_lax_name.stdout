@@ -1,0 +1,15 @@
+info: parsed module '$DIR/capture_lax_name.html' as liquid:
+body
+├─capture
+│ ├─name "items[0]"
+│ └─body
+│   └─text
+├─capture
+│ ├─name "123"
+│ └─body
+│   └─text
+└─capture
+  ├─name ""greeting""
+  └─body
+    └─text
+

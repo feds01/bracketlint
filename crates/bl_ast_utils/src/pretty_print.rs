@@ -559,12 +559,16 @@ impl AstVisitor for AstTreePrinter<'_> {
     type IfRet = TreeNode;
 
     fn visit_if(&self, node: ast::AstNodeRef<ast::If>) -> Result<Self::IfRet, Self::Error> {
-        let walk::If { clauses, otherwise } = walk::walk_if(self, node)?;
+        let walk::If { clauses, otherwise, late } = walk::walk_if(self, node)?;
 
         let mut children = vec![TreeNode::branch("clauses", clauses)];
 
         if let Some(otherwise) = otherwise {
             children.push(TreeNode::branch("otherwise", vec![otherwise]));
+        }
+
+        if !late.is_empty() {
+            children.push(TreeNode::branch("late", late));
         }
 
         children.extend(self.markup_leaf("else_markup", node.body().else_markup));
@@ -616,7 +620,8 @@ impl AstVisitor for AstTreePrinter<'_> {
     type CaseRet = TreeNode;
 
     fn visit_case(&self, node: ast::AstNodeRef<ast::Case>) -> Result<Self::CaseRet, Self::Error> {
-        let walk::Case { subject, leading, branches, otherwise } = walk::walk_case(self, node)?;
+        let walk::Case { subject, leading, branches, otherwise, late } =
+            walk::walk_case(self, node)?;
 
         let mut children = vec![
             TreeNode::branch("subject", vec![subject]),
@@ -628,9 +633,30 @@ impl AstVisitor for AstTreePrinter<'_> {
             children.push(TreeNode::branch("otherwise", vec![otherwise]));
         }
 
+        if !late.is_empty() {
+            children.push(TreeNode::branch("late", late));
+        }
+
         children.extend(self.markup_leaf("end_markup", node.body().end_markup));
 
         Ok(TreeNode::branch("case", children))
+    }
+
+    type LateClauseRet = TreeNode;
+
+    fn visit_late_clause(
+        &self,
+        node: ast::AstNodeRef<ast::LateClause>,
+    ) -> Result<Self::LateClauseRet, Self::Error> {
+        let walk::LateClause { values, clause_body } = walk::walk_late_clause(self, node)?;
+
+        let mut children = vec![];
+        if !values.is_empty() {
+            children.push(TreeNode::branch("values", values));
+        }
+        children.push(TreeNode::branch("clause_body", vec![clause_body]));
+
+        Ok(TreeNode::branch(format!("late_{}", node.body().name.as_ref()), children))
     }
 
     type GuardRet = TreeNode;
@@ -782,6 +808,16 @@ impl AstVisitor for AstTreePrinter<'_> {
                 TreeNode::branch("index", vec![index]),
             ],
         ))
+    }
+
+    type LookupExprRet = TreeNode;
+
+    fn visit_lookup_expr(
+        &self,
+        node: ast::AstNodeRef<ast::LookupExpr>,
+    ) -> Result<Self::LookupExprRet, Self::Error> {
+        let walk::LookupExpr { name } = walk::walk_lookup_expr(self, node)?;
+        Ok(TreeNode::branch("lookup_expr", vec![name]))
     }
 
     type RangeExprRet = TreeNode;

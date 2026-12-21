@@ -1,0 +1,72 @@
+info: parsed module '$DIR/bare_lookups.html' as liquid:
+body
+├─inline
+│ └─access_expr
+│   ├─subject
+│   │ └─lookup_expr
+│   │   └─lit_expr
+│   │     └─str_lit "product"
+│   └─field
+│     └─name "title"
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─index_expr
+│   │   ├─subject
+│   │   │ └─lookup_expr
+│   │   │   └─var_expr
+│   │   │     └─name "name"
+│   │   └─index
+│   │     └─lit_expr
+│   │       └─int_lit 0
+│   └─filter
+│     ├─name "upcase"
+│     └─args
+├─generic_tag
+│ ├─name "assign"
+│ └─args
+│   └─arg
+│     ├─name "title"
+│     └─access_expr
+│       ├─subject
+│       │ └─lookup_expr
+│       │   └─lit_expr
+│       │     └─str_lit "product"
+│       └─field
+│         └─name "title"
+├─for
+│ ├─target
+│ │ └─name "item"
+│ ├─iterator
+│ │ └─lookup_expr
+│ │   └─lit_expr
+│ │     └─nil_lit nil
+│ ├─loop_body
+│ │ └─body
+│ │   └─inline
+│ │     └─var_expr
+│ │       └─name "item"
+│ └─loop_empty
+│   └─body
+│     └─text
+└─if
+  └─clauses
+    └─if_clause
+      ├─condition
+      │ └─bin_expr
+      │   ├─lhs
+      │   │ └─lookup_expr
+      │   │   └─var_expr
+      │   │     └─name "name"
+      │   ├─operator `==`
+      │   └─rhs
+      │     └─lit_expr
+      │       └─str_lit "a"
+      └─clause_body
+        └─body
+          └─inline
+            └─lookup_expr
+              └─lookup_expr
+                └─lit_expr
+                  └─str_lit "nested"
+
