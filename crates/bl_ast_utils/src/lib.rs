@@ -1,6 +1,5 @@
 //! Contains all of AST definitions for HTML templates.
 
-pub mod bindings;
 mod pretty_print;
 pub mod template;
 

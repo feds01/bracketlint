@@ -650,7 +650,6 @@ name = "bl_ast_utils"
 version = "0.1.0"
 dependencies = [
  "bl_ast",
- "bl_macros",
  "bl_utils",
  "derive_more",
  "itertools 0.15.0",

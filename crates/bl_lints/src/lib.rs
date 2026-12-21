@@ -7,6 +7,7 @@
 //! report after the rule and gives it the rule's level, unless the rule is off
 //! or a comment suppresses it.
 
+mod bindings;
 pub mod diff;
 pub mod docs;
 pub mod registry;
