@@ -1,0 +1,18 @@
+# Files that GitHub collapses in a pull request's diff, since they are generated
+# from others in it. The snapshots of what `fmt` writes (`tests/cases/fmt`) and
+# of what is reported (`*.stderr`) aren't here, as they are what to review.
+
+# The syntax trees of the UI cases.
+tests/cases/parser/**/*.stdout linguist-generated
+tests/cases/lints/**/*.stdout linguist-generated
+
+# The docs of the rules, from their declarations in `crates/bl_lints/src/rules`.
+docs/src/rules.md linguist-generated
+
+# Written by dist, from `dist-workspace.toml`.
+.github/workflows/release.yml linguist-generated
+
+# Lockfiles.
+Cargo.lock linguist-generated
+tests/engines/**/*.lock linguist-generated
+tests/engines/**/package-lock.json linguist-generated
