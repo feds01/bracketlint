@@ -86,6 +86,13 @@ pub enum ParseErrorKind {
     /// tag is a line of a `{% liquid %}` tag.
     UnopenedTag { end: Keyword, opening: Keyword, line: bool },
 
+    /// An `{% endblock %}` that names another block than the one that it
+    /// closes, whose name is at `label`, e.g.
+    /// ```django
+    /// {% block title %}{% endblock content %}
+    /// ```
+    EndBlockName { label: ByteRange },
+
     /// A `=` after a condition, which is likely meant as `==`, e.g.
     /// ```django
     /// {% if x = 1 %}
@@ -140,6 +147,13 @@ impl ParseError {
             ParseErrorKind::UnopenedTag { end, opening, line } => {
                 format!("{} has no {} to close", tag(*end, *line), tag(*opening, *line))
             }
+            ParseErrorKind::EndBlockName { label } => {
+                let label = &source[label.start()..=label.end()];
+                let end_label = &source[self.range.start()..=self.range.end()];
+                span_label = "this names another block".to_string();
+                help_notes.push(help!("write `{{% endblock {label} %}}`, or `{{% endblock %}}`"));
+                format!("`{{% endblock {end_label} %}}` closes the block `{label}`")
+            }
             ParseErrorKind::AssignmentInCondition => {
                 help_notes.push(help!("use `==` to compare"));
                 "`=` in a condition".to_string()
@@ -172,6 +186,9 @@ impl ParseError {
         let mut reporter = ReportBuilder::default();
         let report = reporter.error();
         report.title(base_message).add_labelled_span(self.range.into_span(id), span_label);
+        if let ParseErrorKind::EndBlockName { label } = self.kind {
+            report.add_labelled_span(label.into_span(id), "opened here");
+        }
 
         // Add the `help` messages to the report
         for note in help_notes {

@@ -1,0 +1,8 @@
+// run=fail, stage=check
+
+{% block title %}Posts{% endblock content %}
+{% block outer %}
+  {% block inner %}{% endblock outer %}
+{% endblock inner %}
+{% block same %}{% endblock same %}
+{% block table.caption %}{% endblock table.header %}
