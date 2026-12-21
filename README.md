@@ -73,6 +73,11 @@ dialect = "jinja"
 # Markdown, plain-text emails or prompts for a language model.
 markup = "text"
 
+# Where the tags of blocks, such as `if` and `endfor`, go in templates that
+# output `text`: as in the `source`, the default, or `blocks`, which puts each
+# on a line of its own.
+layout = "blocks"
+
 # The tags and filters that the Liquid templates have besides Liquid's own,
 # which the project or its engine registers. `[django]`, `[jinja]`,
 # `[nunjucks]` and `[twig]` list those of the other dialects.
@@ -85,6 +90,30 @@ Whitespace in a `text` template is part of its output, so `bracketlint fmt`
 keeps all of the text between its tags exactly as it is written, and only
 formats the tags. In an `html` template, it indents the text and wraps its
 lines, as HTML shows a run of whitespace as a single space.
+
+With `layout = "blocks"`, it also puts the tags of an `if`, `unless`, `for`,
+`case`, `capture`, `block` or `with` in a `text` template on lines of their own.
+For example,
+
+```liquid
+{% if media %}Search the files first.{% else %}Answer directly.{% endif %}
+```
+
+becomes
+
+```liquid
+{% if media -%}
+Search the files first.
+{%- else -%}
+Answer directly.
+{%- endif %}
+```
+
+The `-` markers trim the line breaks that this adds, so the template outputs
+the same, unless its engine is set up to trim only spaces, such as LiquidJS with
+`greedy: false`. A `-` would trim a space next to the tag too, so a tag stays
+next to a space that is output, as in `Dear {% if name %}`. Django has no such
+markers, so the tags of its templates stay where they are.
 
 A tag or a filter that the template's dialect doesn't have, such as a
 misspelled one, is reported as a warning, which for a filter names the one that

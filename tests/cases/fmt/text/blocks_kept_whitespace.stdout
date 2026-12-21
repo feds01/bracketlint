@@ -1,0 +1,26 @@
+{% comment %}Whitespace next to a tag is output, so no line break goes there.{% endcomment %}
+You are {% if name -%}
+{{ name }}
+{%- else -%}
+an assistant
+{%- endif -%}
+, and {% if brief %} terse {% endif -%}
+polite.
+A {% if name %} non-breaking space is trimmed too.
+{%- endif %}
+
+Unless it is trimmed already: a
+{%- if name -%}
+b
+{%- endif %} c {{ name -}}  {% if brief -%}
+d
+{%- endif %}
+  {% if name %}
+  Tags on lines of their own stay where they are, and so does their indent.
+  {% endif %}  
+	{% if brief -%}
+A tab.
+{%- endif %}	
+{% if name -%}
+No newline at the end.
+{%- endif %}

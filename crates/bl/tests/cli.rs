@@ -211,6 +211,22 @@ fn fmt_keeps_the_text_of_templates_that_output_text() {
 }
 
 #[test]
+fn fmt_puts_the_tags_of_blocks_on_lines_of_their_own() {
+    let settings = "markup = \"text\"\nlayout = \"blocks\"\n";
+    let prompt = "{% if brief %}- {{brief}}{% endif %}\n";
+    let dir = project(
+        "blocks_layout",
+        &[("bracketlint.toml", settings), ("prompts/brief.liquid", prompt)],
+    );
+
+    let output = bracketlint(&dir, &["fmt"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+
+    let formatted = fs::read_to_string(dir.join("prompts/brief.liquid")).unwrap();
+    assert_eq!(formatted, "{% if brief -%}\n- {{ brief }}\n{%- endif %}\n");
+}
+
+#[test]
 fn project_settings_declare_tags_and_filters() {
     let template = "{% schema %}{\"name\": \"Header\"}{% endschema %}\n{% form \"contact\" %}\n\
                     {{ product | json }}\n";

@@ -26,7 +26,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use bl_workspace::config::Markup;
+use bl_fmt::FormatterOptions;
+use bl_workspace::config::{Layout, Markup};
 use check::CheckedSource;
 use source::Source;
 
@@ -67,16 +68,46 @@ fn corpus() {
 /// they hold each kind of tag that a template that outputs text can.
 #[test]
 fn text_is_kept_between_tags() {
+    let options = FormatterOptions { markup: Markup::Text, ..Default::default() };
+    for_each_formatted(options, |path, contents, formatted| {
+        assert_eq!(check::between_tags(contents), check::between_tags(formatted), "{path}");
+        assert_eq!(check::tags(contents), check::tags(formatted), "{path}");
+    });
+}
+
+/// Putting the tags of blocks on lines of their own, see [Layout::Blocks],
+/// changes nothing that a template outputs between its tags, and changes its
+/// tags only by their whitespace and the markers next to their delimiters.
+#[test]
+fn text_is_output_the_same_in_blocks() {
+    let tags = |text: &str| -> Vec<String> {
+        let unmarked = |tag: String| tag[2..tag.len() - 2].trim_matches(['-', '~', '+']).into();
+        check::tags(text).into_iter().map(unmarked).collect()
+    };
+
+    let options =
+        FormatterOptions { markup: Markup::Text, layout: Layout::Blocks, ..Default::default() };
+    for_each_formatted(options, |path, contents, formatted| {
+        let (before, after) =
+            (check::output_between_tags(contents), check::output_between_tags(formatted));
+        assert_eq!(before, after, "{path}");
+        assert_eq!(tags(contents), tags(formatted), "{path}");
+    });
+}
+
+/// Run `check` on the path and the contents of each template, and on what it is
+/// formatted to with `options`, which has to format the same way again. A
+/// template that doesn't parse is left out.
+fn for_each_formatted(options: FormatterOptions, check: impl Fn(&str, &str, &str)) {
     for source in Source::read_all() {
         for template in source.templates() {
-            let format = |contents: &str| check::format(source.dialect, Markup::Text, contents);
+            let format = |contents: &str| check::format(source.dialect, options, contents);
             let Ok(formatted) = format(&template.contents) else {
                 continue;
             };
 
-            let (path, contents) = (&template.path, &template.contents);
-            assert_eq!(check::between_tags(contents), check::between_tags(&formatted), "{path}");
-            assert_eq!(check::tags(contents), check::tags(&formatted), "{path}");
+            let path = &template.path;
+            check(path, &template.contents, &formatted);
             assert_eq!(format(&formatted).ok().as_ref(), Some(&formatted), "{path}");
         }
     }

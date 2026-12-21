@@ -12,7 +12,7 @@ use bl_ast::Dialect;
 use bl_fmt::{FormatQuery, FormatQueryResult, FormatterOptions, fmt_module};
 use bl_parse::{ParseQuery, ParseQueryResult, parse_source};
 use bl_reporting::Reports;
-use bl_workspace::{WorkspaceMembers, config::Markup, settings::DialectSource};
+use bl_workspace::{WorkspaceMembers, settings::DialectSource};
 use strum::{EnumString, IntoStaticStr};
 
 use super::source::Source;
@@ -100,7 +100,8 @@ pub fn parse_baseline(baseline: &str) -> BTreeMap<String, Status> {
 
 /// How the template `contents` does in `dialect`.
 fn check(dialect: Dialect, contents: &str) -> Outcome {
-    let formatted = match format(dialect, Markup::Html, contents) {
+    let options = FormatterOptions::default();
+    let formatted = match format(dialect, options, contents) {
         Ok(formatted) => formatted,
         Err(failed) => return failed,
     };
@@ -112,7 +113,7 @@ fn check(dialect: Dialect, contents: &str) -> Outcome {
         return Outcome::failed(Status::ChangedTags, error);
     }
 
-    match format(dialect, Markup::Html, &formatted) {
+    match format(dialect, options, &formatted) {
         Ok(again) if again == formatted => Outcome::OK,
         Ok(_) => Outcome { status: Status::Unstable, error: None },
         Err(failed) => Outcome {
@@ -122,9 +123,13 @@ fn check(dialect: Dialect, contents: &str) -> Outcome {
     }
 }
 
-/// Parse and format `contents` in `dialect`, which outputs `markup`, as
-/// `bracketlint fmt` does.
-pub(crate) fn format(dialect: Dialect, markup: Markup, contents: &str) -> Result<String, Outcome> {
+/// Parse and format `contents` in `dialect` with `options`, as `bracketlint
+/// fmt` does.
+pub(crate) fn format(
+    dialect: Dialect,
+    options: FormatterOptions,
+    contents: &str,
+) -> Result<String, Outcome> {
     let mut members = WorkspaceMembers::new();
     let id = members.reserve_member(
         PathBuf::from("template"),
@@ -143,7 +148,6 @@ pub(crate) fn format(dialect: Dialect, markup: Markup, contents: &str) -> Result
 
     run_stage(Status::FmtError, || {
         let document = document.expect("Attempted to format a module without a document.");
-        let options = FormatterOptions { markup, ..FormatterOptions::default() };
         let FormatQueryResult { buffer, diagnostics } =
             fmt_module(FormatQuery { member, source: id, options, document });
         (buffer, diagnostics)
@@ -195,7 +199,13 @@ fn split_tags(text: &str) -> (Vec<String>, Vec<&str>) {
             }
         };
 
-        let Some(length) = rest[start + 2..].find(end) else { break };
+        // An opening delimiter that is never closed is text, as in
+        // `{% raw %}{{ a {% endraw %}`.
+        let Some(length) = rest[start + 2..].find(end) else {
+            from = start + 1;
+            continue;
+        };
+
         let tag = &rest[start..start + 2 + length + 2];
         tags.push(tag.split_whitespace().collect());
         between.push(&rest[..start]);
@@ -206,9 +216,35 @@ fn split_tags(text: &str) -> (Vec<String>, Vec<&str>) {
     (tags, between)
 }
 
+/// What `text` outputs between its template tags, see [between_tags]: without
+/// the whitespace that the markers next to their delimiters trim.
+pub(crate) fn output_between_tags(text: &str) -> Vec<&str> {
+    let (tags, mut between) = split_tags(text);
+
+    // A `-` trims all whitespace, and the `~` of Twig spaces.
+    for (index, tag) in tags.iter().enumerate() {
+        let (before, after) = (between[index], between[index + 1]);
+        between[index] = match tag.as_bytes()[2] {
+            b'-' => before.trim_end(),
+            b'~' => before.trim_end_matches([' ', '\t']),
+            _ => before,
+        };
+        between[index + 1] = match tag.as_bytes()[tag.len() - 3] {
+            b'-' => after.trim_start(),
+            b'~' => after.trim_start_matches([' ', '\t']),
+            _ => after,
+        };
+    }
+
+    between
+}
+
 #[test]
 fn test_tags() {
-    let text = "<p class=\"{ a }\">{{ a }}{%- if b -%}{#\n c #}</p>{% unclosed";
-    assert_eq!(tags(text), ["{{a}}", "{%-ifb-%}", "{#c#}"]);
-    assert_eq!(between_tags(text), ["<p class=\"{ a }\">", "", "", "</p>{% unclosed"]);
+    let text = "<p class=\"{ a }\">{{ a }}{%- if b -%}{#\n c #}</p>{{ unclosed {% c %}";
+    assert_eq!(tags(text), ["{{a}}", "{%-ifb-%}", "{#c#}", "{%c%}"]);
+    assert_eq!(between_tags(text), ["<p class=\"{ a }\">", "", "", "</p>{{ unclosed ", ""]);
+
+    let text = "a {%- if b %} c {% else ~%} \n d {{- e -}} \n";
+    assert_eq!(output_between_tags(text), ["a", " c ", "\n d", ""]);
 }

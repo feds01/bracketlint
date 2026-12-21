@@ -12,7 +12,7 @@ use bl_reporting::{
     DiagnosticsMut,
     inline::{InlineSnippet, note_on_span},
 };
-use bl_workspace::config::Markup;
+use bl_workspace::config::{Layout, Markup};
 
 use crate::{
     adapters::{
@@ -22,6 +22,7 @@ use crate::{
     diagnostics::{FmtDiagnostics, FmtError, FmtResult, FmtWarning, FmtWarningKind},
     dialects::html::is_verbatim,
     options::FormatterOptions,
+    place::Place,
     separators::Separators,
 };
 
@@ -54,7 +55,8 @@ pub(crate) struct Formatter<'fmt, EngineAdaptor: ExternalLanguagesEngineAdaptor>
 /// The tags of a template that outputs text, see [Markup::Text], in which the
 /// whitespace between the tags is output as it is written. Each tag is
 /// formatted in its place, and the source between it and the one before it
-/// is copied as it is, so none of the layout applies.
+/// is copied as it is, so none of the layout applies, except for the line
+/// breaks that [Layout::Blocks] puts around the tags of blocks.
 struct Splice {
     /// Where each `{% %}` and `{{ }}` tag is in the source, in order.
     tags: Vec<ByteRange>,
@@ -90,15 +92,23 @@ impl Splice {
         Splice { tags, next: 0, copied: 0 }
     }
 
-    /// The next tag in the source, which starts after what has been copied.
-    fn next_tag(&mut self) -> ByteRange {
+    /// The place of the next tag in the source, which starts after what has
+    /// been copied, and is of `kind`.
+    fn next_tag(&mut self, kind: &TagKind, ctx: &FormatterContext) -> Place {
         while self.tags.get(self.next).is_some_and(|tag| tag.start() < self.copied) {
             self.next += 1;
         }
 
         let tag = *self.tags.get(self.next).expect("the lexer finds each tag that the parser does");
         self.next += 1;
-        tag
+
+        match (ctx.options.layout, kind) {
+            (Layout::Blocks, TagKind::Block) => {
+                let next = self.tags.get(self.next).copied();
+                Place::on_own_line(tag, next, ctx.source.source, ctx.dialect)
+            }
+            _ => Place::in_source(tag),
+        }
     }
 }
 
@@ -491,14 +501,27 @@ impl<'fmt, Adaptor: ExternalLanguagesEngineAdaptor> Formatter<'fmt, Adaptor> {
     fn within_tag<F: FnOnce(&mut Self) -> Result<(), FmtError>>(
         &mut self,
         kind: TagKind,
-        trim: bl_ast::TrimMarker,
+        mut trim: bl_ast::TrimMarker,
         f: F,
     ) -> Result<(), FmtError> {
         // In text, the tag takes the place of the next one in the source, after
         // the source before it, which is copied as it is.
-        let tag = self.text.as_mut().map(Splice::next_tag);
-        if let Some(tag) = tag {
-            self.copy_source(tag.start());
+        let place = self.text.as_mut().map(|text| text.next_tag(&kind, &self.ctx));
+        if let Some(place) = place {
+            self.copy_source(place.start);
+
+            if place.breaks_before {
+                trim.left = Some('-');
+
+                // The tag before it may have ended the line already.
+                if !self.at_line_start() {
+                    self.push_hunk("\n");
+                }
+            }
+
+            if place.breaks_after {
+                trim.right = Some('-');
+            }
         }
 
         kind.open(&mut self.buffer, trim.left);
@@ -509,8 +532,11 @@ impl<'fmt, Adaptor: ExternalLanguagesEngineAdaptor> Formatter<'fmt, Adaptor> {
         // Add the closing tag.
         kind.close(&mut self.buffer, trim.right);
 
-        if let (Some(text), Some(tag)) = (&mut self.text, tag) {
-            text.copied = tag.end() + 1;
+        if let (Some(text), Some(place)) = (&mut self.text, place) {
+            text.copied = place.end;
+            if place.breaks_after {
+                self.push_hunk("\n");
+            }
         }
 
         Ok(())
@@ -1068,7 +1094,7 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
     type Error = FmtError;
 
     ast_visitor_mut_self_default_impl!(
-        hiding: Text, Tag, For, If, IfClause, Case, When, Guard, Comment, CommentBlock, Inline, Body, Name, Expr, Block, With, Extends, Raw
+        hiding: Text, Tag, For, If, IfClause, Case, When, Guard, Capture, Comment, CommentBlock, Inline, Body, Name, Expr, Block, With, Extends, Raw
     );
 
     type TagRet = ();
@@ -1088,6 +1114,11 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
             bl_ast::Tag::Case(case) => self.visit_case(case.ast_ref()),
             bl_ast::Tag::Guard(guard) => self.visit_guard(guard.ast_ref()),
             bl_ast::Tag::Raw(raw) => self.visit_raw(raw.ast_ref()),
+            bl_ast::Tag::Capture(capture)
+                if self.text.is_some() && self.ctx.options.layout == Layout::Blocks =>
+            {
+                self.visit_capture(capture.ast_ref())
+            }
             // These are kept as they are written, but for the separators of the
             // arguments in them, see [Separators], e.g. those of the filters in
             // an `assign` or an `echo`, which are generic tags, or in the lines
@@ -1112,7 +1143,8 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
             | bl_ast::Tag::Continue(_)
             | bl_ast::Tag::Break(_)
             // The body of a Liquid `capture` is rendered into a string, so its
-            // whitespace matters, just like a `raw` block's.
+            // whitespace matters, just like a `raw` block's. It is only laid
+            // out by [Layout::Blocks], which keeps what the body outputs.
             | bl_ast::Tag::Capture(_) => {
                 self.push_kept_source(node.range());
                 Ok(())
@@ -1449,6 +1481,28 @@ impl<E: ExternalLanguagesEngineAdaptor> AstVisitorMutSelf for Formatter<'_, E> {
         }
 
         self.end_block("endguard", trim.end, &open, after)
+    }
+
+    type CaptureRet = ();
+
+    /// A Liquid [`capture`] block in text, whose whitespace is all copied, see
+    /// [Splice].
+    ///
+    /// [`capture`]: https://shopify.github.io/liquid/tags/variable/#capture
+    fn visit_capture(
+        &mut self,
+        node: bl_ast::AstNodeRef<bl_ast::Capture>,
+    ) -> Result<Self::CaptureRet, Self::Error> {
+        let bl_ast::Capture { name, block_body, trim, end_markup } = node.body();
+
+        self.within_tag(TagKind::Block, trim.start, |this| {
+            this.push_hunk("capture ");
+            this.visit_name(name.ast_ref())
+        })?;
+        self.visit_body(block_body.ast_ref())?;
+
+        let end = self.with_markup("endcapture", *end_markup);
+        self.push_tag_line(&end, trim.end)
     }
 
     type BodyRet = ();

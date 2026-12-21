@@ -1,0 +1,5 @@
+[
+  {},
+  {"media": true, "items": [{"name": "a"}, {"name": "b", "hidden": true}, {"name": "c"}], "tone": "kind", "name": "Ada"},
+  {"tone": "dry", "items": [{"name": "a"}], "media": true}
+]
