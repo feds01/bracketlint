@@ -1,0 +1,8 @@
+warning[unused-load]: the library `static` is never used
+ --> $DIR/extends_after_text.html:3:9
+  |
+3 | {% load static %}
+  |         ------ loaded here
+  |
+  = help: remove it from the `{% load %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect

@@ -1,0 +1,20 @@
+info: parsed module '$DIR/unused_import_with_context.jinja' as jinja:
+body
+├─comment
+├─import
+│ ├─template
+│ │ └─lit_expr
+│ │   └─str_lit "icons.html"
+│ └─names
+│   └─name "icons"
+├─unprocessable_tag
+└─inline
+  └─call_expr
+    ├─subject
+    │ └─var_expr
+    │   └─name "field"
+    └─args
+      └─arg
+        └─lit_expr
+          └─str_lit "email"
+

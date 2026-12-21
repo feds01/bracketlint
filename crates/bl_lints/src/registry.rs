@@ -189,6 +189,10 @@ register_rules! {
     IgnoredMarkup => rules::ignored_markup::IGNORED_MARKUP,
     ClauseAfterElse => rules::clause_after_else::CLAUSE_AFTER_ELSE,
     StringBlockLabel => rules::string_block_label::STRING_BLOCK_LABEL,
+    UnusedVariable => rules::unused_variable::UNUSED_VARIABLE,
+    UnusedMacro => rules::unused_macro::UNUSED_MACRO,
+    UnusedImport => rules::unused_import::UNUSED_IMPORT,
+    UnusedLoad => rules::unused_load::UNUSED_LOAD,
     InvalidSuppression => rules::invalid_suppression::INVALID_SUPPRESSION,
 }
 

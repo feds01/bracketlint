@@ -1,0 +1,8 @@
+warning[unused-variable]: the variable `seen` is never read
+ --> $DIR/question_mark_names.html:5:12
+  |
+5 | {%- assign seen = form.ready?-%}
+  |            ---- set here
+  |
+  = help: remove it, or check that its name is spelt the same where it is read
+  = note: this file is parsed as Liquid, from `--dialect liquid`

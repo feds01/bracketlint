@@ -1,0 +1,6 @@
+// run=pass, stage=check
+
+{% macro exported() %}{% endmacro %}
+{% macro _private(a) %}{{ a }}{% endmacro %}
+{% macro _called() %}{% endmacro %}
+{{ _called() }}

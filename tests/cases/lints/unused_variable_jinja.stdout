@@ -1,0 +1,174 @@
+info: parsed module '$DIR/unused_variable_jinja.jinja' as jinja:
+body
+├─comment
+├─generic_tag
+│ ├─name "set"
+│ └─args
+│   └─arg
+│     ├─name "at_top"
+│     └─lit_expr
+│       └─int_lit 1
+├─block
+│ ├─name "content"
+│ └─body
+│   ├─generic_tag
+│   │ ├─name "set"
+│   │ └─args
+│   │   └─arg
+│   │     ├─name "unread"
+│   │     └─lit_expr
+│   │       └─int_lit 1
+│   ├─generic_tag
+│   │ ├─name "set"
+│   │ └─args
+│   │   └─arg
+│   │     └─var_expr
+│   │       └─name "body"
+│   ├─text
+│   ├─generic_tag
+│   │ ├─name "endset"
+│   │ └─args
+│   ├─generic_tag
+│   │ ├─name "set"
+│   │ └─args
+│   │   └─arg
+│   │     └─filtered_expr
+│   │       ├─subject
+│   │       │ └─var_expr
+│   │       │   └─name "filtered"
+│   │       └─filter
+│   │         ├─name "upper"
+│   │         └─args
+│   ├─text
+│   ├─generic_tag
+│   │ ├─name "endset"
+│   │ └─args
+│   ├─generic_tag
+│   │ ├─name "set"
+│   │ └─args
+│   │   └─arg
+│   │     ├─name "read"
+│   │     └─lit_expr
+│   │       └─int_lit 1
+│   ├─inline
+│   │ └─var_expr
+│   │   └─name "read"
+│   ├─comment
+│   ├─generic_tag
+│   │ ├─name "set"
+│   │ └─args
+│   │   └─arg
+│   │     ├─name "title"
+│   │     └─lit_expr
+│   │       └─int_lit 1
+│   ├─inline
+│   │ └─access_expr
+│   │   ├─subject
+│   │   │ └─var_expr
+│   │   │   └─name "page"
+│   │   └─field
+│   │     └─name "title"
+│   ├─inline
+│   │ └─filtered_expr
+│   │   ├─subject
+│   │   │ └─access_expr
+│   │   │   ├─subject
+│   │   │   │ └─var_expr
+│   │   │   │   └─name "page"
+│   │   │   └─field
+│   │   │     └─name "name"
+│   │   └─filter
+│   │     ├─name "title"
+│   │     └─args
+│   ├─text
+│   ├─comment
+│   ├─generic_tag
+│   │ ├─name "set"
+│   │ └─args
+│   │   └─arg
+│   │     ├─name "result"
+│   │     └─call_expr
+│   │       ├─subject
+│   │       │ └─access_expr
+│   │       │   ├─subject
+│   │       │   │ └─var_expr
+│   │       │   │   └─name "items"
+│   │       │   └─field
+│   │       │     └─name "append"
+│   │       └─args
+│   │         └─arg
+│   │           └─lit_expr
+│   │             └─int_lit 1
+│   ├─generic_tag
+│   │ ├─name "set"
+│   │ └─args
+│   │   └─arg
+│   │     ├─name "_"
+│   │     └─lit_expr
+│   │       └─int_lit 1
+│   └─for
+│     ├─target
+│     │ └─name "item"
+│     ├─iterator
+│     │ └─var_expr
+│     │   └─name "items"
+│     └─loop_body
+│       └─body
+│         └─generic_tag
+│           ├─name "set"
+│           └─args
+│             └─arg
+│               ├─name "in_loop"
+│               └─var_expr
+│                 └─name "item"
+├─generic_tag
+│ ├─name "macro"
+│ └─args
+│   └─arg
+│     └─call_expr
+│       ├─subject
+│       │ └─var_expr
+│       │   └─name "card"
+│       └─args
+│         └─arg
+│           └─var_expr
+│             └─name "user"
+├─generic_tag
+│ ├─name "set"
+│ └─args
+│   └─arg
+│     ├─name "in_macro"
+│     └─var_expr
+│       └─name "user"
+├─generic_tag
+│ ├─name "endmacro"
+│ └─args
+├─block
+│ ├─name "with_include"
+│ └─body
+│   ├─generic_tag
+│   │ ├─name "set"
+│   │ └─args
+│   │   └─arg
+│   │     ├─name "for_include"
+│   │     └─lit_expr
+│   │       └─int_lit 1
+│   └─include
+│     ├─lit_expr
+│     │ └─str_lit "card.html"
+│     └─context
+└─block
+  ├─name "outer"
+  └─body
+    ├─generic_tag
+    │ ├─name "set"
+    │ └─args
+    │   └─arg
+    │     ├─name "for_block"
+    │     └─lit_expr
+    │       └─int_lit 1
+    └─block
+      ├─name "inner"
+      ├─scoped
+      └─body
+

@@ -1,0 +1,6 @@
+// run=pass, stage=check
+
+{% block unread %}{% set wide = true %}{% endblock %}
+{% block parent_reads %}{% set small = true %}{{ parent() }}{% endblock %}
+{% block other_reads %}{% set large = true %}{{ block('unread') }}{% endblock %}
+{% block string_reads %}{% set name = 'x' %}{{ "hello #{name}" }}{% endblock %}

@@ -1,0 +1,32 @@
+// run=pass, stage=check
+
+{# another template can read this one #}
+{% set at_top = 1 %}
+
+{% block content %}
+  {% set unread = 1 %}
+  {% set body %}<p>unread</p>{% endset %}
+  {% set filtered | upper %}unread{% endset %}
+  {% set read = 1 %}{{ read }}
+
+  {# a field, a filter and text of the same name don't read it #}
+  {% set title = 1 %}{{ page.title }}{{ page.name|title }} title
+
+  {# set for its effect, or named as unread #}
+  {% set result = items.append(1) %}
+  {% set _ = 1 %}
+
+  {% for item in items %}{% set in_loop = item %}{% endfor %}
+{% endblock %}
+
+{% macro card(user) %}{% set in_macro = user %}{% endmacro %}
+
+{% block with_include %}
+  {% set for_include = 1 %}
+  {% include "card.html" %}
+{% endblock %}
+
+{% block outer %}
+  {% set for_block = 1 %}
+  {% block inner scoped %}{% endblock %}
+{% endblock %}

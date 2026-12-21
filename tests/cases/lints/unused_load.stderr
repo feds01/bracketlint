@@ -1,0 +1,24 @@
+warning[unused-load]: the library `i18n` is never used
+ --> $DIR/unused_load.html:1:9
+  |
+1 | {% load i18n static custom %}
+  |         ---- loaded here
+  |
+  = help: remove it from the `{% load %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+warning[unused-load]: `naturaltime` is loaded and never used
+ --> $DIR/unused_load.html:3:18
+  |
+3 | {% load intcomma naturaltime from humanize %}
+  |                  ----------- loaded here
+  |
+  = help: remove it from the `{% load %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
+warning[unused-load]: the library `cache` is never used
+ --> $DIR/unused_load.html:4:9
+  |
+4 | {% load cache %}{% load l10n %}
+  |         ----- loaded here
+  |
+  = help: remove it from the `{% load %}`
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect

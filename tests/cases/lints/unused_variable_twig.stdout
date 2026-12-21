@@ -1,0 +1,61 @@
+info: parsed module '$DIR/unused_variable_twig.twig' as twig:
+body
+├─block
+│ ├─name "unread"
+│ └─body
+│   └─generic_tag
+│     ├─name "set"
+│     └─args
+│       └─arg
+│         ├─name "wide"
+│         └─var_expr
+│           └─name "true"
+├─block
+│ ├─name "parent_reads"
+│ └─body
+│   ├─generic_tag
+│   │ ├─name "set"
+│   │ └─args
+│   │   └─arg
+│   │     ├─name "small"
+│   │     └─var_expr
+│   │       └─name "true"
+│   └─inline
+│     └─call_expr
+│       ├─subject
+│       │ └─var_expr
+│       │   └─name "parent"
+│       └─args
+├─block
+│ ├─name "other_reads"
+│ └─body
+│   ├─generic_tag
+│   │ ├─name "set"
+│   │ └─args
+│   │   └─arg
+│   │     ├─name "large"
+│   │     └─var_expr
+│   │       └─name "true"
+│   └─inline
+│     └─call_expr
+│       ├─subject
+│       │ └─var_expr
+│       │   └─name "block"
+│       └─args
+│         └─arg
+│           └─lit_expr
+│             └─str_lit 'unread'
+└─block
+  ├─name "string_reads"
+  └─body
+    ├─generic_tag
+    │ ├─name "set"
+    │ └─args
+    │   └─arg
+    │     ├─name "name"
+    │     └─lit_expr
+    │       └─str_lit 'x'
+    └─inline
+      └─lit_expr
+        └─str_lit "hello #{name}"
+
