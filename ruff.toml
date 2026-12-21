@@ -1,4 +1,4 @@
-# Ruff's settings for the Python in tests/engines, which `just lint-python`
+# Ruff's settings for the Python in tests/engines, which `just python lint`
 # checks.
 target-version = "py312"
 line-length = 100
