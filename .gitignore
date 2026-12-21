@@ -1,8 +1,10 @@
 /target
 
+# The user guide, which `mdbook build docs` builds
+/docs/book/
+
 # Editors
 
-.vscode/
 
 
 # Examples and experimentation

@@ -12,7 +12,7 @@ resolver = "2"
 authors = ["Alexander Fedotov <alexander.fedotov.uk@gmail.com>"]
 edition = "2024"
 license = "MIT"
-homepage = "https://github.com/feds01/bracketlint"
+homepage = "https://feds01.github.io/bracketlint/"
 repository = "https://github.com/feds01/bracketlint"
 publish = false
 

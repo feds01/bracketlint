@@ -14,7 +14,10 @@ just corpus            # print how the real-world templates in tests/corpus do
 just corpus-compare    # compare them with the baselines on main, as the comment on each PR does
 just ci                # run tests, clippy, ruff, ty and the formatting checks, like CI does
 just bench             # run benchmarks
+just book              # serve the user guide in docs, rebuilt as it changes
 ```
+
+The user guide, at <https://feds01.github.io/bracketlint/>, is an [mdBook](https://rust-lang.github.io/mdBook/) in [`docs`](docs), which the Book workflow publishes from `main`. Its installation page and changelog include `INSTALL.md` and `CHANGELOG.md`, so edit those rather than the pages.
 
 `just ci` runs what CI runs: the tests, including the UI cases in `tests/cases` and the corpus in `tests/corpus`, clippy and the formatting check. It also checks the Python in `tests/engines` with [ruff](https://docs.astral.sh/ruff/) and [ty](https://docs.astral.sh/ty/), which needs [uv](https://docs.astral.sh/uv/).
 
