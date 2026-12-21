@@ -23,7 +23,7 @@ ok            indico/modules/events/timetable/templates/timetable_pdf_export.htm
 ok            indico/modules/events/tracks/templates/_track_list.html
 ok            indico/modules/events/tracks/templates/display.html
 ok            indico/modules/events/tracks/templates/management.html
-parse-error   indico/modules/events/tracks/templates/pdf/program.html
+ok            indico/modules/events/tracks/templates/pdf/program.html
 ok            indico/web/templates/_access_list.html
 ok            indico/web/templates/_clipboard_input.html
 ok            indico/web/templates/_module_actions_base.html
@@ -89,7 +89,7 @@ ok            indico/web/templates/forms/timedelta_widget.html
 ok            indico/web/templates/forms/tinymce_widget.html
 ok            indico/web/templates/forms/typeahead_widget.html
 ok            indico/web/templates/forms/week_day_repetition_widget.html
-parse-error   indico/web/templates/header.html
+ok            indico/web/templates/header.html
 ok            indico/web/templates/indico_base.html
 ok            indico/web/templates/indico_new_base.html
 ok            indico/web/templates/layout/admin_page.html

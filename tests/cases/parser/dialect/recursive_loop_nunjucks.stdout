@@ -1,0 +1,14 @@
+info: parsed module '$DIR/recursive_loop_nunjucks.njk' as nunjucks:
+body
+└─for
+  ├─target
+  │ └─name "item"
+  ├─iterator
+  │ └─var_expr
+  │   └─name "menu"
+  └─loop_body
+    └─body
+      └─inline
+        └─var_expr
+          └─name "item"
+

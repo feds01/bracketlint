@@ -1,0 +1,64 @@
+info: parsed module '$DIR/recursive_loop_jinja.html' as jinja:
+body
+├─for
+│ ├─target
+│ │ └─name "item"
+│ ├─iterator
+│ │ └─var_expr
+│ │   └─name "menu"
+│ ├─loop_body
+│ │ └─body
+│ │   └─inline
+│ │     └─call_expr
+│ │       ├─subject
+│ │       │ └─var_expr
+│ │       │   └─name "loop"
+│ │       └─args
+│ │         └─arg
+│ │           └─access_expr
+│ │             ├─subject
+│ │             │ └─var_expr
+│ │             │   └─name "item"
+│ │             └─field
+│ │               └─name "children"
+│ └─recursive
+├─for
+│ ├─target
+│ │ └─name "item"
+│ ├─iterator
+│ │ └─bin_expr
+│ │   ├─lhs
+│ │   │ └─var_expr
+│ │   │   └─name "menu"
+│ │   ├─operator `+`
+│ │   └─rhs
+│ │     └─var_expr
+│ │       └─name "extra"
+│ ├─loop_body
+│ │ └─body
+│ │   └─inline
+│ │     └─var_expr
+│ │       └─name "item"
+│ ├─loop_empty
+│ │ └─body
+│ │   └─text
+│ ├─guard
+│ │ └─access_expr
+│ │   ├─subject
+│ │   │ └─var_expr
+│ │   │   └─name "item"
+│ │   └─field
+│ │     └─name "visible"
+│ └─recursive
+└─for
+  ├─target
+  │ └─name "recursive"
+  ├─iterator
+  │ └─var_expr
+  │   └─name "recursive"
+  └─loop_body
+    └─body
+      └─inline
+        └─var_expr
+          └─name "recursive"
+
