@@ -1085,6 +1085,12 @@ define_tree! {
         pub guard: OptionalChild!(Expr),
         pub reverse_modifier: OptionalChild!(Name),
 
+        /// Whether the loop is `recursive`, as a [Jinja] loop can be, see
+        /// [crate::Dialect::has_recursive_loops].
+        ///
+        /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#for
+        pub recursive: bool,
+
         /// The parameters of a Liquid [`for`] or [`tablerow`] loop, e.g.
         /// `limit: 2` or `cols: 3`.
         ///

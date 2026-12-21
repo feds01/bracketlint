@@ -1,0 +1,8 @@
+error: unexpectedly encountered the keyword `in`
+ --> $DIR/call_arg_keywords_twig.html:3:10
+  |
+3 | {{ label(in=1) }}
+  |          --
+  |
+  = help: expected either `identifier`, `literal`, `(`, `{`, or `[`
+  = note: this file is parsed as Twig, from `--dialect twig`
