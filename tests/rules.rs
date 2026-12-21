@@ -10,7 +10,7 @@ use std::{
 
 use bl_arena::Arena;
 use bl_ast::Dialect;
-use bl_lints::{Rule, docs};
+use bl_lints::{Rule, docs, settings::Level};
 use bl_parse::{ParseQuery, ParseQueryResult, parse_source};
 use bl_workspace::{
     WorkspaceMembers,
@@ -59,7 +59,11 @@ fn rules_report_their_examples() {
         let dialect = dialect_of(&example.0).unwrap_or_else(|| {
             panic!("the example of `{name}` isn't in a dialect's code block: `{}`", example.0)
         });
-        let settings = Settings::default();
+        // A rule that is off by default is turned on, as a project would.
+        let mut settings = Settings::default();
+        if rule.default_level() == Level::Off {
+            settings.linter_settings.rules.set(rule, Level::Warn);
+        }
         assert!(
             reports(rule, dialect, &example.1, &settings),
             "`{name}` doesn't report its example:\n{}",

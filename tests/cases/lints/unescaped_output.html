@@ -1,0 +1,6 @@
+// run=pass, stage=check, rules=unescaped-output:warn
+
+{{ body|safe }}{{ body|safe|upper }}{{ items|safeseq|join:", " }}
+{{ title|default:body|safe }}
+{% if a|safe %}{% endif %}
+{{ "<br>"|safe }}{{ safe }}{{ body }}

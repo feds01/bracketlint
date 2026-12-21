@@ -1,0 +1,23 @@
+info: parsed module '$DIR/unescaped_output_twig.twig' as twig:
+body
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "body"
+│   └─filter
+│     ├─name "raw"
+│     └─args
+├─generic_tag
+│ ├─name "apply"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "raw"
+├─inline
+│ └─var_expr
+│   └─name "body"
+└─generic_tag
+  ├─name "endapply"
+  └─args
+

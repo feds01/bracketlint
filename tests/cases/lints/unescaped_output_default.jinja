@@ -1,0 +1,4 @@
+// run=pass, stage=check
+
+{# the rules are off by default #}
+{{ body|safe }}{% autoescape false %}{{ body }}{% endautoescape %}

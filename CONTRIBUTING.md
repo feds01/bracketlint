@@ -25,9 +25,11 @@ Some UI cases are also [rendered](tests/cases/README.md#data-to-render-a-case-wi
 
 ## Adding a rule
 
-Each rule that `bracketlint check` reports is declared in a module of its own in [`crates/bl_lints/src/rules`](crates/bl_lints/src/rules), named after the rule, with `declare_rule!`, as clippy and ruff declare theirs: its name, category, default level and summary, and its docs, under the headings "What it does", "Why is this bad?" and "Example", with "Use instead" and "References" where they help. Register it in `register_rules!` in [`registry.rs`](crates/bl_lints/src/registry.rs), and check it in `bl_lints::check`, unless the parser checks it as it reads a template.
-
-The rule's docs are what `bracketlint rule <name>` prints, and its page in the user guide, under [Rules](docs/src/rules.md), which `just update-snapshots` generates from them. List the page in [`SUMMARY.md`](docs/src/SUMMARY.md). The tests check that the rule reports the template in the code block under "Example", in the dialect that the block names, e.g. ` ```jinja `, and not the one under "Use instead", or the example with the `bracketlint.toml` under it, e.g. ` ```toml `. Add UI cases for it in [`tests/cases/lints`](tests/cases/lints), and check that `just corpus` doesn't report it where the template is right.
+1. Declare the rule and its docs with `declare_rule!`, in a module named after it in [`crates/bl_lints/src/rules`](crates/bl_lints/src/rules). Copy a rule that is there, such as [`duplicate_block.rs`](crates/bl_lints/src/rules/duplicate_block.rs).
+2. Register it in [`registry.rs`](crates/bl_lints/src/registry.rs), and add its `check` function to `CHECKS` in [`lib.rs`](crates/bl_lints/src/lib.rs).
+3. Add UI cases for it in [`tests/cases/lints`](tests/cases/lints), and list its page in [`SUMMARY.md`](docs/src/SUMMARY.md).
+4. Run `just update-snapshots`, which also writes its page.
+5. Run `bracketlint check` on the templates in `target/corpus`, and look for reports of templates that are right.
 
 ## Dialect rules link their spec
 

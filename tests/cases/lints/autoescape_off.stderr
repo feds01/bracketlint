@@ -1,0 +1,8 @@
+warning[autoescape-off]: this block turns escaping off
+ --> $DIR/autoescape_off.html:1:1
+  |
+1 | {% autoescape off %}{{ body }}{% endautoescape %}
+  | -------------------- nothing in the block is escaped
+  |
+  = help: remove the block, or suppress this rule here if its values are trusted
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect

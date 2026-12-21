@@ -1,0 +1,4 @@
+// run=pass, stage=check, rules=autoescape-off:warn
+
+{% autoescape false %}{{ body }}{% endautoescape %}
+{% autoescape 'html' %}{{ body }}{% endautoescape %}

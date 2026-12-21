@@ -21,7 +21,7 @@ default level, unless the project sets another in the
 it off where it is. `bracketlint rule <name>` prints the docs of a rule.
 
 The rules are in categories, by how sure they are that what they find is
-wrong.
+wrong. Those that restrict what a template can do are off by default.
 ";
 
 /// The page of the user guide that lists the rules, `docs/src/rules.md`, with a

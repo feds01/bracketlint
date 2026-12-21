@@ -1,0 +1,3 @@
+// run=pass, stage=check, rules=unescaped-output:warn
+
+{{ body|raw }}{% apply raw %}{{ body }}{% endapply %}

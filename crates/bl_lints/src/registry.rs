@@ -20,17 +20,23 @@ pub enum Category {
     /// The template is likely wrong, though it can be right, e.g. a filter
     /// that the engine registers.
     Suspicious,
+
+    /// The template is right, but a project may not want it to do this, e.g.
+    /// output a value without escaping it.
+    Restriction,
 }
 
 impl Category {
     /// Every category, in the order that the user guide lists them in.
-    pub const ALL: &[Category] = &[Category::Correctness, Category::Suspicious];
+    pub const ALL: &[Category] =
+        &[Category::Correctness, Category::Suspicious, Category::Restriction];
 
     /// The name of the category, e.g. `correctness`.
     pub const fn name(self) -> &'static str {
         match self {
             Category::Correctness => "correctness",
             Category::Suspicious => "suspicious",
+            Category::Restriction => "restriction",
         }
     }
 
@@ -39,6 +45,7 @@ impl Category {
         match self {
             Category::Correctness => "Correctness",
             Category::Suspicious => "Suspicious",
+            Category::Restriction => "Restriction",
         }
     }
 
@@ -59,6 +66,10 @@ impl Category {
                 "The rules that find what is likely wrong, though the template can be right, \
                  e.g. a filter that the engine registers. They report warnings, unless the \
                  project sets another level."
+            }
+            Category::Restriction => {
+                "The rules that find what can be right, but that a project may not want in its \
+                 templates. They are off, unless the project sets another level."
             }
         }
     }
@@ -114,8 +125,12 @@ pub struct RuleInfo {
 /// }
 /// ```
 ///
+/// A `restriction` rule has "Why restrict this?" rather than "Why is this
+/// bad?". "Use instead" and a last "References" section can be left out.
+///
 /// The example is in a code block named after its dialect, which a test checks
-/// the rule on: the rule reports the example, and not what to write instead.
+/// the rule on: the rule reports the example, and not what to write instead,
+/// which is a template, or a `toml` block with the `bracketlint.toml` to use.
 macro_rules! declare_rule {
     (
         $(#[doc = $doc:literal])+
@@ -135,6 +150,7 @@ macro_rules! declare_rule {
     };
     (@category correctness) => { $crate::registry::Category::Correctness };
     (@category suspicious) => { $crate::registry::Category::Suspicious };
+    (@category restriction) => { $crate::registry::Category::Restriction };
     (@level off) => { $crate::settings::Level::Off };
     (@level warn) => { $crate::settings::Level::Warn };
     (@level error) => { $crate::settings::Level::Error };
@@ -193,7 +209,11 @@ register_rules! {
     UnusedMacro => rules::unused_macro::UNUSED_MACRO,
     UnusedImport => rules::unused_import::UNUSED_IMPORT,
     UnusedLoad => rules::unused_load::UNUSED_LOAD,
+    DeprecatedTag => rules::deprecated_tag::DEPRECATED_TAG,
+    DeprecatedFilter => rules::deprecated_filter::DEPRECATED_FILTER,
     InvalidSuppression => rules::invalid_suppression::INVALID_SUPPRESSION,
+    UnescapedOutput => rules::unescaped_output::UNESCAPED_OUTPUT,
+    AutoescapeOff => rules::autoescape_off::AUTOESCAPE_OFF,
 }
 
 impl Rule {
@@ -289,7 +309,12 @@ mod tests {
     fn rules_have_docs() {
         for &rule in Rule::ALL {
             let RuleInfo { name, docs, summary, .. } = rule.info();
-            for section in ["## What it does", "## Why is this bad?", "## Example"] {
+            // What a restriction finds isn't bad in itself, as in clippy.
+            let why = match rule.category() {
+                Category::Restriction => "## Why restrict this?",
+                _ => "## Why is this bad?",
+            };
+            for section in ["## What it does", why, "## Example"] {
                 assert!(docs.contains(section), "`{name}` has no `{section}` section");
             }
             assert!(

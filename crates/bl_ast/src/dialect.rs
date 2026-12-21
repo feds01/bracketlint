@@ -1191,6 +1191,69 @@ impl Dialect {
         filters.contains(name)
     }
 
+    /// What to use instead of the tag `name`, if the dialect still has it but
+    /// has deprecated it: [Liquid]'s `include`, and [Twig]'s `sandbox`.
+    ///
+    /// [Liquid]: https://shopify.github.io/liquid/tags/template/#include
+    /// [Twig]: https://twig.symfony.com/doc/3.x/tags/sandbox.html
+    pub fn deprecated_tag(self, name: &str) -> Option<&'static str> {
+        match (self, name) {
+            (Dialect::Liquid, "include") => {
+                Some("use `{% render %}`, and pass it the variables that the template reads")
+            }
+            (Dialect::Twig, "sandbox") => {
+                Some("render the template with the `Twig\\Sandbox\\Sandbox` class in PHP instead")
+            }
+            _ => None,
+        }
+    }
+
+    /// What to use instead of the filter `name`, if the dialect still has it
+    /// but has deprecated it: [Twig]'s `spaceless`.
+    ///
+    /// [Twig]: https://twig.symfony.com/doc/3.x/filters/spaceless.html
+    pub fn deprecated_filter(self, name: &str) -> Option<&'static str> {
+        match (self, name) {
+            (Dialect::Twig, "spaceless") => Some(
+                "use whitespace control instead, e.g. `{{- name -}}`, though it isn't the same",
+            ),
+            _ => None,
+        }
+    }
+
+    /// The filters that mark a value as safe, so that it is output without
+    /// being escaped: [`safe`] and [`safeseq`] in Django, `safe` in [Jinja] and
+    /// [Nunjucks], and `raw` in [Twig]. Liquid doesn't escape what it outputs.
+    ///
+    /// [`safe`]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#safe
+    /// [`safeseq`]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#safeseq
+    /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#jinja-filters.safe
+    /// [Nunjucks]: https://mozilla.github.io/nunjucks/templating.html#safe
+    /// [Twig]: https://twig.symfony.com/doc/3.x/filters/raw.html
+    pub fn unescaping_filters(self) -> &'static [&'static str] {
+        match self {
+            Dialect::Django => &["safe", "safeseq"],
+            Dialect::Jinja | Dialect::Nunjucks => &["safe"],
+            Dialect::Twig => &["raw"],
+            Dialect::Liquid => &[],
+        }
+    }
+
+    /// The argument that makes an `{% autoescape %}` block turn escaping off,
+    /// if the dialect has them: `off` in [Django], and `false` in [Jinja] and
+    /// [Twig].
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/builtins/#autoescape
+    /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#autoescape-overrides
+    /// [Twig]: https://twig.symfony.com/doc/3.x/tags/autoescape.html
+    pub fn autoescape_off(self) -> Option<&'static str> {
+        match self {
+            Dialect::Django => Some("off"),
+            Dialect::Jinja | Dialect::Twig => Some("false"),
+            Dialect::Liquid | Dialect::Nunjucks => None,
+        }
+    }
+
     /// The libraries of tags and filters that ship with the dialect's engine,
     /// if its templates load libraries, as [Django]'s do with `{% load %}`,
     /// e.g. `{% load humanize %}`, or `{% load intcomma from humanize %}` for

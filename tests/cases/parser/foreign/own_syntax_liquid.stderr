@@ -1,0 +1,8 @@
+warning[deprecated-tag]: Liquid has deprecated `{% include %}`
+ --> $DIR/own_syntax_liquid.liquid:1:1
+  |
+1 | {%- include "card", product: product, show: true -%}
+  | ---------------------------------------------------- deprecated tag
+  |
+  = help: use `{% render %}`, and pass it the variables that the template reads
+  = note: this file is parsed as Liquid, from its `.liquid` extension

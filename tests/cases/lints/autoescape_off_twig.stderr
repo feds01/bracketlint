@@ -1,0 +1,8 @@
+warning[autoescape-off]: this block turns escaping off
+ --> $DIR/autoescape_off_twig.twig:1:1
+  |
+1 | {% autoescape false %}{{ body }}{% endautoescape %}
+  | ---------------------- nothing in the block is escaped
+  |
+  = help: remove the block, or suppress this rule here if its values are trusted
+  = note: this file is parsed as Twig, from its `.twig` extension
