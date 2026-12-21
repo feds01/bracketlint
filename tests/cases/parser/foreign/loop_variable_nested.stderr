@@ -1,4 +1,4 @@
-warning: `loop` isn't the loop variable in Liquid
+warning[foreign-loop-variable]: `loop` isn't the loop variable in Liquid
  --> $DIR/loop_variable_nested.liquid:1:74
   |
 1 | {% for a in b %}{% tablerow c in a %}{{ loop.index }}{% endtablerow %}{{ loop.index }}{% endfor %}

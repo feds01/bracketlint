@@ -1,4 +1,4 @@
-warning: `{% frobnicate %}` isn't a tag in Liquid
+warning[unknown-tag]: `{% frobnicate %}` isn't a tag in Liquid
  --> $DIR/tag.liquid:1:4
   |
 1 | {% frobnicate "a" %}x{% endfrobnicate %}

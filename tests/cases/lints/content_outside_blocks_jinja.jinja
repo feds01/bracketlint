@@ -1,0 +1,15 @@
+// run=fail, stage=check
+
+<!-- rendered before the template that it extends -->
+{% extends "base.html" %}
+{# a comment #}
+{% set title = "Posts" %}
+<h1>{{ title }}</h1>
+{# a comment inside a run of output #}
+<p>Hello</p>
+{% block content %}{{ body }}{% endblock %}
+{{ footer }}
+{% macro card(user) %}<p>{{ user.name }}</p>{% endmacro %}
+{% set heading %}<h2>{{ title }}</h2>{% endset %}
+{% set count = 1 %}
+<footer></footer>

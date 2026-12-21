@@ -783,6 +783,49 @@ impl Dialect {
         matches!(self, Dialect::Twig)
     }
 
+    /// Whether `{% embed %}` blocks exist, as in [Twig], whose blocks override
+    /// those of the template that it embeds, rather than those of the
+    /// template that they are written in.
+    ///
+    /// [Twig]: https://twig.symfony.com/doc/3.x/tags/embed.html
+    pub fn has_embed_blocks(self) -> bool {
+        matches!(self, Dialect::Twig)
+    }
+
+    /// Whether `{% extends %}` has to be the first tag of a template, as in
+    /// [Django], which rejects a template with a tag, a `{{ }}` or a
+    /// `{% comment %}` block before it, though it takes text and `{# #}`
+    /// comments. The other dialects take tags before it.
+    ///
+    /// [Django]: https://docs.djangoproject.com/en/stable/ref/templates/language/#template-inheritance
+    pub fn extends_must_be_first_tag(self) -> bool {
+        matches!(self, Dialect::Django)
+    }
+
+    /// Whether the output of a template before its `{% extends %}` is
+    /// rendered, before the template that it extends, as in [Django], which
+    /// takes only text there, and [Jinja]. [Nunjucks] renders only the
+    /// template that it extends, and [Twig] rejects output outside blocks, see
+    /// [Dialect::rejects_output_outside_blocks].
+    ///
+    /// [Django]: https://github.com/django/django/blob/6.1.4/django/template/base.py#L617-L629
+    /// [Jinja]: https://jinja.palletsprojects.com/en/stable/templates/#child-template
+    /// [Nunjucks]: https://github.com/mozilla/nunjucks/blob/v3.2.4/nunjucks/src/compiler.js#L1127-L1133
+    /// [Twig]: https://github.com/twigphp/Twig/blob/v3.32.0/src/NodeVisitor/CorrectnessNodeVisitor.php#L102-L105
+    pub fn renders_output_before_extends(self) -> bool {
+        matches!(self, Dialect::Django | Dialect::Jinja)
+    }
+
+    /// Whether a template that extends another is rejected if it has output
+    /// outside its blocks, before or after its `{% extends %}`, as in [Twig].
+    /// The other dialects don't render it, see
+    /// [Dialect::renders_output_before_extends].
+    ///
+    /// [Twig]: https://github.com/twigphp/Twig/blob/v3.32.0/src/NodeVisitor/CorrectnessNodeVisitor.php#L102-L105
+    pub fn rejects_output_outside_blocks(self) -> bool {
+        matches!(self, Dialect::Twig)
+    }
+
     /// Whether a `{% with %}` block takes an expression whose value is a
     /// mapping of its variables, e.g. `{% with {a: 1} only %}`, as in [Twig],
     /// rather than assignments, as in Django and Jinja.

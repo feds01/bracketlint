@@ -1,4 +1,4 @@
-warning: `{% form %}` isn't a tag in Liquid
+warning[unknown-tag]: `{% form %}` isn't a tag in Liquid
  --> $DIR/declared_tags.liquid:3:4
   |
 3 | {% form "contact" %}{% endform %}

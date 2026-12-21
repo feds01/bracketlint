@@ -1,0 +1,9 @@
+info: parsed module '$DIR/duplicate_block_off.jinja' as jinja:
+body
+├─block
+│ ├─name "content"
+│ └─body
+└─block
+  ├─name "content"
+  └─body
+

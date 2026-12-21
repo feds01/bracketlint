@@ -1,0 +1,12 @@
+info: parsed module '$DIR/rule_levels.liquid' as liquid:
+body
+├─text
+└─if
+  └─clauses
+    └─if_clause
+      ├─condition
+      │ └─unparsed_expr `(user == empty)`
+      └─clause_body
+        └─body
+          └─text
+

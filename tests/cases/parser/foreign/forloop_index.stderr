@@ -1,4 +1,4 @@
-warning: `index` isn't an attribute of `forloop` in Django
+warning[foreign-loop-variable]: `index` isn't an attribute of `forloop` in Django
  --> $DIR/forloop_index.html:1:20
   |
 1 | {% for a in b %}{{ forloop.index }}{% if forloop.rindex == 1 %}last{% endif %}{% endfor %}
@@ -6,7 +6,7 @@ warning: `index` isn't an attribute of `forloop` in Django
   |
   = help: `forloop.index` is how Liquid writes `forloop.counter`, pass `--dialect liquid` if this is a Liquid template
   = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
-warning: `rindex` isn't an attribute of `forloop` in Django
+warning[foreign-loop-variable]: `rindex` isn't an attribute of `forloop` in Django
  --> $DIR/forloop_index.html:1:42
   |
 1 | {% for a in b %}{{ forloop.index }}{% if forloop.rindex == 1 %}last{% endif %}{% endfor %}

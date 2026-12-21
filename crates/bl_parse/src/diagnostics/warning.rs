@@ -1,6 +1,7 @@
 //! Any warning that the parser can emit and report.
 
 use bl_ast::{Dialect, ForeignSyntax, Keyword, Span};
+use bl_lints::Rule;
 use bl_reporting::{
     Report, ReportBuilder, ReportCodeBlock, ReportElement, ReportKind, ReportNote, ReportNoteKind,
     Reports,
@@ -150,6 +151,27 @@ impl UnknownName {
 impl ParseWarning {
     pub fn new(kind: ParseWarningKind, span: Span) -> Self {
         Self { kind, span }
+    }
+
+    /// The rule that the warning is a report of, which decides whether, and
+    /// as what, it is reported.
+    pub fn rule(&self) -> Rule {
+        match self.kind {
+            ParseWarningKind::BlockLabelIsStringLiteral => Rule::StringBlockLabel,
+            ParseWarningKind::ForeignTag(_) => Rule::ForeignTag,
+            ParseWarningKind::UnknownTag(_) => Rule::UnknownTag,
+            ParseWarningKind::UnknownFilter(_) => Rule::UnknownFilter,
+            ParseWarningKind::HashComment(_) => Rule::ForeignComment,
+            ParseWarningKind::ForeignLoopVariable(_) => Rule::ForeignLoopVariable,
+            ParseWarningKind::LaxMarkup(_) => Rule::LaxMarkup,
+            ParseWarningKind::IgnoredMarkup { .. } => Rule::IgnoredMarkup,
+            ParseWarningKind::LateClause { .. } => Rule::ClauseAfterElse,
+        }
+    }
+
+    /// Where the warning is.
+    pub fn span(&self) -> Span {
+        self.span
     }
 
     /// The reports of the warning, which is in a source whose contents are

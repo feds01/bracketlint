@@ -1,4 +1,4 @@
-warning: `counter` isn't an attribute of `forloop` in Liquid
+warning[foreign-loop-variable]: `counter` isn't an attribute of `forloop` in Liquid
  --> $DIR/forloop_counter.liquid:1:20
   |
 1 | {% for a in b %}{{ forloop.counter }} of {{ forloop.length }}{% endfor %}

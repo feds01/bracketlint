@@ -1,4 +1,4 @@
-warning: `intword` isn't a filter in Django
+warning[unknown-filter]: `intword` isn't a filter in Django
  --> $DIR/load_from.html:3:58
   |
 3 | <p>{% translate "Hello" %} {{ count|intcomma }} {{ count|intword }}</p>
@@ -7,7 +7,7 @@ warning: `intword` isn't a filter in Django
   = help: `intword` is in Django's `humanize` library, load it with `{% load humanize %}`
   = help: if the project or its engine registers it, add `intword` to `filters` under `[django]` in `bracketlint.toml`
   = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect
-warning: `{% blocktranslate %}` isn't a tag in Django
+warning[unknown-tag]: `{% blocktranslate %}` isn't a tag in Django
  --> $DIR/load_from.html:4:7
   |
 4 | <p>{% blocktranslate %}Hi {{ name }}{% endblocktranslate %}</p>

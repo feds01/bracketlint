@@ -1,4 +1,4 @@
-warning: `{% liquid_tag %}` isn't a tag in Liquid
+warning[unknown-tag]: `{% liquid_tag %}` isn't a tag in Liquid
  --> $DIR/liquid_tag_forms.html:6:4
   |
 6 | {% liquid_tag foo %}

@@ -1,4 +1,4 @@
-warning: `elsif` after `else` never renders
+warning[clause-after-else]: `elsif` after `else` never renders
  --> $DIR/unless_misplaced_clauses.html:1:30
   |
 1 | {% unless a %}A{% else %}B{% elsif c %}C{% endunless %}
@@ -6,7 +6,7 @@ warning: `elsif` after `else` never renders
   |
   = help: move it before the `else`
   = note: this file is parsed as Liquid, from `--dialect liquid`
-warning: `else` after `else` never renders
+warning[clause-after-else]: `else` after `else` never renders
  --> $DIR/unless_misplaced_clauses.html:2:26
   |
 2 | {% if a %}A{% else %}B{% else %}C{% elsif d %}{% if e %}E{% else %}F{% endif %}{% endif %}
@@ -14,7 +14,7 @@ warning: `else` after `else` never renders
   |
   = help: only the first `else` of a block renders
   = note: this file is parsed as Liquid, from `--dialect liquid`
-warning: `elsif` after `else` never renders
+warning[clause-after-else]: `elsif` after `else` never renders
  --> $DIR/unless_misplaced_clauses.html:2:37
   |
 2 | {% if a %}A{% else %}B{% else %}C{% elsif d %}{% if e %}E{% else %}F{% endif %}{% endif %}

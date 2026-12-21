@@ -1,0 +1,8 @@
+info: parsed module '$DIR/invalid_suppression.jinja' as jinja:
+body
+├─comment
+├─comment
+├─comment
+├─comment
+└─comment
+

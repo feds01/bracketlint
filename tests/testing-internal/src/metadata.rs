@@ -9,6 +9,7 @@ use std::{
 };
 
 use bl_ast::Dialect;
+use bl_lints::{Rule, settings::Level};
 use bl_workspace::config::{Layout, Markup};
 use itertools::{Itertools, peek_nth};
 use quote::{ToTokens, quote};
@@ -168,6 +169,11 @@ pub struct TestMetadata {
     /// The filters that the test case has besides its dialect's own, as a
     /// project's `bracketlint.toml` declares them.
     pub filters: TestArgs,
+
+    /// The levels of the rules that the test case sets, e.g.
+    /// `unknown-filter:error`, as the `[rules]` of a project's
+    /// `bracketlint.toml` do.
+    pub rules: TestArgs,
 }
 
 impl ToTokens for TestMetadata {
@@ -183,6 +189,7 @@ impl ToTokens for TestMetadata {
             layout,
             tags,
             filters,
+            rules,
         } = &self;
         let args = args.clone();
 
@@ -210,7 +217,8 @@ impl ToTokens for TestMetadata {
             markup: #markup,
             layout: #layout,
             tags: #tags,
-            filters: #filters
+            filters: #filters,
+            rules: #rules
         }))
     }
 }
@@ -247,6 +255,9 @@ pub struct TestMetadataBuilder {
 
     /// The filters that the test case has besides its dialect's own.
     filters: TestArgs,
+
+    /// The levels of the rules that the test case sets.
+    rules: TestArgs,
 }
 
 impl TestMetadataBuilder {
@@ -263,6 +274,7 @@ impl TestMetadataBuilder {
             layout: Layout::default(),
             tags: TestArgs::new(),
             filters: TestArgs::new(),
+            rules: TestArgs::new(),
         }
     }
 
@@ -326,6 +338,12 @@ impl TestMetadataBuilder {
         self
     }
 
+    /// Specify the levels of the rules that the test case sets.
+    pub fn with_rules(&mut self, rules: TestArgs) -> &mut Self {
+        self.rules = rules;
+        self
+    }
+
     /// Build the [TestMetadata], defaulting to the specified defaults
     /// for any missing property.
     pub fn build(self) -> TestMetadata {
@@ -342,8 +360,16 @@ impl TestMetadataBuilder {
             layout: self.layout,
             tags: self.tags,
             filters: self.filters,
+            rules: self.rules,
         }
     }
+}
+
+/// The rule and the level that a test case sets it to, written as
+/// `unknown-filter:error`.
+pub fn rule_level(rule: &str) -> Option<(Rule, Level)> {
+    let (name, level) = rule.split_once(':')?;
+    Some((Rule::from_name(name)?, Level::from_name(level)?))
 }
 
 /// A [ParseWarning] is emitted by the metadata parsing function, which detects
@@ -513,6 +539,16 @@ pub fn parse_test_case_metadata(path: &PathBuf) -> Result<ParsedMetadata, io::Er
                 }
                 "filters" => {
                     builder.with_filters(value.split(' ').map(|s| s.to_string()).collect());
+                }
+                // A level for each rule, as in `unknown-filter:error
+                // foreign-comment:off`, separated by spaces.
+                "rules" => {
+                    let rules: TestArgs = value.split(' ').map(|s| s.to_string()).collect();
+                    if rules.items.iter().any(|rule| rule_level(rule).is_none()) {
+                        warnings.push(ParseWarning::unrecognised_value(key, value));
+                    } else {
+                        builder.with_rules(rules);
+                    }
                 }
                 _ => {
                     warnings.push(ParseWarning::unrecognised_key(key));

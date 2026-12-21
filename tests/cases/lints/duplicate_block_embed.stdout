@@ -1,0 +1,30 @@
+info: parsed module '$DIR/duplicate_block_embed.twig' as twig:
+body
+└─block
+  ├─name "content"
+  └─body
+    ├─generic_tag
+    │ ├─name "embed"
+    │ └─args
+    │   └─arg
+    │     └─lit_expr
+    │       └─str_lit "card.twig"
+    ├─block
+    │ ├─name "content"
+    │ └─body
+    ├─generic_tag
+    │ ├─name "endembed"
+    │ └─args
+    ├─generic_tag
+    │ ├─name "embed"
+    │ └─args
+    │   └─arg
+    │     └─lit_expr
+    │       └─str_lit "card.twig"
+    ├─block
+    │ ├─name "content"
+    │ └─body
+    └─generic_tag
+      ├─name "endembed"
+      └─args
+

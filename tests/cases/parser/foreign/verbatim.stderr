@@ -1,4 +1,4 @@
-warning: `{% verbatim %}` isn't a tag in Jinja
+warning[foreign-tag]: `{% verbatim %}` isn't a tag in Jinja
  --> $DIR/verbatim.jinja:1:4
   |
 1 | {% verbatim %}{{ x }}{% endverbatim %}
@@ -6,7 +6,7 @@ warning: `{% verbatim %}` isn't a tag in Jinja
   |
   = help: `{% verbatim %}` is how Django, Nunjucks and Twig write `{% raw %}`, pass `--dialect` with the template's dialect if it is one of them
   = note: this file is parsed as Jinja, from its `.jinja` extension
-warning: `{% endverbatim %}` isn't a tag in Jinja
+warning[foreign-tag]: `{% endverbatim %}` isn't a tag in Jinja
  --> $DIR/verbatim.jinja:1:25
   |
 1 | {% verbatim %}{{ x }}{% endverbatim %}

@@ -1,0 +1,58 @@
+info: parsed module '$DIR/suppression_jinja.jinja' as jinja:
+body
+├─comment
+├─generic_tag
+│ ├─name "cache"
+│ └─args
+│   └─arg
+│     └─lit_expr
+│       └─int_lit 60
+├─generic_tag
+│ ├─name "endcache"
+│ └─args
+├─comment
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─access_expr
+│   │   ├─subject
+│   │   │ └─var_expr
+│   │   │   └─name "post"
+│   │   └─field
+│   │     └─name "body"
+│   └─filter
+│     ├─name "markdown"
+│     └─args
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─access_expr
+│   │   ├─subject
+│   │   │ └─var_expr
+│   │   │   └─name "post"
+│   │   └─field
+│   │     └─name "summary"
+│   └─filter
+│     ├─name "markdown"
+│     └─args
+├─comment
+└─if
+  └─clauses
+    └─if_clause
+      ├─condition
+      │ └─filtered_expr
+      │   ├─subject
+      │   │ └─var_expr
+      │   │   └─name "a"
+      │   └─filter
+      │     ├─name "slugify"
+      │     └─args
+      └─clause_body
+        └─body
+          └─generic_tag
+            ├─name "elsif"
+            └─args
+              └─arg
+                └─var_expr
+                  └─name "b"
+

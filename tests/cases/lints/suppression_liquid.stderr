@@ -1,0 +1,8 @@
+warning[unknown-filter]: `slugify` isn't a filter in Liquid
+ --> $DIR/suppression_liquid.liquid:5:12
+  |
+5 | {{ title | slugify }}
+  |            -------
+  |
+  = help: if the project or its engine registers it, add `slugify` to `filters` under `[liquid]` in `bracketlint.toml`
+  = note: this file is parsed as Liquid, from its `.liquid` extension
