@@ -107,9 +107,14 @@ ci: test lint
 docs:
     cargo doc --workspace --no-deps --open
 
+# Serve the user guide in docs, rebuilt on every change; needs mdBook 0.5.4
+book:
+    mdbook serve docs --open
+
 # Remove build artifacts
 clean:
     cargo clean
+    rm -rf docs/book
 
 # Write CHANGELOG.md with a section for the release `version`, e.g. `just changelog 0.5.0`: the pull requests merged since the last tag, by their titles
 changelog version:

@@ -8,7 +8,7 @@ npx bracketlint check templates/
 npx bracketlint fmt templates/
 ```
 
-See the [README](https://github.com/feds01/bracketlint#readme) for the
+See the [user guide](https://feds01.github.io/bracketlint/) for the
 commands and their options.
 
 ## How it is installed

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "description": "A linter and formatter for Django, Jinja, Liquid, Nunjucks and Twig templates",
   "keywords": ["linter", "formatter", "templates", "html", "django", "jinja", "liquid", "nunjucks", "twig"],
-  "homepage": "https://github.com/feds01/bracketlint",
+  "homepage": "https://feds01.github.io/bracketlint/",
   "bugs": "https://github.com/feds01/bracketlint/issues",
   "repository": {
     "type": "git",

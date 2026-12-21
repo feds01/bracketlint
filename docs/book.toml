@@ -1,0 +1,15 @@
+[book]
+title = "Bracketlint"
+description = "A linter and formatter for Django, Jinja, Liquid, Nunjucks and Twig templates"
+authors = ["Alexander Fedotov"]
+language = "en"
+src = "src"
+
+[build]
+build-dir = "book"
+create-missing = false
+
+[output.html]
+site-url = "/bracketlint/"
+git-repository-url = "https://github.com/feds01/bracketlint"
+edit-url-template = "https://github.com/feds01/bracketlint/edit/main/docs/{path}"
