@@ -13,6 +13,9 @@ layout = "blocks"
 [liquid]
 tags = ["schema", "section"]
 filters = ["json", "slugify"]
+
+[rules]
+unknown-filter = "error"
 ```
 
 ## `dialect`
@@ -48,9 +51,26 @@ dialect's own, which the project or its engine registers:
 - `filters`, such as Jekyll's `slugify`.
 
 A tag or a filter that the template's dialect doesn't have, such as a
-misspelled one, is reported as a warning, which for a filter names the one that
-was likely meant, such as `upcase` for `upcse`. One listed in `tags` or
+misspelled one, is reported with [`unknown-tag`](rules.md#unknown-tag) or
+[`unknown-filter`](rules.md#unknown-filter), which for a filter names the one
+that was likely meant, such as `upcase` for `upcse`. One listed in `tags` or
 `filters` is known. A Django template also has the tags and filters of the
 libraries that it loads from Django, such as `{% load i18n %}`. Its tags and
 filters aren't checked after it loads any other library, whose names
 bracketlint doesn't know.
+
+## `[rules]`
+
+The level of each [rule](rules.md) that the project reports at another level
+than its default: `error`, `warn`, or `off`, which doesn't report it at all. An
+error fails `bracketlint check`, and a warning fails it only with
+[`--deny-warnings`](command-line.md#options).
+
+```toml
+[rules]
+unknown-filter = "error"
+foreign-comment = "off"
+```
+
+A comment in a template can turn a rule off where it is; see
+[Suppression comments](checking.md#suppression-comments).

@@ -141,7 +141,7 @@ pub(crate) fn format(
     let arena = Arena::new();
 
     let document = run_stage(Status::ParseError, || {
-        let ParseQueryResult { node, diagnostics } =
+        let ParseQueryResult { node, diagnostics, .. } =
             parse_source(ParseQuery::new(id, member), &arena);
         (node, diagnostics)
     })?;

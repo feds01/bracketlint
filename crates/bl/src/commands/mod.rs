@@ -2,6 +2,7 @@
 
 pub mod check;
 pub mod fmt;
+pub mod rule;
 pub mod version;
 
 use std::{

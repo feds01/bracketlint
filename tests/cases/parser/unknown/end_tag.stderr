@@ -1,4 +1,4 @@
-warning: `{% endinclude %}` isn't a tag in Jinja
+warning[unknown-tag]: `{% endinclude %}` isn't a tag in Jinja
  --> $DIR/end_tag.jinja:1:26
   |
 1 | {% include "a.html" %}{% endinclude %}

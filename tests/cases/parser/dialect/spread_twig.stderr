@@ -1,4 +1,4 @@
-warning: `attrs` isn't a filter in Twig
+warning[unknown-filter]: `attrs` isn't a filter in Twig
  --> $DIR/spread_twig.html:3:25
   |
 3 | {{ ...action.attributes|attrs|filter(v => v is not null) }}

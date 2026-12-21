@@ -1,4 +1,4 @@
-warning: `intcomma` isn't a filter in Django
+warning[unknown-filter]: `intcomma` isn't a filter in Django
  --> $DIR/filter_django.html:1:53
   |
 1 | {{ value|default_if_none:""|force_escape }}{{ value|intcomma }}

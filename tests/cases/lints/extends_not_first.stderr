@@ -1,0 +1,13 @@
+error[extends-not-first]: `{% extends %}` isn't the first tag in the template
+ --> $DIR/extends_not_first.html:2:1
+  |
+2 | {% extends "base.html" %}
+  | ------------------------- Django requires it to be the first tag
+  |
+ ::: $DIR/extends_not_first.html:1:1
+  |
+1 | {% load static %}
+  | ----------------- this tag comes before it
+  |
+  = help: move `{% extends %}` above the other tags
+  = note: this file is parsed as Django, the default, since neither `--dialect`, its extension nor `bracketlint.toml` names a dialect

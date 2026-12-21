@@ -47,6 +47,49 @@ fn template_path() -> String {
 }
 
 #[test]
+fn rules_made_errors_fail_check_but_not_fmt() {
+    let config = "[rules]\nunknown-filter = \"error\"\n";
+    let files = [("bracketlint.toml", config), ("page.html", "{{ value|lenght }}\n")];
+    let dir = project("rules_made_errors_fail_check_but_not_fmt", &files);
+
+    let output = bracketlint(&dir, &["check"]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(stderr(&output).contains("error[unknown-filter]"), "{}", stderr(&output));
+
+    // The template is formatted, so `fmt --check` passes, and reports what the
+    // rule finds as a warning.
+    let output = bracketlint(&dir, &["fmt", "--check"]);
+    assert_eq!(output.status.code(), Some(0));
+    assert!(stderr(&output).contains("warning[unknown-filter]"), "{}", stderr(&output));
+}
+
+#[test]
+fn rule_prints_the_docs_of_a_rule() {
+    let dir = project("rule_prints_the_docs_of_a_rule", &[]);
+
+    let output = bracketlint(&dir, &["rule", "duplicate-block"]);
+    assert_eq!(output.status.code(), Some(0));
+    assert!(stdout(&output).starts_with("# duplicate-block\n"), "{}", stdout(&output));
+    assert!(stdout(&output).contains("\n## Why is this bad?\n"), "{}", stdout(&output));
+
+    // A rule that doesn't exist is an error, which names the closest rule.
+    let output = bracketlint(&dir, &["rule", "duplicate-blocks"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert!(stderr(&output).contains("'duplicate-block'"), "{}", stderr(&output));
+}
+
+#[test]
+fn rule_lists_the_rules() {
+    let dir = project("rule_lists_the_rules", &[]);
+    let output = bracketlint(&dir, &["rule"]);
+    assert_eq!(output.status.code(), Some(0));
+
+    let lines: Vec<_> = stdout(&output).lines().collect();
+    assert!(lines.iter().any(|line| line.starts_with("duplicate-block ")), "{lines:?}");
+    assert!(lines.iter().any(|line| line.starts_with("unknown-filter ")), "{lines:?}");
+}
+
+#[test]
 fn version_names_bracketlint() {
     let dir = project("version_names_bracketlint", &[]);
     let expected = format!("bracketlint {}\n", env!("CARGO_PKG_VERSION"));

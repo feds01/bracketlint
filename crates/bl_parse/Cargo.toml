@@ -17,6 +17,7 @@ bl_arena = { workspace = true }
 bl_ast = { workspace = true }
 bl_ast_utils = { workspace = true }
 bl_lexer = { workspace = true }
+bl_lints = { workspace = true }
 bl_reporting = { workspace = true }
 bl_utils = { workspace = true }
 bl_workspace = { workspace = true }

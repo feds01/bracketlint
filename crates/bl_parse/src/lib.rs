@@ -4,8 +4,9 @@ use std::cell::Cell;
 
 use bl_arena::Arena;
 use bl_ast::{AstNode, AstNodeRef, AstVisitor, Dialect, Document, SourceId, Span, TempSourceMap};
-use bl_ast_utils::{AstTreePrinter, TreeWriter, TreeWriterConfig};
+use bl_ast_utils::{AstTreePrinter, Template, TreeWriter, TreeWriterConfig};
 use bl_lexer::{Lexer, LexerMetadata, token::Token};
+use bl_lints::{RulePolicy, settings::RuleLevels, suppression::Suppressions};
 use bl_reporting::{
     DiagnosticsMut, Report, Reports,
     inline::{InlineSnippet, note_on_span},
@@ -31,6 +32,14 @@ pub struct ParseOptions<'a> {
     /// as the tags and filters that they have besides the dialect's own, with
     /// their names sorted, see [DialectConfig::sorted].
     pub dialect_config: &'a DialectConfig,
+
+    /// The level of each rule, which decides whether, and as what, the
+    /// parser's warnings and what the rules find are reported.
+    pub rules: &'a RuleLevels,
+
+    /// Whether to check the template with the rules that are checked on its
+    /// tree, once it is parsed without errors, as `bracketlint check` does.
+    pub lint: bool,
 }
 
 /// The settings of a dialect's templates when the project gives them none.
@@ -39,7 +48,13 @@ static NO_DIALECT_CONFIG: DialectConfig = DialectConfig { tags: Vec::new(), filt
 impl ParseOptions<'_> {
     /// Create a new set of parse options with the given recovery setting.
     pub fn new(recovery: bool, dialect: Dialect) -> Self {
-        Self { recovery, dialect, dialect_config: &NO_DIALECT_CONFIG }
+        Self {
+            recovery,
+            dialect,
+            dialect_config: &NO_DIALECT_CONFIG,
+            rules: &RuleLevels::DEFAULT,
+            lint: false,
+        }
     }
 }
 
@@ -75,6 +90,16 @@ impl<'a> ParseQuery<'a> {
         Self { id, member, options }
     }
 
+    /// The ID of the source to parse.
+    pub fn id(&self) -> SourceId {
+        self.id
+    }
+
+    /// The member to parse.
+    pub fn member(&self) -> &'a Member {
+        self.member
+    }
+
     /// The query, parsed with the settings that the project gives the
     /// member's dialect, see [ParseOptions::dialect_config].
     pub fn with_dialect_config(mut self, config: &'a DialectConfig) -> Self {
@@ -83,6 +108,20 @@ impl<'a> ParseQuery<'a> {
             "the names are found by a binary search"
         );
         self.options.dialect_config = config;
+        self
+    }
+
+    /// The query, which reports the parser's warnings, and what the rules
+    /// find, at the `rules`' levels, see [ParseOptions::rules].
+    pub fn with_rules(mut self, rules: &'a RuleLevels) -> Self {
+        self.options.rules = rules;
+        self
+    }
+
+    /// The query, which also checks the template with the rules that are
+    /// checked on its tree, see [ParseOptions::lint].
+    pub fn linted(mut self) -> Self {
+        self.options.lint = true;
         self
     }
 }
@@ -98,6 +137,11 @@ pub struct ParseQueryResult<'a> {
     /// The parser may still produce diagnostics for this module, and so we
     /// want to propagate this
     pub diagnostics: Vec<Report>,
+
+    /// Whether the template has syntax errors, which the lexer or the parser
+    /// reported. A rule that the project makes an error doesn't count, as the
+    /// template can still be formatted.
+    pub has_errors: bool,
 }
 
 thread_local! {
@@ -133,7 +177,7 @@ pub fn parse_source<'a>(query: ParseQuery, arena: &'a Arena) -> ParseQueryResult
     if has_lexer_errors {
         TOKENS.set(tokens);
         note_dialect(&mut reports, member);
-        return ParseQueryResult { node: None, diagnostics: reports };
+        return ParseQueryResult { node: None, diagnostics: reports, has_errors: true };
     }
 
     // Create a new import resolver in the event of more modules that
@@ -146,13 +190,33 @@ pub fn parse_source<'a>(query: ParseQuery, arena: &'a Arena) -> ParseQueryResult
     let node = parser.parse_document();
     TOKENS.set(tokens);
 
+    // A warning is a report of a rule, which the project can turn off, and a
+    // comment in the template can suppress, so the suppression comments are
+    // read before the warnings are reported.
+    let dialect = member.dialect;
+    let (suppressions, invalid) = Suppressions::of(node, spanned, dialect);
+    let policy = RulePolicy::new(options.rules, suppressions);
+
     let source = spanned.source;
+    let has_errors = diagnostics.has_errors();
     reports.extend(diagnostics.into_reports(
         |error| error.into_reports(id, source),
-        |warning| warning.into_reports(source),
+        |warning| {
+            let (rule, at) = (warning.rule(), warning.span().range.start());
+            policy.apply(rule, at, || warning.into_reports(source))
+        },
     ));
+    reports.extend(policy.report_invalid(id, invalid));
+
+    // A tree with errors is only as much of the template as the parser could
+    // read, which the rules would misjudge.
+    if options.lint && !has_errors {
+        let template = Template { document: node, source: spanned, id, dialect };
+        reports.extend(bl_lints::check(template, &policy));
+    }
+
     note_dialect(&mut reports, member);
-    ParseQueryResult { node: Some(node), diagnostics: reports }
+    ParseQueryResult { node: Some(node), diagnostics: reports, has_errors }
 }
 
 /// The tree of `member` as `--dump-ast` logs it, which names the member's file

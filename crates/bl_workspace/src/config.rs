@@ -8,6 +8,9 @@
 //! [jinja]
 //! tags = ["cache"]
 //! filters = ["markdown"]
+//!
+//! [rules]
+//! unknown-filter = "off"
 //! ```
 
 use std::{
@@ -17,6 +20,7 @@ use std::{
 
 use anyhow::{Context, Result};
 use bl_ast::Dialect;
+use bl_lints::settings::RuleLevels;
 use serde::Deserialize;
 
 /// The name of the file that holds the settings of a project.
@@ -90,6 +94,11 @@ pub struct ProjectConfig {
     /// The settings of the Twig templates, under `[twig]`.
     #[serde(default)]
     pub twig: DialectConfig,
+
+    /// The level of each rule, under `[rules]`, e.g. `unknown-filter = "off"`.
+    /// A rule that it leaves out keeps its default level.
+    #[serde(default)]
+    pub rules: RuleLevels,
 }
 
 /// The settings of the templates of a dialect, under its table in a project's
@@ -152,6 +161,8 @@ impl ProjectConfig {
 mod tests {
     use std::fs;
 
+    use bl_lints::{Rule, settings::Level};
+
     use super::*;
 
     #[test]
@@ -199,6 +210,17 @@ mod tests {
 
         let error = ProjectConfig::parse("dialects = \"jinja\"").unwrap_err().to_string();
         assert!(error.contains("unknown field `dialects`"), "{error}");
+
+        let error = ProjectConfig::parse("[rules]\nunknown-filters = \"off\"").unwrap_err();
+        let error = format!("{error:#}");
+        assert!(error.contains("did you mean `unknown-filter`?"), "{error}");
+    }
+
+    #[test]
+    fn rules_have_levels() {
+        let config = ProjectConfig::parse("[rules]\nunknown-filter = \"off\"").unwrap();
+        assert_eq!(config.rules.level(Rule::UnknownFilter), Level::Off);
+        assert_eq!(config.rules.level(Rule::UnknownTag), Level::Warn);
     }
 
     #[test]

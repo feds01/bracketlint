@@ -1,4 +1,4 @@
-warning: `forloop` isn't the loop variable in Nunjucks
+warning[foreign-loop-variable]: `forloop` isn't the loop variable in Nunjucks
  --> $DIR/forloop_nunjucks.njk:1:20
   |
 1 | {% for a in b %}{{ forloop.counter }}{% endfor %}

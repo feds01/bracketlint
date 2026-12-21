@@ -1,0 +1,13 @@
+info: parsed module '$DIR/content_outside_blocks_nunjucks.njk' as nunjucks:
+body
+├─text
+├─extends
+│ └─lit_expr
+│   └─str_lit "base.njk"
+└─block
+  ├─name "content"
+  └─body
+    └─inline
+      └─var_expr
+        └─name "body"
+

@@ -32,7 +32,9 @@
 //! `.html` file. It can set what it outputs, e.g. `markup=text`, where the tags
 //! of its blocks go in text, e.g. `layout=blocks`, and the tags and filters
 //! that it has besides its dialect's own, e.g. `tags=schema` and
-//! `filters=json slugify`, as a project's `bracketlint.toml` does.
+//! `filters=json slugify`, and the levels of rules, e.g.
+//! `rules=unknown-filter:error foreign-comment:off`, as a project's
+//! `bracketlint.toml` does.
 #![cfg(test)]
 
 use std::{
@@ -47,7 +49,9 @@ use bl_lints::settings::FixMode;
 use bl_reporting::{Report, Reporter};
 use bl_testing_internal::{
     TestingInput,
-    metadata::{HandleWarnings, StageKind, TestMetadata, TestResult, strip_config_line},
+    metadata::{
+        HandleWarnings, StageKind, TestMetadata, TestResult, rule_level, strip_config_line,
+    },
 };
 use bl_testing_macros::generate_tests;
 use bl_utils::{
@@ -267,6 +271,10 @@ fn handle_test(test: TestingInput) {
     for config in &mut settings.parser_settings.dialect_configs {
         let (tags, filters) = (&test.metadata.tags.items, &test.metadata.filters.items);
         *config = DialectConfig { tags: tags.clone(), filters: filters.clone() }.sorted();
+    }
+    for rule in &test.metadata.rules.items {
+        let (rule, level) = rule_level(rule).expect("the metadata of the case checks its rules");
+        settings.linter_settings.rules.set(rule, level);
     }
     let builder = WorkspaceBuilder::new()
         .with_settings(settings)

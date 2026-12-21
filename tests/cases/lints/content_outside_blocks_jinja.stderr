@@ -1,0 +1,26 @@
+error[content-outside-blocks]: output outside a block in a template that extends another
+ --> $DIR/content_outside_blocks_jinja.jinja:5:1
+  |
+5 | / <h1>{{ title }}</h1>
+6 | | {# a comment inside a run of output #}
+7 | | <p>Hello</p>
+  | |____________- this isn't rendered
+  |
+  = help: a template that extends another only renders its blocks, so move this into a `{% block %}`, or remove it
+  = note: this file is parsed as Jinja, from its `.jinja` extension
+error[content-outside-blocks]: output outside a block in a template that extends another
+ --> $DIR/content_outside_blocks_jinja.jinja:9:1
+  |
+9 | {{ footer }}
+  | ------------ this isn't rendered
+  |
+  = help: a template that extends another only renders its blocks, so move this into a `{% block %}`, or remove it
+  = note: this file is parsed as Jinja, from its `.jinja` extension
+error[content-outside-blocks]: output outside a block in a template that extends another
+  --> $DIR/content_outside_blocks_jinja.jinja:13:1
+   |
+13 | <footer></footer>
+   | ----------------- this isn't rendered
+   |
+   = help: a template that extends another only renders its blocks, so move this into a `{% block %}`, or remove it
+   = note: this file is parsed as Jinja, from its `.jinja` extension

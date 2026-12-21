@@ -1,4 +1,4 @@
-warning: `trans` isn't a filter in Twig
+warning[unknown-filter]: `trans` isn't a filter in Twig
  --> $DIR/filter_twig.twig:2:12
   |
 2 | {{ "Hello"|trans }}

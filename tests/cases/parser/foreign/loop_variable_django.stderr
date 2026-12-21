@@ -1,4 +1,4 @@
-warning: `loop` isn't the loop variable in Django
+warning[foreign-loop-variable]: `loop` isn't the loop variable in Django
  --> $DIR/loop_variable_django.html:1:20
   |
 1 | {% for a in b %}{{ loop.index }}{% endfor %}

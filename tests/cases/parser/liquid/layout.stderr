@@ -1,4 +1,4 @@
-warning: `{% layout %}` isn't a tag in Liquid
+warning[unknown-tag]: `{% layout %}` isn't a tag in Liquid
  --> $DIR/layout.html:1:4
   |
 1 | {% layout "default" %}

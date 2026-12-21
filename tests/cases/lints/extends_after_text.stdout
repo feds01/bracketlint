@@ -1,0 +1,16 @@
+info: parsed module '$DIR/extends_after_text.html' as django:
+body
+├─comment
+├─extends
+│ └─lit_expr
+│   └─str_lit "base.html"
+├─generic_tag
+│ ├─name "load"
+│ └─args
+│   └─arg
+│     └─var_expr
+│       └─name "static"
+└─block
+  ├─name "content"
+  └─body
+

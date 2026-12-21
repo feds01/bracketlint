@@ -2,6 +2,7 @@
 
 ```sh
 bracketlint check templates/        # report problems in the templates
+bracketlint rule unknown-filter     # print the docs of a rule
 bracketlint fmt templates/          # format the templates in place
 bracketlint fmt --check templates/  # list the templates that formatting would change
 bracketlint fmt --diff templates/   # print a diff of how formatting would change them
@@ -16,8 +17,8 @@ bracketlint check [OPTIONS] [FILES]...
 ```
 
 Reports the problems in the templates in the given files or directories, or in
-the current directory if none is given. `--dump-ast` also prints the syntax
-tree that each file is parsed into.
+the current directory if none is given; see [Checking](checking.md).
+`--dump-ast` also prints the syntax tree that each file is parsed into.
 
 ## `bracketlint fmt`
 
@@ -34,6 +35,16 @@ names each template that formatting would change, and `--diff` prints a diff
 of how it would change them. The list and the diff go to stdout, and everything
 else to stderr, so `bracketlint fmt --diff templates/ > changes.diff` writes a
 plain diff that `patch -p0` applies.
+
+## `bracketlint rule`
+
+```text
+bracketlint rule [RULE]
+```
+
+Prints the docs of a [rule](rules.md), such as `bracketlint rule
+unknown-filter`, or without one, lists the rules, with their categories and
+default levels.
 
 ## `bracketlint version`
 

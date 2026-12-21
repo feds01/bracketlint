@@ -1,4 +1,4 @@
-warning: `f` isn't a filter in Liquid
+warning[unknown-filter]: `f` isn't a filter in Liquid
  --> $DIR/argument_spacing.html:6:12
   |
 6 | <li>{{ a | f: 1 }}</li>

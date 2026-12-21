@@ -1,4 +1,4 @@
-warning: `{# #}` isn't a comment in Liquid
+warning[foreign-comment]: `{# #}` isn't a comment in Liquid
  --> $DIR/hash_brace_text.html:1:23
   |
 1 | <p>{{ product.title }}{# is text in Liquid, not a comment #}</p>
