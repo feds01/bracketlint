@@ -1,4 +1,4 @@
-warning: `{% raw %}` isn't a tag in Django
+warning[foreign-tag]: `{% raw %}` isn't a tag in Django
  --> $DIR/raw_django.html:2:3
   |
 2 | {%raw%}
@@ -6,7 +6,7 @@ warning: `{% raw %}` isn't a tag in Django
   |
   = help: `{% raw %}` is how Jinja, Liquid and Nunjucks write `{% verbatim %}`, pass `--dialect` with the template's dialect if it is one of them
   = note: this file is parsed as Django, from `--dialect django`
-warning: `{% raw %}` isn't a tag in Django
+warning[foreign-tag]: `{% raw %}` isn't a tag in Django
  --> $DIR/raw_django.html:5:8
   |
 5 | <p>{%  raw%}  {{ y }}  {%endraw  %}</p>
@@ -14,7 +14,7 @@ warning: `{% raw %}` isn't a tag in Django
   |
   = help: `{% raw %}` is how Jinja, Liquid and Nunjucks write `{% verbatim %}`, pass `--dialect` with the template's dialect if it is one of them
   = note: this file is parsed as Django, from `--dialect django`
-warning: `{% raw %}` isn't a tag in Django
+warning[foreign-tag]: `{% raw %}` isn't a tag in Django
  --> $DIR/raw_django.html:6:3
   |
 6 | {%raw%}{%endraw%}

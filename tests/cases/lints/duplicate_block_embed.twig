@@ -1,0 +1,10 @@
+// run=pass, stage=check
+
+{% block content %}
+    {% embed "card.twig" %}
+        {% block content %}{% endblock %}
+    {% endembed %}
+    {% embed "card.twig" %}
+        {% block content %}{% endblock %}
+    {% endembed %}
+{% endblock %}

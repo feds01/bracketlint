@@ -8,6 +8,8 @@ mod corpus;
 /// formatted
 mod engines;
 
+/// The docs of the rules, and their examples
+mod rules;
 /// Modules to do with UI tests and running them
 mod runner;
 

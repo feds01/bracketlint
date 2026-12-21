@@ -1,4 +1,4 @@
-warning: `{% pageurl %}` isn't a tag in Django
+warning[unknown-tag]: `{% pageurl %}` isn't a tag in Django
  --> $DIR/load.html:1:4
   |
 1 | {% pageurl page %}

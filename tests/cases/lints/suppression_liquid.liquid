@@ -1,0 +1,7 @@
+// run=pass, stage=check
+
+{% comment %}bracketlint: ignore-file[foreign-loop-variable]{% endcomment %}
+{% for item in items %}{{ loop.index }}{% endfor %}
+{% # bracketlint: ignore[unknown-filter] %}
+{{ title | slugify }}
+{{ title | slugify }}

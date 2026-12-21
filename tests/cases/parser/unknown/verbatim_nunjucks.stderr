@@ -1,4 +1,4 @@
-warning: `{% frobnicate %}` isn't a tag in Nunjucks
+warning[unknown-tag]: `{% frobnicate %}` isn't a tag in Nunjucks
  --> $DIR/verbatim_nunjucks.html:2:4
   |
 2 | {% frobnicate %}{{ price | qux }}
@@ -6,7 +6,7 @@ warning: `{% frobnicate %}` isn't a tag in Nunjucks
   |
   = help: if the project or its engine registers it, add `frobnicate` to `tags` under `[nunjucks]` in `bracketlint.toml`
   = note: this file is parsed as Nunjucks, from `--dialect nunjucks`
-warning: `qux` isn't a filter in Nunjucks
+warning[unknown-filter]: `qux` isn't a filter in Nunjucks
  --> $DIR/verbatim_nunjucks.html:2:28
   |
 2 | {% frobnicate %}{{ price | qux }}

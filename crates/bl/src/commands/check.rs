@@ -83,7 +83,8 @@ pub fn check(files: &[PathBuf], workspace: &mut Workspace) -> Result<Reports> {
 
 /// What came of parsing one template.
 struct CheckedMember {
-    /// The diagnostics from parsing the template.
+    /// The diagnostics from parsing the template, and what the rules found in
+    /// it.
     diagnostics: Reports,
 
     /// The tree of the template, drawn for `--dump-ast` if the settings ask
@@ -91,8 +92,8 @@ struct CheckedMember {
     tree: Option<String>,
 }
 
-/// Parse the member `id` into `arena`, and draw its tree if the settings ask
-/// for it to be dumped.
+/// Parse the member `id` into `arena`, check it with the rules, and draw its
+/// tree if the settings ask for it to be dumped.
 fn check_member(
     members: &WorkspaceMembers,
     settings: &Settings,
@@ -101,8 +102,11 @@ fn check_member(
 ) -> CheckedMember {
     let member = members.member(id);
     let config = settings.parser_settings.dialect_config(member.dialect);
-    let query = ParseQuery::new(id, member).with_dialect_config(config);
-    let ParseQueryResult { node, diagnostics } = parse_source(query, arena);
+    let query = ParseQuery::new(id, member)
+        .with_dialect_config(config)
+        .with_rules(&settings.linter_settings.rules)
+        .linted();
+    let ParseQueryResult { node, diagnostics, .. } = parse_source(query, arena);
 
     let tree = node
         .filter(|_| settings.should_dump_ast())

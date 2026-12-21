@@ -1,4 +1,4 @@
-warning: `loop` isn't the loop variable in Liquid
+warning[foreign-loop-variable]: `loop` isn't the loop variable in Liquid
  --> $DIR/loop_variable_comment.liquid:2:20
   |
 2 | {% for a in b %}{{ loop.index }}{% endfor %}

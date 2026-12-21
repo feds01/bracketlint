@@ -1,0 +1,9 @@
+// run=pass, stage=check
+
+{# bracketlint: ignore-file[unknown-tag] the engine registers `cache` #}
+{% cache 60 %}{% endcache %}
+{# bracketlint: ignore[unknown-filter] the engine registers `markdown` #}
+{{ post.body|markdown }}
+{{ post.summary|markdown }}
+{#- bracketlint: ignore[unknown-filter, foreign-tag] -#}
+{% if a|slugify %}{% elsif b %}{% endif %}

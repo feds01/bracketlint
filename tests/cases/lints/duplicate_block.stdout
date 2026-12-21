@@ -1,0 +1,15 @@
+info: parsed module '$DIR/duplicate_block.jinja' as jinja:
+body
+├─block
+│ ├─name "content"
+│ └─body
+│   └─block
+│     ├─name "title"
+│     └─body
+├─block
+│ ├─name "title"
+│ └─body
+└─block
+  ├─name "content"
+  └─body
+

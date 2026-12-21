@@ -1,0 +1,36 @@
+info: parsed module '$DIR/suppression_liquid.liquid' as liquid:
+body
+├─comment
+├─for
+│ ├─target
+│ │ └─name "item"
+│ ├─iterator
+│ │ └─var_expr
+│ │   └─name "items"
+│ └─loop_body
+│   └─body
+│     └─inline
+│       └─access_expr
+│         ├─subject
+│         │ └─var_expr
+│         │   └─name "loop"
+│         └─field
+│           └─name "index"
+├─comment
+├─inline
+│ └─filtered_expr
+│   ├─subject
+│   │ └─var_expr
+│   │   └─name "title"
+│   └─filter
+│     ├─name "slugify"
+│     └─args
+└─inline
+  └─filtered_expr
+    ├─subject
+    │ └─var_expr
+    │   └─name "title"
+    └─filter
+      ├─name "slugify"
+      └─args
+

@@ -1,4 +1,4 @@
-warning: `{% frobnicate %}` isn't a tag in Nunjucks
+warning[unknown-tag]: `{% frobnicate %}` isn't a tag in Nunjucks
  --> $DIR/nunjucks.html:2:4
   |
 2 | {% frobnicate %}

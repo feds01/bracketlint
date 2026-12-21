@@ -1,4 +1,4 @@
-warning: `{% elsif %}` isn't a tag in Jinja
+warning[foreign-tag]: `{% elsif %}` isn't a tag in Jinja
  --> $DIR/elsif.jinja:1:15
   |
 1 | {% if a %}x{% elsif b %}y{% endif %}

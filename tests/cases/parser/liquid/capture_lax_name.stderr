@@ -1,4 +1,4 @@
-warning: unexpectedly encountered a `[...]`
+warning[lax-markup]: unexpectedly encountered a `[...]`
  --> $DIR/capture_lax_name.html:1:17
   |
 1 | {% capture items[0] %}a{% endcapture %}
@@ -6,7 +6,7 @@ warning: unexpectedly encountered a `[...]`
   |
   = note: Liquid's strict parser rejects this, and Jekyll reads it with the lax parser instead, so it is kept as it is written
   = note: this file is parsed as Liquid, from `--dialect liquid`
-warning: unexpectedly encountered a number
+warning[lax-markup]: unexpectedly encountered a number
  --> $DIR/capture_lax_name.html:2:11
   |
 2 | {% capture 123 %}b{% endcapture %}

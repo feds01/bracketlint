@@ -8,7 +8,7 @@ use std::{
 
 use anyhow::Result;
 use bl_ast::Dialect;
-use bl_lints::settings::FixMode;
+use bl_lints::settings::{FixMode, RuleLevels};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 
 use crate::config::{DialectConfig, Layout, Markup, ProjectConfig};
@@ -140,6 +140,10 @@ impl FileResolverSettings {
 
 pub struct LinterSettings {
     pub fix_mode: FixMode,
+
+    /// The level of each rule, which the project's `bracketlint.toml` sets
+    /// under `[rules]`.
+    pub rules: RuleLevels,
 }
 
 pub struct ParserSettings {
@@ -241,7 +245,7 @@ impl Settings {
                 dialect_configs: Default::default(),
             },
             file_resolver: FileResolverSettings::new(),
-            linter_settings: LinterSettings { fix_mode },
+            linter_settings: LinterSettings { fix_mode, rules: RuleLevels::default() },
             markup: Markup::default(),
             layout: Layout::default(),
         }
@@ -249,13 +253,14 @@ impl Settings {
 
     /// The settings, with those that the project's `bracketlint.toml` sets.
     pub fn with_project(mut self, project: ProjectConfig) -> Self {
-        let ProjectConfig { dialect, markup, layout, django, jinja, liquid, nunjucks, twig } =
+        let ProjectConfig { dialect, markup, layout, django, jinja, liquid, nunjucks, twig, rules } =
             project;
         self.parser_settings.project_dialect = dialect;
         let configs = [django, jinja, liquid, nunjucks, twig];
         self.parser_settings.dialect_configs = configs.map(DialectConfig::sorted);
         self.markup = markup;
         self.layout = layout;
+        self.linter_settings.rules = rules;
         self
     }
 

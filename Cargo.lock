@@ -710,9 +710,14 @@ dependencies = [
 name = "bl_lints"
 version = "0.1.0"
 dependencies = [
+ "bl_ast",
+ "bl_macros",
+ "bl_reporting",
  "bl_utils",
  "colored",
+ "serde",
  "similar",
+ "toml",
 ]
 
 [[package]]
@@ -734,6 +739,7 @@ dependencies = [
  "bl_ast",
  "bl_ast_utils",
  "bl_lexer",
+ "bl_lints",
  "bl_reporting",
  "bl_utils",
  "bl_workspace",
@@ -766,6 +772,7 @@ name = "bl_testing_internal"
 version = "0.1.0"
 dependencies = [
  "bl_ast",
+ "bl_lints",
  "bl_workspace",
  "bracketlint",
  "itertools 0.15.0",

@@ -1,4 +1,4 @@
-warning: `{# #}` isn't a comment in Liquid
+warning[foreign-comment]: `{# #}` isn't a comment in Liquid
  --> $DIR/hash_comment.liquid:2:1
   |
 2 | / {# Shown as text in Liquid,

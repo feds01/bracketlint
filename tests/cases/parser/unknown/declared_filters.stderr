@@ -1,4 +1,4 @@
-warning: `jsno` isn't a filter in Liquid
+warning[unknown-filter]: `jsno` isn't a filter in Liquid
  --> $DIR/declared_filters.liquid:2:14
   |
 2 | {{ product | jsno }}

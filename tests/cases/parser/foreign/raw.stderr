@@ -1,4 +1,4 @@
-warning: `{% raw %}` isn't a tag in Twig
+warning[foreign-tag]: `{% raw %}` isn't a tag in Twig
  --> $DIR/raw.twig:1:4
   |
 1 | {% raw %}{{ x }}{% endraw %}

@@ -23,6 +23,12 @@ The user guide, at <https://feds01.github.io/bracketlint/>, is an [mdBook](https
 
 Some UI cases are also [rendered](tests/cases/README.md#data-to-render-a-case-with) in the engine of their dialect, which needs Node.js 16, PHP 8.1 with Composer, and Python 3.12, or later. The tests install the engines into `target/engines`, and skip those whose language isn't installed. CI runs them all.
 
+## Adding a rule
+
+Each rule that `bracketlint check` reports is declared in a module of its own in [`crates/bl_lints/src/rules`](crates/bl_lints/src/rules), named after the rule, with `declare_rule!`, as clippy and ruff declare theirs: its name, category, default level and summary, and its docs, under the headings "What it does", "Why is this bad?" and "Example", with "Use instead" and "References" where they help. Register it in `register_rules!` in [`registry.rs`](crates/bl_lints/src/registry.rs), and check it in `bl_lints::check`, unless the parser checks it as it reads a template.
+
+The rule's docs are what `bracketlint rule <name>` prints, and the user guide's [Rules](docs/src/rules.md) page, which `just update-snapshots` generates from them. The tests check that the rule reports the template in the code block under "Example", in the dialect that the block names, e.g. ` ```jinja `, and not the one under "Use instead", or the example with the `bracketlint.toml` under it, e.g. ` ```toml `. Add UI cases for it in [`tests/cases/lints`](tests/cases/lints), and check that `just corpus` doesn't report it where the template is right.
+
 ## Dialect rules link their spec
 
 Bracketlint reads Django, Jinja, Liquid, Nunjucks and Twig templates, which differ in small ways. For example, Liquid spells `elif` as `elsif`, `{# #}` is text in Liquid, and only Jinja, Nunjucks and Twig take operators inside `{{ }}`. Each difference is a rule on `Dialect`, in `crates/bl_ast/src/dialect.rs`. Each rule links the spec it follows, so that a reader can check it against the dialect rather than trust the code.
