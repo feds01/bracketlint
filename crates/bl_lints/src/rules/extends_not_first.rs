@@ -1,8 +1,9 @@
 //! The [EXTENDS_NOT_FIRST] rule.
 
 use bl_ast::Statement;
+use bl_ast_utils::Template;
 
-use crate::{Findings, Rule, Template, registry::declare_rule};
+use crate::{Findings, Rule, registry::declare_rule};
 
 declare_rule! {
     /// ## What it does
@@ -42,9 +43,10 @@ pub(crate) fn check(template: Template, findings: &mut Findings) {
     if !template.dialect.extends_must_be_first_tag() {
         return;
     }
-    let Some((statements, extends)) = super::extends(template) else {
+    let Some(extends) = template.extends() else {
         return;
     };
+    let statements = template.statements();
 
     let first = statements[..extends].iter().find(|statement| match statement.body() {
         Statement::Text(_) => false,

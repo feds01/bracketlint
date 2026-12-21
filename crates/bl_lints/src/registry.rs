@@ -6,6 +6,8 @@
 //! reports at unless the project sets another, and a summary of what it finds.
 //! [Rule] lists them all.
 
+use enumset::EnumSetType;
+
 use crate::{rules, settings::Level};
 
 /// How sure a rule is that what it finds is wrong.
@@ -30,6 +32,19 @@ impl Category {
             Category::Correctness => "correctness",
             Category::Suspicious => "suspicious",
         }
+    }
+
+    /// The title of the category, e.g. `Correctness`.
+    pub const fn title(self) -> &'static str {
+        match self {
+            Category::Correctness => "Correctness",
+            Category::Suspicious => "Suspicious",
+        }
+    }
+
+    /// The rules of the category, in the order that they are registered in.
+    pub fn rules(self) -> impl Iterator<Item = Rule> {
+        Rule::ALL.iter().copied().filter(move |rule| rule.category() == self)
     }
 
     /// What the rules of the category find.
@@ -133,7 +148,10 @@ macro_rules! register_rules {
     ($($rule:ident => $info:path),* $(,)?) => {
         /// A rule that bracketlint checks templates with. A report of what a
         /// rule finds is named after it, e.g. `warning[unknown-filter]`.
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        ///
+        /// A set of rules is an [enumset::EnumSet], whose `EnumSetType` also
+        /// derives `Clone`, `Copy`, `PartialEq` and `Eq`.
+        #[derive(Debug, Hash, PartialOrd, Ord, EnumSetType)]
         pub enum Rule {
             $(
                 #[doc = concat!("The rule that [`", stringify!($info), "`] declares.")]

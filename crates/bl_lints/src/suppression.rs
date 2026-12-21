@@ -12,47 +12,28 @@
 //! comments, so a Liquid template writes `{% # bracketlint: ignore[...] %}`, or
 //! the same in a `{% comment %}` block.
 
-use std::convert::Infallible;
+use std::{convert::Infallible, ops::Range};
 
 use bl_ast::{
     AstNodeRef, AstVisitorMutSelf, ByteRange, Comment, Dialect, Document, SpannedSource,
     ast_visitor_mut_self_default_impl,
 };
+use enumset::EnumSet;
 
 use crate::{registry::Rule, settings::UnknownRule};
 
 /// What starts a suppression comment, after the comment's delimiters.
 const PREFIX: &str = "bracketlint:";
 
-/// A set of rules.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct RuleSet(u64);
-
-const _: () = assert!(Rule::COUNT <= u64::BITS as usize, "a rule set holds each rule in a bit");
-
-impl RuleSet {
-    fn insert(&mut self, rule: Rule) {
-        self.0 |= 1 << rule.index();
-    }
-
-    pub fn contains(self, rule: Rule) -> bool {
-        self.0 & (1 << rule.index()) != 0
-    }
-
-    fn is_empty(self) -> bool {
-        self.0 == 0
-    }
-}
-
 /// The suppression comments of a template.
 #[derive(Debug, Default)]
 pub struct Suppressions {
     /// The rules that `ignore-file` suppresses in the whole template.
-    file: RuleSet,
+    file: EnumSet<Rule>,
 
     /// The rules that each `ignore` suppresses, and the bytes of the line that
     /// it suppresses them on, the one after the comment.
-    lines: Vec<(std::ops::Range<usize>, RuleSet)>,
+    lines: Vec<(Range<usize>, EnumSet<Rule>)>,
 }
 
 impl Suppressions {
@@ -134,7 +115,7 @@ impl<'s> Collector<'s> {
             return Err(format!("name the rules to ignore in brackets: {usage}"));
         };
 
-        let mut rules = RuleSet::default();
+        let mut rules = EnumSet::new();
         for name in names.split(',').map(str::trim).filter(|name| !name.is_empty()) {
             rules.insert(Rule::from_name(name).ok_or_else(|| UnknownRule(name).to_string())?);
         }
@@ -152,7 +133,7 @@ impl<'s> Collector<'s> {
                     self.suppressions.lines.push((start..end, rules));
                 }
             }
-            "ignore-file" => self.suppressions.file.0 |= rules.0,
+            "ignore-file" => self.suppressions.file.insert_all(rules),
             _ => return Err(format!("`{action}` isn't a suppression: {usage}")),
         }
 
