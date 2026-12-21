@@ -1,0 +1,24 @@
+# The recipes for the corpus of real-world templates, which the root justfile has as a module: `just corpus`
+
+set positional-arguments
+set working-directory := "../.."
+
+# Check the real-world templates, and print the report. `just test` runs this too
+report:
+    cargo test -p bl_tests -- corpus --nocapture
+
+# Compare how the templates do with the baselines at a git ref, as CI comments on pull requests, e.g. `just corpus compare origin/main`
+compare ref="main":
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    base=$(mktemp -d)
+    trap 'rm -rf "$base"' EXIT
+    git archive "$1" tests/corpus/baselines | tar -x -C "$base" --strip-components=3
+
+    # The comparison is written before the baselines are checked, so it is
+    # shown even if they are out of date.
+    rm -f target/corpus/comparison.md
+    CORPUS_COMPARE_WITH="$base" cargo test -q -p bl_tests -- corpus || status=$?
+    cat target/corpus/comparison.md
+    exit "${status:-0}"
