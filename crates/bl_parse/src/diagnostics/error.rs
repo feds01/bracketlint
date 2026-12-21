@@ -116,6 +116,9 @@ impl ParseError {
         // Default label used when marking where the error occurred
         let mut span_label = "".to_string();
 
+        // The other places that the error is about, and their labels.
+        let mut related = vec![];
+
         // We can have multiple notes describing what could be done about the error.
         let mut help_notes = vec![];
 
@@ -147,10 +150,11 @@ impl ParseError {
             ParseErrorKind::UnopenedTag { end, opening, line } => {
                 format!("{} has no {} to close", tag(*end, *line), tag(*opening, *line))
             }
-            ParseErrorKind::EndBlockName { label } => {
-                let label = &source[label.start()..=label.end()];
+            ParseErrorKind::EndBlockName { label: label_range } => {
+                let label = &source[label_range.start()..=label_range.end()];
                 let end_label = &source[self.range.start()..=self.range.end()];
                 span_label = "this names another block".to_string();
+                related.push((*label_range, "opened here"));
                 help_notes.push(help!("write `{{% endblock {label} %}}`, or `{{% endblock %}}`"));
                 format!("`{{% endblock {end_label} %}}` closes the block `{label}`")
             }
@@ -186,8 +190,8 @@ impl ParseError {
         let mut reporter = ReportBuilder::default();
         let report = reporter.error();
         report.title(base_message).add_labelled_span(self.range.into_span(id), span_label);
-        if let ParseErrorKind::EndBlockName { label } = self.kind {
-            report.add_labelled_span(label.into_span(id), "opened here");
+        for (range, label) in related {
+            report.add_labelled_span(range.into_span(id), label);
         }
 
         // Add the `help` messages to the report
