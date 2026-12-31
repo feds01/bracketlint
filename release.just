@@ -61,14 +61,12 @@ changelog version:
     fi
     git cliff --unreleased --tag "v{{version}}" --prepend CHANGELOG.md
 
-# Commit the Homebrew formula of each release in $PLAN, dist's plan, to the tap checked out at `tap`, and push it (run by the release workflow)
+# Commit the Homebrew formula of each release in $PLAN, dist's plan, to the tap checked out at `tap`, through a pull request (run by the release workflow, with a token for the tap in GH_TOKEN)
 [no-cd]
 publish-formula tap:
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{tap}}"
-    git config user.name "github-actions[bot]"
-    git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
     export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
     brew update
 
@@ -84,8 +82,5 @@ publish-formula tap:
         brew style --except-cops FormulaAudit/Homepage,FormulaAudit/Desc,FormulaAuditStrict \
             --fix "Formula/$formula" || true
 
-        git add "Formula/$formula"
-        git commit --message "${formula%.rb} $version"
+        ./publish.sh "${formula%.rb}" "$version" </dev/null
     done <<<"$releases"
-
-    git push
