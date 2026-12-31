@@ -78,7 +78,7 @@ jobs:
       # The token of a PR from a fork can't comment, but the job summary has it.
       - name: Comment on the PR
         if: ${{ !cancelled() && steps.comment.outcome == 'success' && !github.event.pull_request.head.repo.fork }}
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: corpus
           path: ${{ runner.temp }}/comment.md
