@@ -31,7 +31,7 @@ bl_ast = { workspace = true }
 bl_workspace = { workspace = true }
 
 [dev-dependencies]
-divan = { package = "codspeed-divan-compat", version = "5.0.2" }
+divan = { package = "codspeed-divan-compat", version = "6.2.0" }
 
 bl_arena = { workspace = true }
 bl_fmt = { workspace = true }

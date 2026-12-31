@@ -2,8 +2,8 @@
 
 set working-directory := "../.."
 
-ruff_version := "0.17.6"
-ty_version := "1.0.0"
+ruff_version := "0.17.8"
+ty_version := "1.5.0"
 
 # Lint, type-check and check the formatting, with ruff and ty. ty finds the engines' packages in target/lint-python
 lint:
