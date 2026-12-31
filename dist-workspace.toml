@@ -4,7 +4,7 @@ members = ["cargo:."]
 # Config for 'dist'
 [dist]
 # The preferred dist version to use in CI (Cargo.toml SemVer syntax)
-cargo-dist-version = "0.33.0"
+cargo-dist-version = "0.33.1"
 # CI backends to support
 ci = "github"
 # The installers to generate for each app. npm isn't one: dist's npm package
@@ -38,7 +38,7 @@ pr-run-mode = "skip"
 "publish-npm" = { contents = "read", id-token = "write" }
 
 # The runners that dist's defaults don't fit: GitHub no longer has `macos-14`,
-# which dist 0.33.0 builds for Apple silicon on.
+# which dist 0.33.1 builds for Apple silicon on.
 [dist.github-custom-runners]
 aarch64-apple-darwin = "macos-15"
 
