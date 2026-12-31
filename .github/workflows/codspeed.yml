@@ -47,7 +47,7 @@ jobs:
         uses: taiki-e/install-action@v2
         with:
           # Keep in step with `codspeed-divan-compat` in crates/bl_benchmark/Cargo.toml
-          tool: cargo-codspeed@5.0.2
+          tool: cargo-codspeed@6.2.0
 
       - name: Build the benchmarks
         run: cargo codspeed build -m simulation -m memory -p bl_benchmark
