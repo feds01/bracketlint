@@ -637,7 +637,7 @@ dependencies = [
  "bytecount",
  "derive_more",
  "index_vec",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "line-span",
  "schemars",
  "serde",
@@ -652,7 +652,7 @@ dependencies = [
  "bl_ast",
  "bl_utils",
  "derive_more",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "replace_with",
 ]
 
@@ -690,7 +690,7 @@ dependencies = [
  "bl_reporting",
  "bl_workspace",
  "derive_more",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "log",
 ]
 
@@ -777,7 +777,7 @@ dependencies = [
  "bl_lints",
  "bl_workspace",
  "bracketlint",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "quote",
 ]
 
@@ -828,7 +828,7 @@ name = "bl_utils"
 version = "0.1.0"
 dependencies = [
  "clap",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "log",
  "num-traits",
  "once_cell",
@@ -852,7 +852,7 @@ dependencies = [
  "globset",
  "ignore",
  "index_vec",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "log",
  "parking_lot",
  "schemars",
@@ -1509,9 +1509,9 @@ dependencies = [
 
 [[package]]
 name = "itertools"
-version = "0.15.0"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b4baf93f58d4425749ca49a51c50ebab072c5df6994d08fed93541c331481dc"
+checksum = "de7aab33a5f321dcd218eee5771b2b5fab21fcc09c39b40b7e2adb8fd882bfe8"
 dependencies = [
  "either",
 ]
